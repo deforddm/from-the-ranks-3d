@@ -1,0 +1,523 @@
+class_name Fig
+extends Node3D
+## A person (or a shade, or the Stonebound) built in code from simple solids on
+## a jointed body, dressed from a kit, and animated procedurally: breathing at
+## rest, a walk, blows, throws, casting, flinching and falling.
+
+var kit: Dictionary = {}
+var kind := "person"       # person, shade, stone
+var J := {}
+var label: Label3D
+var ring: MeshInstance3D
+var moving := false
+var speed := 0.0
+var _t := 0.0
+var _walk := 0.0
+var _act := ""
+var _act_t := 0.0
+var _act_dur := 0.0
+var _down := false
+var _down_w := 0.0
+var _flinch := 0.0
+var _cast_light: OmniLight3D
+var _scale := 1.0
+var _mats := {}
+var _weapon: Node3D
+var _lamp: OmniLight3D
+
+static var _font: Font
+
+static func font() -> Font:
+	if _font == null:
+		_font = load("res://fonts/AlegreyaSans-Bold.ttf")
+	return _font
+
+func setup(k: Dictionary, nm := "", what := "person") -> Fig:
+	kit = k
+	kind = what
+	_scale = float(k.get("build", 1.0))
+	if kind == "shade":
+		_build_shade()
+	elif kind == "stone":
+		_build_stone()
+	else:
+		_build_person()
+	label = Label3D.new()
+	label.text = nm
+	label.font = font()
+	label.font_size = 44
+	label.pixel_size = 0.0045
+	label.outline_size = 10
+	label.outline_modulate = Color(0, 0, 0, 0.85)
+	label.modulate = Color("#e6dac2")
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.position = Vector3(0, 2.15 * (_scale if kind == "person" else 1.0) + (0.9 if kind == "stone" else 0.0), 0)
+	label.visible = false
+	add_child(label)
+	ring = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.42
+	tm.outer_radius = 0.5
+	ring.mesh = tm
+	ring.scale = Vector3(1, 0.15, 1) * (2.0 if kind == "stone" else 1.0)
+	ring.position.y = 0.03
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.albedo_color = Color(1, 1, 1, 0.8)
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = rm
+	ring.visible = false
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring)
+	return self
+
+func set_ring(on: bool, col := Color.WHITE) -> void:
+	ring.visible = on
+	(ring.material_override as StandardMaterial3D).albedo_color = Color(col.r, col.g, col.b, 0.85)
+
+func carry_lamp(on: bool) -> void:
+	if on and _lamp == null:
+		_lamp = OmniLight3D.new()
+		_lamp.light_color = Color(1.0, 0.72, 0.42)
+		_lamp.light_energy = 2.2
+		_lamp.omni_range = 9.0
+		_lamp.shadow_enabled = true
+		_lamp.position = Vector3(0.35, 1.25, 0.25)
+		var bulb := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.07
+		sm.height = 0.16
+		bulb.mesh = sm
+		var m := StandardMaterial3D.new()
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.7, 0.35)
+		m.emission_energy_multiplier = 4.0
+		m.albedo_color = Color(1, 0.8, 0.5)
+		bulb.material_override = m
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_lamp.add_child(bulb)
+		add_child(_lamp)
+	elif not on and _lamp != null:
+		_lamp.queue_free()
+		_lamp = null
+
+# ---------------------------------------------------------------- materials
+
+func _mat(c: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
+	var key := "%s/%.2f/%.2f" % [c.to_html(), rough, metal]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic = metal
+	m.rim_enabled = true
+	m.rim = 0.25
+	m.rim_tint = 0.6
+	_mats[key] = m
+	return m
+
+func _mesh(parent: Node3D, mesh: Mesh, m: Material, pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation = rot
+	mi.scale = scl
+	parent.add_child(mi)
+	return mi
+
+func _cap(parent: Node3D, r: float, h: float, m: Material, pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
+	var cm := CapsuleMesh.new()
+	cm.radius = r
+	cm.height = maxf(h, r * 2.0 + 0.001)
+	cm.radial_segments = 14
+	cm.rings = 6
+	return _mesh(parent, cm, m, pos, rot, scl)
+
+func _box(parent: Node3D, size: Vector3, m: Material, pos := Vector3.ZERO, rot := Vector3.ZERO) -> MeshInstance3D:
+	var bm := BoxMesh.new()
+	bm.size = size
+	return _mesh(parent, bm, m, pos, rot)
+
+func _cyl(parent: Node3D, r0: float, r1: float, h: float, m: Material, pos := Vector3.ZERO, rot := Vector3.ZERO, segs := 14) -> MeshInstance3D:
+	var c := CylinderMesh.new()
+	c.top_radius = r0
+	c.bottom_radius = r1
+	c.height = h
+	c.radial_segments = segs
+	return _mesh(parent, c, m, pos, rot)
+
+func _sph(parent: Node3D, r: float, m: Material, pos := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	s.radial_segments = 16
+	s.rings = 10
+	return _mesh(parent, s, m, pos, Vector3.ZERO, scl)
+
+func _joint(parent: Node3D, nm: String, pos: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.name = nm
+	n.position = pos
+	parent.add_child(n)
+	J[nm] = n
+	return n
+
+# ---------------------------------------------------------------- a person
+
+func _build_person() -> void:
+	var s := _scale
+	var skin := _mat(kit.get("skin", Color("#c99a78")), 0.7)
+	var cloth := _mat(kit.get("cloth", Color("#5a4632")), 0.95)
+	var trim := _mat(kit.get("trim", Color("#d6a24a")), 0.6, 0.2)
+	var leather := _mat(Color("#3b2a1d"), 0.8)
+	var iron := _mat(Color("#7d7a74"), 0.38, 0.75)
+	var hair := _mat(kit.get("hair", Color("#3a2a1e")), 0.9)
+	var robe: bool = kit.get("robe", false)
+	var body := _joint(self, "body", Vector3.ZERO)
+	var hips := _joint(body, "hips", Vector3(0, 0.95 * s, 0))
+	# legs
+	for side in [-1, 1]:
+		var nm := "l" if side < 0 else "r"
+		var thigh := _joint(hips, "thigh_" + nm, Vector3(0.11 * side * s, -0.02, 0))
+		_cap(thigh, 0.075 * s, 0.48 * s, cloth if not robe else leather, Vector3(0, -0.22 * s, 0))
+		var shin := _joint(thigh, "shin_" + nm, Vector3(0, -0.45 * s, 0))
+		_cap(shin, 0.062 * s, 0.46 * s, leather, Vector3(0, -0.21 * s, 0))
+		_box(shin, Vector3(0.11, 0.08, 0.24) * s, leather, Vector3(0, -0.44 * s, 0.05 * s))
+	# torso
+	var spine := _joint(hips, "spine", Vector3(0, 0.06 * s, 0))
+	var chest := _joint(spine, "chest", Vector3(0, 0.26 * s, 0))
+	_cap(spine, 0.17 * s, 0.42 * s, cloth, Vector3(0, 0.12 * s, 0), Vector3.ZERO, Vector3(1.05, 1, 0.75))
+	_cap(chest, 0.2 * s, 0.38 * s, cloth if robe else _mat(kit.get("armour", Color("#4a3a2a")), 0.75, 0.1), Vector3(0, 0.08 * s, 0), Vector3.ZERO, Vector3(1.12, 1, 0.78))
+	_box(hips, Vector3(0.36, 0.07, 0.24) * s, leather, Vector3(0, 0.0, 0))
+	_box(hips, Vector3(0.06, 0.06, 0.03) * s, trim, Vector3(0, 0.0, 0.125 * s))
+	if robe:
+		_cyl(hips, 0.2 * s, 0.33 * s, 0.82 * s, cloth, Vector3(0, -0.36 * s, 0))
+	else:
+		_cyl(hips, 0.19 * s, 0.24 * s, 0.26 * s, cloth, Vector3(0, -0.12 * s, 0))
+	# head
+	var neck := _joint(chest, "neck", Vector3(0, 0.3 * s, 0))
+	_cyl(neck, 0.055 * s, 0.065 * s, 0.12 * s, skin, Vector3(0, 0.04 * s, 0))
+	var head := _joint(neck, "head", Vector3(0, 0.17 * s, 0))
+	_sph(head, 0.115 * s, skin, Vector3(0, 0.0, 0.0), Vector3(0.92, 1.08, 1.0))
+	_box(head, Vector3(0.03, 0.05, 0.04) * s, skin, Vector3(0, -0.01 * s, 0.11 * s))
+	var eye := _mat(Color("#1a1412"), 0.4)
+	for side in [-1, 1]:
+		_sph(head, 0.014 * s, eye, Vector3(0.04 * side * s, 0.02 * s, 0.1 * s))
+	if kit.get("beard", false):
+		_sph(head, 0.09 * s, hair, Vector3(0, -0.07 * s, 0.05 * s), Vector3(1.0, 0.8, 0.7))
+	match str(kit.get("helm", "none")):
+		"cap":
+			_sph(head, 0.125 * s, iron, Vector3(0, 0.035 * s, -0.005), Vector3(1, 0.78, 1.05))
+			_cyl(head, 0.13 * s, 0.135 * s, 0.025 * s, iron, Vector3(0, 0.02 * s, 0))
+		"full":
+			_sph(head, 0.128 * s, iron, Vector3(0, 0.03 * s, -0.005), Vector3(1, 0.85, 1.05))
+			_box(head, Vector3(0.025, 0.12, 0.03) * s, iron, Vector3(0, -0.02 * s, 0.12 * s))
+			for side in [-1, 1]:
+				_box(head, Vector3(0.02, 0.12, 0.09) * s, iron, Vector3(0.115 * side * s, -0.05 * s, 0.02 * s))
+		"hood":
+			_sph(head, 0.14 * s, cloth, Vector3(0, 0.03 * s, -0.025 * s), Vector3(1, 1.05, 1.1))
+			_sph(head, 0.118 * s, hair, Vector3(0, 0.05 * s, -0.02 * s), Vector3(1, 0.7, 1))
+		"hat":
+			_cyl(head, 0.11 * s, 0.13 * s, 0.1 * s, cloth, Vector3(0, 0.12 * s, 0))
+			_cyl(head, 0.24 * s, 0.24 * s, 0.02 * s, cloth, Vector3(0, 0.07 * s, 0))
+		_:
+			_sph(head, 0.118 * s, hair, Vector3(0, 0.035 * s, -0.018 * s), Vector3(1, 0.85, 1.02))
+			if kit.get("long_hair", false):
+				_cap(head, 0.07 * s, 0.3 * s, hair, Vector3(0, -0.1 * s, -0.09 * s))
+	# arms
+	for side in [-1, 1]:
+		var nm := "l" if side < 0 else "r"
+		var sh := _joint(chest, "sh_" + nm, Vector3(0.25 * side * s, 0.2 * s, 0))
+		_sph(sh, 0.085 * s, cloth if robe else _mat(kit.get("armour", Color("#4a3a2a")), 0.75, 0.1), Vector3.ZERO, Vector3(1.1, 0.9, 1))
+		_cap(sh, 0.06 * s, 0.32 * s, cloth, Vector3(0, -0.14 * s, 0))
+		var el := _joint(sh, "el_" + nm, Vector3(0, -0.29 * s, 0))
+		_cap(el, 0.05 * s, 0.3 * s, cloth if robe else leather, Vector3(0, -0.13 * s, 0))
+		var hand := _joint(el, "hand_" + nm, Vector3(0, -0.29 * s, 0))
+		_sph(hand, 0.045 * s, skin, Vector3(0, -0.02 * s, 0))
+	# cloak
+	if kit.get("cloak", false) or kit.get("helm", "") == "hood":
+		var cm := _mat(kit.get("cloak_col", kit.get("cloth", Color("#55545a"))), 0.95)
+		var back := _box(chest, Vector3(0.46, 1.05, 0.03) * s, cm, Vector3(0, -0.36 * s, -0.17 * s), Vector3(0.08, 0, 0))
+		back.name = "cloak"
+	# kit in the hands
+	_weapon = _gear_weapon(J["hand_r"], str(kit.get("weapon", "none")), iron, leather, trim)
+	if kit.get("shield", false):
+		var sh_n := Node3D.new()
+		J["hand_l"].add_child(sh_n)
+		sh_n.position = Vector3(0.0, -0.05 * s, 0.08 * s)
+		var shield := _cyl(sh_n, 0.3 * s, 0.3 * s, 0.05 * s, _mat(kit.get("trim", Color("#7d6a52")).darkened(0.35), 0.8), Vector3.ZERO, Vector3(PI / 2, 0, 0), 20)
+		_cyl(sh_n, 0.06 * s, 0.07 * s, 0.07 * s, iron, Vector3(0, 0, 0.03 * s), Vector3(PI / 2, 0, 0))
+		_cyl(sh_n, 0.305 * s, 0.305 * s, 0.03 * s, iron, Vector3(0, 0, -0.005), Vector3(PI / 2, 0, 0), 20).scale = Vector3(1, 1, 1)
+		shield.name = "shield"
+	if kit.get("satchel", false):
+		_box(hips, Vector3(0.18, 0.16, 0.08) * s, leather, Vector3(0.2 * s, -0.08 * s, 0.05 * s))
+	for nd in find_children("*", "MeshInstance3D", true, false):
+		(nd as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func _gear_weapon(h: Node3D, w: String, iron: Material, leather: Material, trim: Material) -> Node3D:
+	var g := Node3D.new()
+	h.add_child(g)
+	g.position = Vector3(0, -0.04, 0)
+	var s := _scale
+	match w:
+		"sword":
+			_box(g, Vector3(0.05, 0.75, 0.012) * s, iron, Vector3(0, 0.0, 0.42 * s), Vector3(PI / 2, 0, 0))
+			_box(g, Vector3(0.2, 0.03, 0.04) * s, trim, Vector3(0, 0, 0.05 * s))
+			_cyl(g, 0.02 * s, 0.02 * s, 0.14 * s, leather, Vector3(0, 0, -0.03 * s), Vector3(PI / 2, 0, 0))
+		"spear":
+			_cyl(g, 0.018 * s, 0.022 * s, 1.9 * s, _mat(Color("#6b4f33"), 0.8), Vector3(0, 0, 0.35 * s), Vector3(PI / 2, 0, 0), 8)
+			_cyl(g, 0.0, 0.04 * s, 0.25 * s, iron, Vector3(0, 0, 1.4 * s), Vector3(PI / 2, 0, 0), 8)
+		"club":
+			_cyl(g, 0.045 * s, 0.025 * s, 0.85 * s, _mat(Color("#5a4127"), 0.9), Vector3(0, 0, 0.3 * s), Vector3(PI / 2, 0, 0), 8)
+		"staff":
+			_cyl(g, 0.022 * s, 0.025 * s, 1.7 * s, _mat(Color("#4a3a2a"), 0.9), Vector3(0, -0.5 * s, 0), Vector3.ZERO, 8)
+		"shovel":
+			_cyl(g, 0.02 * s, 0.02 * s, 1.3 * s, _mat(Color("#6b4f33"), 0.8), Vector3(0, -0.3 * s, 0), Vector3.ZERO, 8)
+			_box(g, Vector3(0.2, 0.26, 0.02) * s, iron, Vector3(0, -1.0 * s, 0))
+		"crossbow":
+			_box(g, Vector3(0.06, 0.06, 0.6) * s, _mat(Color("#5a4127"), 0.8), Vector3(0, 0.02 * s, 0.2 * s))
+			_box(g, Vector3(0.62, 0.035, 0.05) * s, _mat(Color("#3e2e1e"), 0.7), Vector3(0, 0.03 * s, 0.45 * s))
+			_box(g, Vector3(0.1, 0.07, 0.12) * s, _mat(Color("#8b6a3a"), 0.7, 0.3), Vector3(0, -0.04 * s, 0.32 * s))
+		"knife":
+			_box(g, Vector3(0.035, 0.24, 0.01) * s, iron, Vector3(0, 0, 0.14 * s), Vector3(PI / 2, 0, 0))
+		"ledger":
+			_box(g, Vector3(0.22, 0.04, 0.28) * s, _mat(Color("#5b3d24"), 0.8), Vector3(0, 0, 0.08 * s))
+		"cards":
+			_box(g, Vector3(0.07, 0.015, 0.1) * s, _mat(Color("#d8d0c0"), 0.6), Vector3(0, 0, 0.05 * s))
+	return g
+
+# ---------------------------------------------------------------- a shade, and the Stonebound
+
+func _build_shade() -> void:
+	var body := _joint(self, "body", Vector3.ZERO)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.03, 0.03, 0.06, 0.78)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.emission_enabled = true
+	m.emission = Color(0.18, 0.12, 0.35)
+	m.emission_energy_multiplier = 0.6
+	m.rim_enabled = true
+	m.rim = 1.0
+	m.rim_tint = 1.0
+	var core := _joint(body, "hips", Vector3(0, 0.85, 0))
+	_cap(core, 0.28, 1.2, m, Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(1, 1, 0.7))
+	_cyl(core, 0.25, 0.5, 0.9, m, Vector3(0, -0.5, 0))
+	var head := _joint(core, "head", Vector3(0, 0.75, 0.05))
+	_sph(head, 0.17, m)
+	var em := StandardMaterial3D.new()
+	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	em.albedo_color = Color(0.75, 0.68, 1.0)
+	for side in [-1, 1]:
+		_sph(head, 0.025, em, Vector3(0.06 * side, 0.02, 0.14))
+	for side in [-1, 1]:
+		var nm := "l" if side < 0 else "r"
+		var sh := _joint(core, "sh_" + nm, Vector3(0.3 * side, 0.45, 0))
+		_cap(sh, 0.06, 0.7, m, Vector3(0, -0.3, 0.05), Vector3(0.2, 0, 0))
+		var el := _joint(sh, "el_" + nm, Vector3(0, -0.6, 0.1))
+		_cap(el, 0.045, 0.5, m, Vector3(0, -0.2, 0.05))
+		J["hand_" + nm] = el
+	for nd in find_children("*", "MeshInstance3D", true, false):
+		(nd as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var smoke := GPUParticles3D.new()
+	smoke.amount = 24
+	smoke.lifetime = 1.6
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.4
+	pm.gravity = Vector3(0, 0.4, 0)
+	pm.scale_min = 0.4
+	pm.scale_max = 0.9
+	pm.color = Color(0.05, 0.04, 0.1, 0.5)
+	smoke.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.5, 0.5)
+	var sm := StandardMaterial3D.new()
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	sm.vertex_color_use_as_albedo = true
+	sm.albedo_texture = _soft_dot()
+	qm.material = sm
+	smoke.draw_pass_1 = qm
+	smoke.position.y = 0.6
+	body.add_child(smoke)
+
+func _build_stone() -> void:
+	var body := _joint(self, "body", Vector3.ZERO)
+	var r := RandomNumberGenerator.new()
+	r.seed = 99
+	var rock := _mat(Color("#5d5650"), 0.95)
+	var rock2 := _mat(Color("#48423c"), 0.95)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.2, 0.15, 0.35)
+	glow.emission_enabled = true
+	glow.emission = Color(0.55, 0.4, 1.0)
+	glow.emission_energy_multiplier = 2.0
+	var hips := _joint(body, "hips", Vector3(0, 1.4, 0))
+	for i in range(9):
+		_box(hips, Vector3(r.randf_range(0.5, 0.9), r.randf_range(0.4, 0.8), r.randf_range(0.4, 0.7)), rock if i % 2 == 0 else rock2,
+			Vector3(r.randf_range(-0.4, 0.4), r.randf_range(-0.2, 1.0), r.randf_range(-0.25, 0.25)), Vector3(r.randf(), r.randf(), r.randf()) * 0.6)
+	var head := _joint(hips, "head", Vector3(0, 1.45, 0.15))
+	_box(head, Vector3(0.55, 0.45, 0.5), rock, Vector3.ZERO, Vector3(0.1, 0.2, 0.05))
+	for side in [-1, 1]:
+		_sph(head, 0.06, glow, Vector3(0.13 * side, 0.03, 0.25))
+	for side in [-1, 1]:
+		var nm := "l" if side < 0 else "r"
+		var sh := _joint(hips, "sh_" + nm, Vector3(0.75 * side, 0.95, 0))
+		_box(sh, Vector3(0.45, 0.8, 0.45), rock2, Vector3(0, -0.35, 0), Vector3(0, 0, 0.15 * side))
+		var el := _joint(sh, "el_" + nm, Vector3(0, -0.8, 0))
+		_box(el, Vector3(0.42, 0.75, 0.42), rock, Vector3(0, -0.3, 0))
+		_box(el, Vector3(0.55, 0.45, 0.55), rock2, Vector3(0, -0.8, 0))
+		J["hand_" + nm] = el
+	for side in [-1, 1]:
+		var nm := "l" if side < 0 else "r"
+		var th := _joint(hips, "thigh_" + nm, Vector3(0.35 * side, -0.1, 0))
+		_box(th, Vector3(0.5, 0.8, 0.5), rock2, Vector3(0, -0.4, 0))
+		var sn := _joint(th, "shin_" + nm, Vector3(0, -0.75, 0))
+		_box(sn, Vector3(0.5, 0.6, 0.6), rock, Vector3(0, -0.3, 0.05))
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.55, 0.4, 1.0)
+	l.light_energy = 1.2
+	l.omni_range = 5.0
+	l.position = Vector3(0, 2.6, 0.6)
+	body.add_child(l)
+	for nd in find_children("*", "MeshInstance3D", true, false):
+		(nd as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+static var _dot: ImageTexture
+static func _soft_dot() -> ImageTexture:
+	if _dot != null:
+		return _dot
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		for x in range(32):
+			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0, 1) ** 2))
+	_dot = ImageTexture.create_from_image(img)
+	return _dot
+
+# ---------------------------------------------------------------- acting
+
+func face(p: Vector3) -> void:
+	var d := p - global_position
+	d.y = 0
+	if d.length() > 0.01:
+		var want := atan2(d.x, d.z)
+		var tw := create_tween()
+		tw.tween_property(self, "rotation:y", lerp_angle(rotation.y, want, 1.0), 0.18)
+
+func act(what: String, dur := 0.6) -> void:
+	_act = what
+	_act_t = 0.0
+	_act_dur = dur
+	if what == "cast":
+		if _cast_light == null:
+			_cast_light = OmniLight3D.new()
+			_cast_light.omni_range = 4.0
+			_cast_light.position = Vector3(0, 1.6, 0.4)
+			add_child(_cast_light)
+		_cast_light.light_color = kit.get("trim", Color("#a08de0"))
+		_cast_light.light_energy = 3.0
+
+func flinch() -> void:
+	_flinch = 1.0
+
+func set_down(on: bool) -> void:
+	_down = on
+
+func is_down() -> bool:
+	return _down
+
+func _process(delta: float) -> void:
+	_t += delta
+	_flinch = maxf(0.0, _flinch - delta * 3.5)
+	_down_w = move_toward(_down_w, 1.0 if _down else 0.0, delta * 2.5)
+	if moving:
+		_walk += delta * (7.5 if kind != "stone" else 4.0) * clampf(speed / 3.5, 0.6, 1.6)
+	if _act != "":
+		_act_t += delta
+		if _act_t >= _act_dur:
+			_act = ""
+			if _cast_light != null:
+				_cast_light.light_energy = 0.0
+	if J.is_empty():
+		return
+	var w := 1.0 if moving else 0.0
+	var sw := sin(_walk) * w
+	var breathe := sin(_t * 1.6) * 0.012
+	var body: Node3D = J["body"]
+	var hips: Node3D = J["hips"]
+	var base_y := 0.95 * _scale if kind == "person" else (1.4 if kind == "stone" else 0.85)
+	hips.position.y = base_y + absf(cos(_walk)) * 0.035 * w + breathe
+	if kind == "shade":
+		hips.position.y = base_y + sin(_t * 2.0) * 0.08
+	# lie down when out of the fight
+	body.rotation.x = lerpf(0.0, -PI / 2.0, _down_w)
+	body.position.y = lerpf(0.0, 0.2, _down_w)
+	body.position.z = lerpf(0.0, -0.6, _down_w)
+	if J.has("thigh_l"):
+		(J["thigh_l"] as Node3D).rotation.x = sw * 0.55
+		(J["thigh_r"] as Node3D).rotation.x = -sw * 0.55
+		(J["shin_l"] as Node3D).rotation.x = maxf(0.0, -cos(_walk)) * 0.6 * w
+		(J["shin_r"] as Node3D).rotation.x = maxf(0.0, cos(_walk)) * 0.6 * w
+	var shl: Node3D = J.get("sh_l")
+	var shr: Node3D = J.get("sh_r")
+	var ell: Node3D = J.get("el_l")
+	var elr: Node3D = J.get("el_r")
+	if shl == null:
+		return
+	var rest_l := Vector3(-sw * 0.4 - 0.15, 0, -0.12)
+	var rest_r := Vector3(sw * 0.4 - 0.2, 0, 0.12)
+	var el_l := Vector3(-0.35, 0, 0)
+	var el_r := Vector3(-0.45, 0, 0)
+	if kit.get("shield", false):
+		rest_l = Vector3(-0.55, 0.3, -0.1)
+		el_l = Vector3(-1.1, 0, 0)
+	if str(kit.get("weapon", "")) == "crossbow":
+		rest_r = Vector3(-0.6, 0, 0.1)
+		el_r = Vector3(-0.9, 0, 0)
+	var k := 0.0
+	if _act != "":
+		k = sin(clampf(_act_t / _act_dur, 0, 1) * PI)
+		match _act:
+			"strike":
+				rest_r = rest_r.lerp(Vector3(-1.9, 0.2, 0.3), k)
+				el_r = el_r.lerp(Vector3(-0.2, 0, 0), k)
+				if J.has("chest"):
+					(J["chest"] as Node3D).rotation.y = -0.35 * k
+			"thrust":
+				rest_r = rest_r.lerp(Vector3(-1.45, 0, 0.0), k)
+				el_r = el_r.lerp(Vector3(0.0, 0, 0), k)
+			"shoot":
+				rest_r = Vector3(-1.45, 0, 0.05)
+				el_r = Vector3(-0.1, 0, 0)
+				rest_l = rest_l.lerp(Vector3(-1.4, 0, -0.2), k)
+			"throw":
+				rest_r = rest_r.lerp(Vector3(-2.6, 0, 0.2), k)
+				el_r = el_r.lerp(Vector3(-0.6, 0, 0), k)
+			"cast":
+				rest_r = rest_r.lerp(Vector3(-2.0, 0, 0.4), k)
+				rest_l = rest_l.lerp(Vector3(-2.0, 0, -0.4), k)
+				el_r = el_r.lerp(Vector3(-0.3, 0, 0), k)
+				el_l = el_l.lerp(Vector3(-0.3, 0, 0), k)
+			"bash":
+				rest_l = rest_l.lerp(Vector3(-1.4, 0.4, 0), k)
+				el_l = el_l.lerp(Vector3(-0.2, 0, 0), k)
+			"talk":
+				rest_r = rest_r.lerp(Vector3(-0.7, 0, 0.3), k * 0.6)
+				el_r = el_r.lerp(Vector3(-1.2, 0, 0), k * 0.6)
+	elif J.has("chest"):
+		(J["chest"] as Node3D).rotation.y = move_toward((J["chest"] as Node3D).rotation.y, 0.0, delta * 2.0)
+	shl.rotation = rest_l
+	shr.rotation = rest_r
+	ell.rotation = el_l
+	elr.rotation = el_r
+	if J.has("head"):
+		(J["head"] as Node3D).rotation.x = -_flinch * 0.35 + sin(_t * 0.7) * 0.02
+	if J.has("spine"):
+		(J["spine"] as Node3D).rotation.x = _flinch * 0.25 + (0.1 if _act == "strike" else 0.0) * k
+	if kind == "stone":
+		hips.rotation.x = 0.15 * k if _act != "" else 0.0

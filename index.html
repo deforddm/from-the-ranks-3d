@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From the Ranks · Ashes of the Pale</title>
+<meta name="description" content="A Malazan soldier's story. Book One, Ashes of the Pale: the prologue, in 3D, for Windows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0a08;
+  --panel: #1a1410;
+  --line: #4a3a26;
+  --brass: #e8c073;
+  --brass-dim: #a8874a;
+  --ink: #efe4cf;
+  --dim: #a89c88;
+  --ember: #c8603a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "IM Fell English", Georgia, serif;
+  font-size: 19px;
+  line-height: 1.55;
+}
+a { color: var(--brass); }
+.hero {
+  position: relative;
+  min-height: 92vh;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, rgba(13,10,8,0.96) 0%, rgba(13,10,8,0.75) 45%, rgba(13,10,8,0.15) 100%), url("shots/03_camp.jpg") center / cover no-repeat;
+  border-bottom: 1px solid var(--line);
+}
+.wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+.kicker { font-style: italic; color: var(--dim); font-size: 22px; margin: 0; }
+h1 {
+  font-family: "IM Fell English SC", Georgia, serif;
+  font-weight: 400;
+  color: var(--brass);
+  font-size: clamp(48px, 9vw, 96px);
+  line-height: 1;
+  margin: 8px 0 10px;
+}
+.sub { font-family: "IM Fell English SC", Georgia, serif; font-size: clamp(22px, 3.4vw, 32px); margin: 0 0 28px; }
+.lede { max-width: 560px; font-size: 21px; margin: 0 0 32px; }
+.btn {
+  display: inline-block;
+  font-family: "IM Fell English SC", Georgia, serif;
+  font-size: 28px;
+  color: #1a1209;
+  background: linear-gradient(#f0d08a, #c9a052);
+  border: 1px solid #f5dca0;
+  padding: 14px 30px;
+  text-decoration: none;
+  box-shadow: 0 6px 24px rgba(232,192,115,0.18);
+}
+.btn:hover { background: linear-gradient(#f7dc9c, #d4ab5e); }
+.meta { font-family: "Alegreya Sans", sans-serif; color: var(--dim); font-size: 16px; margin-top: 14px; }
+section { padding: 64px 0; border-bottom: 1px solid var(--line); }
+h2 {
+  font-family: "IM Fell English SC", Georgia, serif;
+  font-weight: 400;
+  color: var(--brass);
+  font-size: 38px;
+  margin: 0 0 22px;
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 22px 24px; }
+.card h3 { font-family: "IM Fell English SC", Georgia, serif; font-weight: 400; color: var(--brass); font-size: 24px; margin: 0 0 8px; }
+.card p { margin: 0; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+.shots figure { margin: 0; }
+.shots img { width: 100%; display: block; border: 1px solid var(--line); }
+.shots figcaption { font-style: italic; color: var(--dim); font-size: 17px; margin-top: 6px; }
+.keys { font-family: "Alegreya Sans", sans-serif; font-size: 17px; }
+.keys td { padding: 6px 18px 6px 0; vertical-align: top; }
+.keys td:first-child { color: var(--brass); white-space: nowrap; }
+.note { font-family: "Alegreya Sans", sans-serif; font-size: 17px; color: var(--dim); }
+footer { padding: 36px 0 48px; font-family: "Alegreya Sans", sans-serif; font-size: 15px; color: var(--dim); }
+@media (max-width: 640px) {
+  body { font-size: 18px; }
+  .hero { min-height: auto; padding: 72px 0; background: linear-gradient(rgba(13,10,8,0.85), rgba(13,10,8,0.92)), url("shots/03_camp.jpg") center / cover no-repeat; }
+  .keys td { display: block; padding: 2px 0; }
+  .keys tr { display: block; margin-bottom: 10px; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">A Malazan soldier's story</p>
+    <h1>From the Ranks</h1>
+    <p class="sub">Book One · Ashes of the Pale</p>
+    <p class="lede">The night Pale fell, the Fourth squad drew grave detail. Then a cadre mage asked for a journal from the tunnels under the city, and nobody had gone back down for the man who carried it.</p>
+    <a class="btn" id="dl" href="FromTheRanks-windows.zip" download>Download for Windows</a>
+    <div class="meta"><span id="ver">Version 0.1</span> · the Prologue · Windows 10 or 11, 64-bit · 39 MB</div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>What's in the Prologue</h2>
+    <div class="grid">
+      <div class="card"><h3>The camp outside Pale</h3><p>Walk the Second Army's camp the night after the siege. Talk to Tattersail in her tent, the quartermaster, a soldier sitting by the burial pits, and a Claw who wants to know where you're going.</p></div>
+      <div class="card"><h3>Your squad</h3><p>Brisk, Kettle, Tuft and Ohl follow you down, and they remember what you say. Loyalty shifts with your choices and decides who stands with you when it goes wrong.</p></div>
+      <div class="card"><h3>Tunnels and the dark</h3><p>Turn-based fights on the sapper grids: flanking, free swings, sharpers, burners and cussers, and warrens that run strong or thin underground.</p></div>
+      <div class="card"><h3>The Deck of Dragons</h3><p>Tuft lays a reading at the tunnel mouth. The card that answers her stays with you for the rest of the book.</p></div>
+      <div class="card"><h3>Talk or fight</h3><p>Wits, nerve and tricks learned along the way open other routes. More than one ending waits at the surface.</p></div>
+      <div class="card"><h3>It updates itself</h3><p>Chapter One is coming. When it's ready, the game downloads it on its own the next time you start it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>From the tunnels</h2>
+    <div class="shots">
+      <figure><img src="shots/02_node_intro_tat.jpg" alt="Tattersail's tent, with the squad around her table and the dialogue panel open" loading="lazy"><figcaption>Tattersail's tent, where the job starts.</figcaption></figure>
+      <figure><img src="shots/07_battle_deserters.jpg" alt="A turn-based fight on the grid in the north sapper tunnel" loading="lazy"><figcaption>Deserters in the north sapper tunnel.</figcaption></figure>
+      <figure><img src="shots/01_title.jpg" alt="The title screen over the ruins of Pale" loading="lazy"><figcaption>Pale, the morning after.</figcaption></figure>
+      <figure><img src="shots/03_camp.jpg" alt="The squad walking through the camp toward the crater" loading="lazy"><figcaption>The camp, and the crater past the north wall.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>How to play</h2>
+    <p>Unzip the folder anywhere and double-click <b>FromTheRanks.exe</b>. Your saves live in your Windows user folder, so the game folder can be moved or replaced freely.</p>
+    <table class="keys">
+      <tr><td>Walking the camp</td><td>WASD or click to walk, Shift to run, right-drag or Q and R to turn, wheel to zoom, E to talk</td></tr>
+      <tr><td>In a fight</td><td>Click a tile to move, click an enemy to attack, number keys for munitions and abilities, Space to end the turn, right-drag or Q and E to turn the view</td></tr>
+      <tr><td>Anywhere</td><td>Esc opens the menu, with saving, loading and settings</td></tr>
+    </table>
+    <p class="note">Windows may say it protected your PC the first time you run it, because the game is new and unsigned. Click <b>More info</b>, then <b>Run anyway</b>.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    From the Ranks is a free fan project, set in the world of Steven Erikson and Ian C. Esslemont's Malazan Book of the Fallen. It is not affiliated with or endorsed by the authors or their publishers. Made with the Godot engine.
+  </div>
+</footer>
+
+<script>
+fetch("version.json", { cache: "no-store" })
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (v) {
+    if (v && v.version) { document.getElementById("ver").textContent = "Version " + v.version; }
+  })
+  .catch(function () {});
+</script>
+</body>
+</html>
