@@ -1,6 +1,6 @@
 {
-  "version": "0.10",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/3cda5e329ff1e247c1719f464a9b0fdfc7ab0197/FromTheRanks-windows.zip",
-  "zip_sha256": "6aff0d883b63a1bdbfb0263ee2415e16e9c3f54ac81771c554125ad4b6210b37",
-  "notes": "Health bars now sit neatly under each soldier's name. In the tunnels and at night the squad carries a lantern, so the walk is never pitch dark."
+  "version": "0.11",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/97d25d5ac43eaca003a2a1425435b97bfcd76c2a/FromTheRanks-windows.zip",
+  "zip_sha256": "88c3a9e904b3a0cb68fc1ca32a97a505eb14fc35c3731ebc9837e9e812bd0163",
+  "notes": "The fight camera now keeps the whole board in view, names on the far row included, and moves in closer on small boards. The tunnel floor runs on past the board's edge."
 }
