@@ -1,6 +1,6 @@
 {
-  "version": "0.60",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/cbdeed1b6d3cee2f22bc35b8d58e288fa805a5b8/FromTheRanks-windows.zip",
-  "zip_sha256": "920e86777e9515b8714cafb787e2ca0ccc8ff520beaa88c10dff26fc1eefe1b6",
-  "notes": "The camp at night now has dull, churned mud underfoot instead of a glossy sheen, with puddles lying in the low places"
+  "version": "0.61",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f4c71d1e6ec748738570fd6e882847f4f0e7daf8/FromTheRanks-windows.zip",
+  "zip_sha256": "74023644264df4503a3a117b428f47b39fd39108dfaf80595403c0a4def7e3d3",
+  "notes": "The horses in camp look like horses now: proper heads and ears, legs that bend at the hock, full tails, some with blankets, tied to pegs with hay at their feet"
 }
