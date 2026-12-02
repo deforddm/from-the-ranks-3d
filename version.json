@@ -1,6 +1,6 @@
 {
-  "version": "0.81",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d3025bf321121fb44b41f56ec6d50020d8f5bb4e/FromTheRanks-windows.zip",
-  "zip_sha256": "02c9ced61676496c3823242551bb3d3b94a7908a49720b06271792ea5851375a",
-  "notes": "Inside the Rhivi barrow a thin shaft of grey daylight now falls through a gap in the roof onto the slab, so you can see what lies there."
+  "version": "0.82",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/c9a97a22dc79cd40c88aa1e0f2bd8f06423f82ed/FromTheRanks-windows.zip",
+  "zip_sha256": "b28ee6d755b590bf73235a85b9c72d80f3ed7aaedb52c0b28a2a5b99408300c6",
+  "notes": "Every lantern in the game is now an iron lantern with a frame, a pointed hood and a hanging ring, instead of a glowing cube."
 }
