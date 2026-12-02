@@ -107,7 +107,7 @@ func _boot() -> void:
 			await _shot("title")
 		_start_watch(int(OS.get_environment("FTR_WATCH")), "story")
 		if OS.get_environment("FTR_PACE") != "":
-			_watch_pace_i = int(OS.get_environment("FTR_PACE"))
+			_watch_pace_i = clampi(int(OS.get_environment("FTR_PACE")), 0, WATCH_PACES.size() - 1)
 		return
 	if Game.selftest or Game.autoplay or Game.shots_dir != "":
 		var ch := int(OS.get_environment("FTR_CH")) if OS.get_environment("FTR_CH") != "" else 0

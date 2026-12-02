@@ -187,6 +187,12 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.uv1_scale = Vector3(0.3, 0.3, 0.3)
 		"horse":
 			m.albedo_color = Color("#4a3424")
+		"rooftiles", "slates":
+			m.albedo_texture = _courses(nm == "slates")
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3(0.28, 0.28, 0.28)
+			m.roughness = 0.7 if nm == "slates" else 0.85
 		"track":
 			m.albedo_color = Color(0.2, 0.16, 0.12, 0.55)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -194,6 +200,34 @@ func _m(nm: String) -> StandardMaterial3D:
 			return Build.mat(nm)
 	_mats[nm] = m
 	return m
+
+## a roof seen from above: courses of tiles or slates, each a little different, with a dark seam under each course
+func _courses(slate: bool) -> ImageTexture:
+	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 77 if slate else 78
+	var base := Color("#4a5260") if slate else Color("#7a4632")
+	var rows := 8
+	var cols := 6
+	var rh := 256 / rows
+	var cw := 256.0 / cols
+	for row in rows:
+		var off := (cw / 2.0) if row % 2 else 0.0
+		for k in cols + 1:
+			var c := base.lightened(r.randf_range(-0.08, 0.14)) if r.randf() < 0.5 else base.darkened(r.randf_range(0.0, 0.18))
+			var x0 := int(k * cw - off)
+			for yy in rh:
+				var shade := 1.0 - 0.35 * float(yy) / rh  # each course lighter at its lower lip
+				var cc := (c * shade) if slate else c.darkened(0.25 * float(yy) / rh)
+				if yy >= rh - 3:
+					cc = base.darkened(0.6)
+				for xx in int(cw):
+					var px := x0 + xx
+					if px < 0 or px >= 256:
+						continue
+					var edge := xx < 2
+					img.set_pixel(px, row * rh + yy, base.darkened(0.55) if edge else cc)
+	return ImageTexture.create_from_image(img)
 
 func _light() -> void:
 	var t: String = look["time"]
@@ -596,12 +630,39 @@ func _tile(x: int, y: int, c: String) -> void:
 			Build.cyl(props, 0.18, 0.22, 0.8, _m("iron"), p + Vector3(0, 0.4, 0))
 		"<", ">", "^", "v":
 			_exit_mark(p, c)
-	if wall == "void" and c in [".", ",", "<", ">", "*", "x", "4", "&", "8", "C", "S", "p"] and c != "p":
-		# a roof under each walkable tile, pitched a little
-		var rf := Build.box(props, Vector3(T, 0.3, T), _m("roof"), p + Vector3(0, -0.15, 0))
+	if wall == "void" and c in [".", ",", "<", ">", "*", "x", "4", "&", "8", "C", "S"]:
+		# a roof under each walkable tile: clay tiles, or slates where the map says slate
+		var slate := c == ","
+		if c != ".":
+			# a chimney, a skylight or a post takes the roof it stands on
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if ch(x + d.x, y + d.y) == ",":
+					slate = true
+		var rf := Build.box(props, Vector3(T, 0.3, T), _m("slates" if slate else "rooftiles"), p + Vector3(0, -0.15, 0))
 		rf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_roof_edges(x, y, p)
 	if c == "," and look["ground"] in ["grass", "heath", "lawn"] and rng.randf() < 0.6:
 		_tuft(p + j)
+
+## where a roof meets the open air: a stone coping along the edge, and the house's own wall dropping away below it,
+## a lit window here and there, so the drops read as the streets between houses
+func _roof_edges(x: int, y: int, p: Vector3) -> void:
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var n := ch(x + d.x, y + d.y)
+		if n != "#":
+			continue
+		var along := Vector3(absf(float(d.y)), 0, absf(float(d.x)))
+		var out := Vector3(d.x, 0, d.y)
+		var size := along * T + Vector3(absf(float(d.x)), 0, absf(float(d.y))) * 0.18
+		var cp := Build.box(props, size + Vector3(0, 0.16, 0), _m("stone_dark"), p + out * (T / 2 - 0.09) + Vector3(0, 0.06, 0))
+		cp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var drop := 7.0
+		var wl := Build.box(props, along * T + Vector3(absf(float(d.x)), 0, absf(float(d.y))) * 0.3 + Vector3(0, drop, 0), _m("brick" if (x + y) % 3 else "plaster"), p + out * (T / 2 - 0.15) + Vector3(0, -0.3 - drop / 2, 0))
+		wl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if rng.randf() < 0.35:
+			var wy := -rng.randf_range(1.4, 4.5)
+			var win := Build.box(props, along * 0.5 + Vector3(absf(float(d.x)), 0, absf(float(d.y))) * 0.04 + Vector3(0, 0.7, 0), _m("glow"), p + out * (T / 2) + along * rng.randf_range(-0.4, 0.4) + Vector3(0, wy, 0))
+			win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 	match wall:
