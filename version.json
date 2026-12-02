@@ -1,6 +1,6 @@
 {
-  "version": "0.51",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/79c0072f0f84f1b87eece4bf0041940bc78e3b16/FromTheRanks-windows.zip",
-  "zip_sha256": "2a906edc3061eca1bd513f603e555262f91e406710f1d62ad7e5839447deb055",
-  "notes": "Horses on the picket lines are real horse shapes now, with a long neck and head, mane, tail and slim lower legs. Some graze with their heads down, and pairs stand side by side instead of overlapping."
+  "version": "0.52",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/ead699c43ef362767af1863b483ba01476772ef0/FromTheRanks-windows.zip",
+  "zip_sha256": "54011a38a74601d559945de63b5853da371e323261e369c4969dd06a2f9b8221",
+  "notes": "At the Gadrobi crossroads the hole is now a blast torn in the street, cobbles heaved up round a black mouth and scattered about, and the watch has roped it off with posts and sagging rope, leaving the gaps open to walk through."
 }
