@@ -1070,9 +1070,45 @@ func _streak(a: Vector3, b: Vector3, col: Color) -> void:
 	m.position = (a + b) / 2.0 + Vector3(0, 1.3, 0)
 	if ln > 0.11:
 		m.look_at(b + Vector3(0, 1.3, 0), Vector3.UP)
+	# the line is only the wake: it starts faint and the shot itself flies down it, a bright head with a glow,
+	# and flares where it lands
+	mat.albedo_color = Color(col.r, col.g, col.b, 0.35)
 	var tw := create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.35)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.5)
 	tw.tween_callback(m.queue_free)
+	if ln <= 0.11:
+		return
+	var hm := StandardMaterial3D.new()
+	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	hm.albedo_color = col.lightened(0.35)
+	var hs := SphereMesh.new()
+	hs.radius = 0.07
+	hs.height = 0.14
+	hs.radial_segments = 8
+	hs.rings = 4
+	var head := MeshInstance3D.new()
+	head.mesh = hs
+	head.material_override = hm
+	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(head)
+	var from := a + Vector3(0, 1.3, 0)
+	var to := b + Vector3(0, 1.3, 0)
+	head.look_at_from_position(from, to, Vector3.UP)
+	head.scale = Vector3(1, 1, 4.5)
+	var hl := OmniLight3D.new()
+	hl.light_color = col
+	hl.light_energy = 1.6
+	hl.omni_range = 2.6
+	head.add_child(hl)
+	var t := clampf(ln / 26.0, 0.1, 0.3)
+	var ht := head.create_tween()
+	ht.tween_property(head, "position", to, t)
+	ht.tween_callback(func():
+		if is_instance_valid(head):
+			head.queue_free()
+		if _fx != null and is_instance_valid(_fx):
+			_burst(b, col, 0.35))
 
 func _spawn_parts(pt: Dictionary) -> void:
 	if _fx == null:

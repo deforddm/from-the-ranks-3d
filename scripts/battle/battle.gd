@@ -1170,6 +1170,8 @@ func _wait(s: float) -> void:
 		s = minf(s, 0.01)
 	await get_tree().create_timer(s).timeout
 
+var _floats: Array = []  # [label, time spawned, where it started] for the words still rising
+
 func _float(u: Dictionary, text: String, col: Color) -> void:
 	var l := Label3D.new()
 	l.text = text
@@ -1182,10 +1184,26 @@ func _float(u: Dictionary, text: String, col: Color) -> void:
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	arena.add_child(l)
-	l.position = (u["fig"] as Fig).position + Vector3(randf_range(-0.3, 0.3), 2.4, 0)
+	# the word sits at the height of the name tag and is pushed up the screen from there, so it reads above the tag
+	# whatever the camera's angle; words that pop close together (a steady and a miss on neighbours) stack upward
+	var fg: Fig = u["fig"]
+	var tag := fg.get_node_or_null("tag") as Node3D
+	# the name tag rides on the figure, scaled with it: start from where it really is
+	var pos := (tag.global_position if tag and tag.is_inside_tree() else fg.position + Vector3(0, 2.45 * fg.scale.y, 0)) + Vector3(randf_range(-0.2, 0.2), 0.25, 0)
+	var now := Time.get_ticks_msec()
+	_floats = _floats.filter(func(f): return is_instance_valid(f[0]) and now - int(f[1]) < 900)
+	_floats.sort_custom(func(a, b): return float(a[3]) < float(b[3]))
+	var lift := 0.0
+	for f in _floats:
+		var fp: Vector3 = f[2]
+		if Vector2(fp.x - pos.x, fp.z - pos.z).length() < 2.4 and absf(float(f[3]) - lift) < 64.0:
+			lift = float(f[3]) + 72.0
+	_floats.append([l, now, pos, lift])
+	l.position = pos
+	l.offset = Vector2(0, 60.0 + lift)
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y + 1.2, 1.1)
+	tw.tween_property(l, "offset:y", 60.0 + lift + 170.0, 1.1)
 	tw.tween_property(l, "modulate:a", 0.0, 1.1).set_delay(0.4)
 	tw.chain().tween_callback(l.queue_free)
 
