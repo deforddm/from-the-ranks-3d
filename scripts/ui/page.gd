@@ -186,6 +186,12 @@ func _fit_main() -> void:
 				sh_want = maxf(sh_want, (c as Control).get_combined_minimum_size().y)
 		sheet.size.y = clampf(sh_want + 72.0, 160.0, H - 150.0)
 	if compact_main:
+		# the small side note (a fight's objective, a hint): as tall as its words, no taller
+		var cw := 0.0
+		for c in main_scroll.get_children():
+			if c is Control and not (c is ScrollBar):
+				cw = maxf(cw, (c as Control).get_combined_minimum_size().y)
+		main_panel.size = Vector2(minf(560.0, W * 0.3), clampf(cw + 30.0, 44.0, 320.0))
 		return
 	var sw := minf(760.0, W * 0.42)
 	var mw := minf(1040.0, W - 120)
@@ -203,7 +209,7 @@ func _fit_main() -> void:
 
 func _has_content(els: Array) -> bool:
 	for e in els:
-		if e != null and dom.text_of(e).strip_edges() != "":
+		if e != null and dom.text_of(e).replace("\u00a0", " ").replace("\u200b", "").strip_edges() != "":
 			return true
 	return false
 

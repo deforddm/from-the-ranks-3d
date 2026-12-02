@@ -237,6 +237,7 @@ func _build_area(a: Dictionary, over := "") -> void:
 	world.orbit = false
 	world.cam_pitch = 0.95
 	world.cam_dist = 16.0
+	world.cam_yaw = 0.0
 	world.cam.make_current()
 	_env(world.env)
 	_ambience(decor)
@@ -500,7 +501,8 @@ func _sync_battle(delta: float) -> void:
 			world.drop_fig(k)
 			_units.erase(k)
 	if cur_pos != null:
-		world.cam_focus = world.cam_focus.lerp(cur_pos.lerp(Vector3.ZERO, 0.45), clampf(delta * 2.5, 0, 1))
+		# keep the whole board in view; drift only a little toward whoever is acting
+		world.cam_focus = world.cam_focus.lerp(cur_pos.lerp(Vector3.ZERO, 0.8) + Vector3(0, 0, 2.5), clampf(delta * 2.5, 0, 1))
 	var an = bv.get("anim")
 	if an is Dictionary and world.figs.has(str(an["key"])):
 		var ak := "%s>%s,%s@%s" % [an["key"], an["tx"], an["ty"], bv.get("round", 0)]
@@ -534,12 +536,27 @@ func _build_board(bv: Dictionary) -> void:
 			decor = _decor_for(a)
 	if dark and decor in ["plain", "plain_road", "hills", "pale", "city_dusk"]:
 		decor = {"plain": "plain_night", "plain_road": "plain_night", "hills": "hills_night", "pale": "camp_night", "city_dusk": "city_night"}[decor]
+	world.low = true
 	world.build(bv.get("map", []), decor, str(bv.get("title", "")), dark)
+	world.low = false
 	world.visible = true
-	world.cam_pitch = 1.0
-	world.cam_dist = 19.0
+	world.cam_pitch = 1.05
+	# pull back far enough to see the whole board between the top bars and the turn panel
+	world.cam_dist = clampf(world.H * TileWorld.T * 1.3 + 2.0, 19.0, 34.0)
 	world.cam_yaw = 0.0
 	world.cam.make_current()
+	# a fight needs to be readable: lift the dark a little on the board
+	world.env.ambient_light_energy += 0.12
+	# and a soft fill over the board so no one fights in the pitch dark
+	var fill := OmniLight3D.new()
+	var dim := decor == "tunnel" or dark or decor.ends_with("night")
+	fill.light_color = Color(1.0, 0.82, 0.6) if decor == "tunnel" else Color(0.75, 0.82, 1.0)
+	fill.light_energy = 1.6 if decor == "tunnel" else (1.0 if dim else 0.35)
+	fill.omni_range = maxf(world.W, world.H) * TileWorld.T * 0.95 + 6.0
+	fill.omni_attenuation = 0.6
+	fill.shadow_enabled = false
+	fill.position = Vector3(0, 9.0, 0)
+	world.add_child(fill)
 	_env(world.env)
 	_ambience(decor)
 	_units.clear()
@@ -581,10 +598,11 @@ func _unit_label(f: Node3D, u: Dictionary) -> void:
 		lb.name = "name"
 		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lb.no_depth_test = true
-		lb.pixel_size = 0.0042
+		lb.pixel_size = 0.00036
 		lb.font_size = 40
 		lb.outline_size = 10
 		lb.position = Vector3(0, 0.2, 0)
+		lb.fixed_size = true
 		lb.render_priority = 3
 		lb.outline_render_priority = 2
 		tag.add_child(lb)
@@ -602,9 +620,21 @@ func _unit_label(f: Node3D, u: Dictionary) -> void:
 		if bool(u.get(kv[0])):
 			marks += " · " + kv[1]
 	var lb2: Label3D = tag.get_node("name")
-	lb2.text = "%s  %d/%d%s" % [str(u.get("name", "")), int(hp), int(mx), marks]
-	lb2.modulate = Color("#f0c060") if bool(u.get("boss")) else (Color("#f0b0a0") if enemy else Color("#ece0c8"))
-	tag.visible = not bool(u.get("fell"))
+	var down := hp <= 0.0
+	if down:
+		# A fallen soldier keeps a small, dim name; a dead enemy loses its tag so labels don't pile up.
+		lb2.text = "%s · down" % str(u.get("name", ""))
+		lb2.modulate = Color(0.75, 0.68, 0.58, 0.7)
+		lb2.pixel_size = 0.0003
+	else:
+		lb2.text = "%s  %d/%d%s" % [str(u.get("name", "")), int(hp), int(mx), marks]
+		lb2.modulate = Color("#f0c060") if bool(u.get("boss")) else (Color("#f0b0a0") if enemy else Color("#ece0c8"))
+		lb2.pixel_size = 0.00036
+	tag.get_node("bg").visible = not down
+	fg.visible = not down
+	# side-by-side units would print their names on top of each other: lift every other column
+	tag.position.y = 2.45 + (0.75 if int(round(_num(u.get("x", 0)))) % 2 == 1 else 0.0)
+	tag.visible = not bool(u.get("fell")) and not (down and enemy)
 
 func _quad(p: Vector3, col: Color, s := 0.9) -> void:
 	var m := MeshInstance3D.new()
@@ -631,7 +661,11 @@ func _highlights(bv: Dictionary) -> void:
 		c.queue_free()
 	if bool(bv.get("my")):
 		for r in bv.get("reach", []):
-			_quad(world.tile_pos(_num(r["x"]), _num(r["y"])), Color(0.95, 0.42, 0.22, 0.4) if bool(r.get("bad")) else Color(0.95, 0.78, 0.35, 0.3))
+			var rp := world.tile_pos(_num(r["x"]), _num(r["y"]))
+			_quad(rp, Color(0.95, 0.78, 0.35, 0.3))
+			if bool(r.get("bad")):
+				# A red corner: moving here draws a free swing.
+				_quad(rp + Vector3(TileWorld.T * 0.3, 0.01, TileWorld.T * 0.3), Color(1.0, 0.25, 0.18, 0.85), 0.28)
 		for r in bv.get("atk", []):
 			_quad(world.tile_pos(_num(r["x"]), _num(r["y"])), Color(1.0, 0.35, 0.25, 0.3))
 		for r in bv.get("tgt", []):
@@ -856,7 +890,7 @@ func _on_fx(kind: String, a, _b) -> void:
 			if Game.settings.get("shake", true) and world:
 				world.shake(1.0)
 		"flash":
-			flash.color = Color(0.8, 0.1, 0.05, 0.45) if str(a) == "red" else Color(1, 0.95, 0.85, 0.6)
+			flash.color = Color(0.8, 0.1, 0.05, 0.26) if str(a) == "red" else Color(1, 0.95, 0.85, 0.45)
 			var tw := create_tween()
 			tw.tween_property(flash, "color:a", 0.0, 0.5)
 		"card":

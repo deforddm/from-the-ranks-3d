@@ -61,7 +61,9 @@ func _init(story: StoryHost) -> void:
 
 # ---------------------------------------------------------------- building
 
+var low := false  # set for fight boards: keeps walls inside the grid short
 var _lamps := 0
+var _houses: Array = []  # each house, so the ones between the camera and the squad can duck out of the way
 
 func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> void:
 	for c in get_children():
@@ -78,6 +80,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 		look["time"] = "night"
 	rng.seed = hash(seed_key)
 	_lamps = 0
+	_houses.clear()
 	props = Node3D.new()
 	add_child(props)
 	marks = Node3D.new()
@@ -217,8 +220,8 @@ func _light() -> void:
 				sm.sky_top_color = Color("#06080f")
 				sm.sky_horizon_color = Color("#1e2232")
 				sm.ground_horizon_color = Color("#0c0c10")
-				env.ambient_light_energy = 0.32
-				env.fog_light_color = Color("#141826")
+				env.ambient_light_energy = 0.42
+				env.fog_light_color = Color("#161c2c")
 				env.fog_density = 0.014
 				env.volumetric_fog_albedo = Color("#3a4058")
 	sun = DirectionalLight3D.new()
@@ -239,7 +242,7 @@ func _light() -> void:
 			sun.rotation_degrees = Vector3(-14, -60, 0)
 		"night":
 			sun.light_color = Color("#8aa0d8")
-			sun.light_energy = 0.32
+			sun.light_energy = 0.5
 			sun.rotation_degrees = Vector3(-48, 140, 0)
 		_:
 			sun.light_color = Color("#8a7a6a")
@@ -268,12 +271,32 @@ func _ground() -> void:
 				l.omni_range = 7
 				l.position = p + Vector3(0, 5, 0)
 				props.add_child(l)
+		# the blue haze: gas-lit streets glow up between the roofs
+		for i in 8:
+			var a := TAU * i / 8.0 + rng.randf_range(-0.2, 0.2)
+			var hz := OmniLight3D.new()
+			hz.light_color = Color(0.42, 0.62, 1.0)
+			hz.light_energy = 2.2
+			hz.omni_range = 16
+			hz.position = Vector3(cos(a) * (w / 2 + 3), -4.0, sin(a) * (h / 2 + 3))
+			props.add_child(hz)
+		env.fog_light_color = Color("#1c2a48")
 		return
 	var gm := _m(g)
 	var fl := Build.box(props, Vector3(w, 0.2, h), gm, Vector3(0, -0.1, 0))
 	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the land goes on past the map's edge
-	if look["time"] != "under" and look["time"] != "dark":
+	if decor == "lakefront":
+		# the quay runs back into the city to the north; the lake takes the rest
+		var quay := Build.box(props, Vector3(w + 160, 0.2, 80), _m("cobble"), Vector3(0, -0.14, -h / 2 - 40))
+		quay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# pilings where the quay meets the water
+		for i in range(-int(h / 2), int(h / 2) + 1, 2):
+			for side in [-1.0, 1.0]:
+				Build.cyl(props, 0.18, 0.2, 1.4, _m("wood_dark"), Vector3(side * (w / 2 + 0.3), -0.3, float(i)), Vector3.ZERO, 8)
+		for i in range(-int(w / 2), int(w / 2) + 1, 2):
+			Build.cyl(props, 0.18, 0.2, 1.4, _m("wood_dark"), Vector3(float(i), -0.3, h / 2 + 0.3), Vector3.ZERO, 8)
+	elif look["time"] != "under" and look["time"] != "dark":
 		var out := Build.box(props, Vector3(w + 160, 0.2, h + 160), gm, Vector3(0, -0.14, 0))
 		out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
@@ -297,10 +320,24 @@ func _edges() -> void:
 		return
 	if look["wall"] == "house" or look["wall"] == "estate":
 		# the city goes on beyond the street: a ring of roofs
+		var lake := decor == "lakefront"
+		if lake:
+			# open water on three sides: the lake, dark and still, a little below the quay
+			var wm := StandardMaterial3D.new()
+			wm.albedo_color = Color("#1a2c44")
+			wm.metallic = 0.45
+			wm.roughness = 0.08
+			var water := Build.box(props, Vector3(W * T + 160, 0.1, H * T + 160), wm, Vector3(0, -0.7, 0))
+			water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in 22:
 			var a := float(i) / 22.0 * TAU
+			if lake and sin(a) > -0.35:
+				continue
 			var p := Vector3(cos(a) * (W * T / 2 + 9 + rng.randf_range(0, 6)), 0, sin(a) * (H * T / 2 + 9 + rng.randf_range(0, 6)))
 			var hh := rng.randf_range(6, 14)
+			if sin(a) > 0.25:
+				# the side nearest the camera: low roofs, so they never wall off the street
+				hh = rng.randf_range(2.0, 3.5)
 			Build.box(props, Vector3(rng.randf_range(5, 9), hh, rng.randf_range(5, 9)), _m("brick" if i % 3 else "plaster"), p + Vector3(0, hh / 2, 0))
 	elif look["ground"] in ["grass", "heath"]:
 		for i in 40:
@@ -540,13 +577,25 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 func _house(p: Vector3, h0: float) -> void:
 	# low enough that the camera sees over the street: a storey or two, a pitched roof, windows, the city's blue gas
 	var h := clampf(h0 * 0.62, 2.6, 5.2)
+	if p.z > (H * T) / 2.0 - T * 2.6:
+		# the row nearest the camera stays low so it never hides the street behind it
+		h = minf(h, 2.2)
+	if low:
+		# on a fight board the houses inside the grid stay a storey high so they never hide anyone
+		h = clampf(h0 * 0.35, 1.7, 2.3) if absf(p.x) < W * T / 2.0 + 0.1 and absf(p.z) < H * T / 2.0 + 0.1 else h
+	var hn := Node3D.new()
+	hn.position = p
+	props.add_child(hn)
+	_houses.append(hn)
 	var m := _m("plaster" if rng.randf() < 0.5 else "brick")
-	Build.box(props, Vector3(T, h, T), m, p + Vector3(0, h / 2, 0))
-	Build.box(props, Vector3(T + 0.06, 0.16, T + 0.06), _m("wood_dark"), p + Vector3(0, h * 0.52, 0))
+	Build.box(hn, Vector3(T, h, T), m, Vector3(0, h / 2, 0))
+	Build.box(hn, Vector3(T + 0.06, 0.16, T + 0.06), _m("wood_dark"), Vector3(0, h * 0.52, 0))
 	var roof := PrismMesh.new()
 	var rh := rng.randf_range(0.9, 1.5)
+	if low and h < 2.5:
+		rh *= 0.55
 	roof.size = Vector3(T + 0.35, rh, T + 0.35)
-	Build.mesh(props, roof, _m("roof"), p + Vector3(0, h + rh / 2, 0), Vector3(0, PI / 2 if rng.randf() < 0.5 else 0.0, 0))
+	Build.mesh(hn, roof, _m("roof"), Vector3(0, h + rh / 2, 0), Vector3(0, PI / 2 if rng.randf() < 0.5 else 0.0, 0))
 	var night: bool = look["time"] == "night" or look["time"] == "dusk"
 	var shade := StandardMaterial3D.new()
 	shade.albedo_color = Color("#16110d")
@@ -555,9 +604,9 @@ func _house(p: Vector3, h0: float) -> void:
 		var out := Vector3(sin(a), 0, cos(a))
 		var side := Vector3(cos(a), 0, -sin(a))
 		for k in [-1.0, 1.0]:
-			var wp: Vector3 = p + out * (T / 2 + 0.03) + side * (k * T * 0.24) + Vector3(0, h * 0.74, 0)
+			var wp: Vector3 = out * (T / 2 + 0.03) + side * (k * T * 0.24) + Vector3(0, h * 0.74, 0)
 			var lit: bool = night and rng.randf() < 0.3
-			var win := Build.box(props, Vector3(0.42, 0.55, 0.05), _m("glow") if lit else shade, wp, Vector3(0, a, 0))
+			var win := Build.box(hn, Vector3(0.42, 0.55, 0.05), _m("glow") if lit else shade, wp, Vector3(0, a, 0))
 			win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if decor.begins_with("city") or decor == "lakefront":
 		if _lamps < 10 and rng.randf() < 0.3:
@@ -718,6 +767,26 @@ func shake(k := 1.0) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	cam_place(delta)
+	_cutaway(delta)
+
+## houses standing between the camera and whoever it watches sink to a stub, so the street stays in view
+func _cutaway(delta: float) -> void:
+	if _houses.is_empty():
+		return
+	var fwd := Vector3(sin(cam_yaw), 0, cos(cam_yaw))
+	var side := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
+	var reach := cam_dist * cos(cam_pitch) + 2.0
+	for hn in _houses:
+		if not is_instance_valid(hn):
+			continue
+		var d: Vector3 = (hn as Node3D).position - cam_focus
+		var along := d.dot(fwd)
+		var lat := absf(d.dot(side))
+		var hide := not orbit and along > 1.2 and along < reach and lat < 4.0 + along * 0.35
+		var want := 0.22 if hide else 1.0
+		var sc: Vector3 = (hn as Node3D).scale
+		sc.y = move_toward(sc.y, want, delta * 3.0)
+		(hn as Node3D).scale = sc
 
 func handle_input(ev: InputEvent) -> bool:
 	if ev is InputEventMouseButton:
