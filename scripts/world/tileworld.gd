@@ -143,8 +143,22 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.uv1_scale = Vector3(1, 1, 1)
 			m.uv1_triplanar = true
 		"flag":
-			m.albedo_texture = Build.noise_tex(37, 0.06, Color("#6a645a"), Color("#8c857a"), false, 512, 2)
-			m.uv1_scale = Vector3(8, 8, 1)
+			if decor == "estate_terrace":
+				# the upper terrace: pale marble flags, laid in courses, each a little different, a vein here and there
+				m.albedo_texture = _flags()
+				m.uv1_scale = Vector3(W / 2.0, H / 2.0, 1)
+				m.roughness = 0.35
+			else:
+				m.albedo_texture = Build.noise_tex(37, 0.06, Color("#6a645a"), Color("#8c857a"), false, 512, 2)
+				m.uv1_scale = Vector3(8, 8, 1)
+		"marble", "marble_dark":
+			m.albedo_texture = Build.noise_tex(46, 0.05, Color("#8a8e96") if nm == "marble" else Color("#5a5e66"), Color("#b4b8c0") if nm == "marble" else Color("#70747c"), false, 256, 3)
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(0.5, 0.5, 0.5)
+			m.roughness = 0.3
+		"mosaic":
+			m.albedo_texture = _mosaic()
+			m.roughness = 0.5
 		"lawn":
 			m.albedo_texture = Build.noise_tex(38, 0.03, Color("#24361e"), Color("#3a5230"))
 			m.uv1_scale = Vector3(8, 8, 1)
@@ -219,6 +233,50 @@ func _m(nm: String) -> StandardMaterial3D:
 			return Build.mat(nm)
 	_mats[nm] = m
 	return m
+
+## the terrace's marble: two by two flags to a texture repeat, half-bond, a joint between each and a faint vein
+func _flags() -> ImageTexture:
+	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 55
+	var n := FastNoiseLite.new()
+	n.seed = 56
+	n.frequency = 0.03
+	for fy in 2:
+		for fx in 2:
+			var c := Color("#5a5f6a").lightened(r.randf_range(-0.06, 0.1))
+			for yy in 128:
+				for xx in 128:
+					var px := fx * 128 + xx
+					var py := fy * 128 + yy
+					var v := absf(n.get_noise_2d(px, py * 0.6))
+					var cc := c.lerp(Color("#8a8e9a"), clampf(0.25 - v * 2.0, 0.0, 0.25))
+					if xx < 2 or yy < 2:
+						cc = Color("#1a1c22")
+					img.set_pixel(px, py, cc)
+	return ImageTexture.create_from_image(img)
+
+## the mosaic runner down the terrace: oxblood, a band of blue at each edge with a gold line, and diamonds
+func _mosaic() -> ImageTexture:
+	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 57
+	for yy in 128:
+		for xx in 128:
+			var c := Color("#4a1a1e").darkened(r.randf_range(0.0, 0.15))
+			if yy < 18 or yy > 110:
+				c = Color("#22346e").darkened(r.randf_range(0.0, 0.15))
+			if yy == 18 or yy == 19 or yy == 109 or yy == 110:
+				c = Color("#c9a44a")
+			for k in 2:
+				var cx := 32 + k * 64
+				var d := absf(xx - cx) / 22.0 + absf(yy - 64) / 28.0
+				if d < 1.0:
+					c = (Color("#2e4a9a") if k == 1 else Color("#7a2228")).darkened(r.randf_range(0.0, 0.12))
+				if d < 0.45:
+					c = Color("#c9a44a").darkened(r.randf_range(0.0, 0.1))
+			img.set_pixel(xx, yy, c)
+	return ImageTexture.create_from_image(img)
 
 ## a pier from above: wet boards side by side, a dark gap between each, the nail-heads at the joists
 func _planks() -> ImageTexture:
@@ -696,6 +754,15 @@ func _tile(x: int, y: int, c: String) -> void:
 		var rf := Build.box(props, Vector3(T, 0.3, T), _m("slates" if slate else "rooftiles"), p + Vector3(0, -0.15, 0))
 		rf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		_roof_edges(x, y, p)
+	if c == "," and decor == "estate_terrace":
+		var mo := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(T, T)
+		mo.mesh = pm
+		mo.material_override = _m("mosaic")
+		mo.position = p + Vector3(0, 0.012, 0)
+		mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		props.add_child(mo)
 	if c == "," and look["ground"] in ["grass", "heath", "lawn"] and rng.randf() < 0.6:
 		_tuft(p + j)
 
@@ -730,6 +797,22 @@ func _hedge(hg: Node3D, hh: float, depth: float) -> void:
 		var a := rng.randf() * TAU
 		Build.mesh(hg, Build.rock_mesh(sd + k + 1, T * 0.3, 0.18, 1.0), _m("hedge"), Vector3(cos(a) * T * 0.38, rng.randf_range(0.45, hh - 0.5), sin(a) * T * 0.38 * depth))
 
+## on the upper terrace a fight's walls are the colonnade: a fluted marble pillar on a square plinth
+func _pillar(p: Vector3) -> void:
+	var pn := Node3D.new()
+	pn.position = p
+	props.add_child(pn)
+	Build.box(pn, Vector3(T * 0.78, 0.3, T * 0.78), _m("marble"), Vector3(0, 0.15, 0))
+	Build.box(pn, Vector3(T * 0.62, 0.18, T * 0.62), _m("marble"), Vector3(0, 0.39, 0))
+	Build.cyl(pn, 0.3, 0.34, 2.3, _m("marble"), Vector3(0, 1.6, 0), Vector3.ZERO, 16)
+	for k in 8:
+		# the flutes, a little darker, running up the shaft
+		var a := TAU * k / 8.0
+		Build.box(pn, Vector3(0.05, 2.2, 0.05), _m("marble_dark"), Vector3(cos(a) * 0.315, 1.6, sin(a) * 0.315))
+	Build.cyl(pn, 0.42, 0.32, 0.22, _m("marble"), Vector3(0, 2.86, 0), Vector3.ZERO, 16)
+	Build.box(pn, Vector3(T * 0.6, 0.14, T * 0.6), _m("marble"), Vector3(0, 3.04, 0))
+	_houses.append(pn)
+
 func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 	match wall:
 		"rubble":
@@ -751,6 +834,9 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 			if rng.randf() < 0.4:
 				_bush(p + Vector3(0.6, 0, 0.6), 0.8)
 		"house", "estate":
+			if wall == "estate" and low:
+				_pillar(p)
+				return
 			_house(p, 5.0 + float(hash(Vector2i(x, y)) % 300) / 100.0 if wall == "house" else 3.4)
 		"hedge":
 			# hedges join the cutaway like houses, and stay low on the camera's side
