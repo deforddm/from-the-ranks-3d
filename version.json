@@ -1,6 +1,6 @@
 {
-  "version": "0.63",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/e200d69d2a1f9efb11b23460e9fdbbf039b9bd55/FromTheRanks-windows.zip",
-  "zip_sha256": "1129ce4482def4db391cd7fc8fbbfd0b7a4ce6001688747c1133eeb6fd18d036",
-  "notes": "Cart roads now fray softly into the grass instead of ending in a hard edge, and no longer look spiky at night"
+  "version": "0.64",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/fe0b051ef69e82bdb65e66eedc97f6f4ea6ecfda/FromTheRanks-windows.zip",
+  "zip_sha256": "e0e575a3ffb37c550e0cbd6a7d5ca31a79b6861c7aad04f49c8d0cb39256d1de",
+  "notes": "The Hounds of Shadow are no longer boxes: deep-chested and shaggy at the shoulder, with long muzzles, pricked ears and burning eyes"
 }
