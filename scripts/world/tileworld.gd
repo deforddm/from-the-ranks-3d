@@ -333,6 +333,12 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_color = Color("#6a2a22")
 		"linen":
 			m.albedo_color = Color("#cfc4a8")
+		"puddle":
+			# see-through, so the setts show under it, and glassy, so the lamps glint in it
+			m.albedo_color = Color(0.1, 0.13, 0.18, 0.55)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.04
+			m.specular = 1.0
 		"cloth_cream":
 			m.albedo_color = Color("#b4a27e")
 		"cloth_blue":
@@ -1157,6 +1163,12 @@ func _tile(x: int, y: int, c: String) -> void:
 		mo.position = p + Vector3(0, 0.012, 0)
 		mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		props.add_child(mo)
+	if c == "," and look["ground"] == "cobble" and not low and rng.randf() < 0.6:
+		# a puddle between the setts: still, dark water that takes the lamps' light
+		var pd := Build.cyl(props, 1.0, 1.0, 0.012, _m("puddle"), p + j + Vector3(0, 0.008, 0), Vector3.ZERO, 14)
+		pd.scale = Vector3(rng.randf_range(0.35, 0.7), 1.0, rng.randf_range(0.25, 0.5))
+		pd.rotation.y = rng.randf() * TAU
+		pd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if c == "," and look["ground"] in ["grass", "heath"] and rng.randf() < 0.6:
 		_tuft(p + j)
 
@@ -1538,6 +1550,12 @@ func _gaslamp(p: Vector3) -> void:
 	l.omni_range = 8.5
 	l.shadow_enabled = true
 	l.position = Vector3(0, 3.0, 0)
+	# the post runs right up under the flame, so to its own light it would throw a dark ring on the street:
+	# the lamp's own parts sit on a layer of their own that this light's shadows leave out (the sun still sees them)
+	for k in b.get_children():
+		if k is GeometryInstance3D:
+			(k as GeometryInstance3D).layers = 1 << 10
+	l.shadow_caster_mask = 0xFFFFF & ~(1 << 10)
 	b.add_child(l)
 
 # an iron fire-basket on three splayed legs, a bed of coals glowing in it
