@@ -8,7 +8,7 @@ func _init() -> void:
 	var rows: Array = OS.get_environment("FTR_ROWS").split("|")
 	w.low = OS.get_environment("FTR_LOW") != ""
 	w.dock = OS.get_environment("FTR_DOCK") != ""
-	w.build(rows, OS.get_environment("FTR_DECOR"), "t")
+	w.build(rows, OS.get_environment("FTR_DECOR"), OS.get_environment("FTR_SEED") if OS.get_environment("FTR_SEED") != "" else "t")
 	w.cam.make_current()
 	if OS.get_environment("FTR_NOSH") != "":
 		w.sun.shadow_enabled = false

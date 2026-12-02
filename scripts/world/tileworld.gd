@@ -75,6 +75,8 @@ func _init(story: StoryHost) -> void:
 var low := false  # set for fight boards: keeps walls inside the grid short
 var dock := false  # a fight on the quay: the map's walls are open water, its commas are pier planks
 var _lamps := 0
+var _area := ""  # the area's id, for the few touches that belong to one place (the Fete's bunting)
+var _posts: Array = []  # the tops of the lantern posts, for the bunting strung between them
 var _houses: Array = []  # each house, so the ones between the camera and the squad can duck out of the way
 
 func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> void:
@@ -96,6 +98,8 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 	_mats.clear()
 	_lamps = 0
 	_houses.clear()
+	_posts.clear()
+	_area = seed_key
 	props = Node3D.new()
 	add_child(props)
 	marks = Node3D.new()
@@ -111,6 +115,8 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 			_tile(x, y, str(rows[y])[x])
 	_edges()
 	_meadow_grass()
+	if _area.begins_with("fete"):
+		_bunting()
 	cam_focus = center()
 
 func center() -> Vector3:
@@ -321,6 +327,10 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_color = Color("#6a2a22")
 		"linen":
 			m.albedo_color = Color("#cfc4a8")
+		"cloth_cream":
+			m.albedo_color = Color("#b4a27e")
+		"cloth_blue":
+			m.albedo_color = Color("#2c3e62")
 		"rope":
 			m.albedo_color = Color("#8a7448")
 		"seal":
@@ -868,11 +878,7 @@ func _tile(x: int, y: int, c: String) -> void:
 					Build.cyl(crate, 0.12, 0.12, 0.03, _m("seal"), Vector3(0, s / 2 + 0.015, 0), Vector3.ZERO, 12)
 					Build.box(crate, Vector3(s + 0.02, 0.03, 0.04), _m("rope"), Vector3(0, s / 2 - 0.01, 0))
 		"9":
-			for sx in [-0.8, 0.8]:
-				for sz in [-0.6, 0.6]:
-					Build.box(props, Vector3(0.1, 1.9, 0.1), _m("wood"), p + Vector3(sx, 0.95, sz))
-			Build.box(props, Vector3(1.9, 0.08, 1.5), _m("cloth_red"), p + Vector3(0, 1.95, 0), Vector3(0.12, 0, 0))
-			Build.box(props, Vector3(1.6, 0.8, 0.7), _m("wood"), p + Vector3(0, 0.4, 0.2))
+			_stall(p)
 		"0", "F":
 			_flames.append(Build.fire(props, p, 1.0))
 		"B":
@@ -901,8 +907,7 @@ func _tile(x: int, y: int, c: String) -> void:
 			if c == "L" and _daru():
 				_gaslamp(p)
 				return
-			Build.box(props, Vector3(0.12, 2.6, 0.12), _m("iron" if c != "l" else "wood"), p + Vector3(0, 1.3, 0))
-			Build.lantern(props, p + Vector3(0.0, 2.6, 0.0), 1.6, 8.0, Color(1.0, 0.72, 0.4) if c != "l" else Color(1.0, 0.8, 0.5))
+			_lamp_post(p, c == "l")
 		"_":
 			var tr := Build.box(props, Vector3(T, 0.02, T * 0.6), _m("track"), p + Vector3(0, 0.01, 0))
 			tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1996,3 +2001,124 @@ func drop_fig(key: String) -> void:
 
 func flame_flicker() -> void:
 	pass
+
+# a lantern post: a post on a stone footing, an arm braced out from the top and the lantern hung from it on a short
+# chain, so it reads as a fixture of the street and not a stick with a light on it
+func _lamp_post(p: Vector3, timber: bool) -> void:
+	var b := Node3D.new()
+	b.position = p
+	b.rotation.y = rng.randf() * TAU
+	props.add_child(b)
+	var pm := _m("wood" if timber else "iron")
+	Build.box(b, Vector3(0.34, 0.14, 0.34), _m("stone_dark"), Vector3(0, 0.07, 0))
+	Build.box(b, Vector3(0.13, 2.75, 0.13), pm, Vector3(0, 1.45, 0))
+	Build.box(b, Vector3(0.18, 0.06, 0.18), pm, Vector3(0, 2.84, 0))
+	Build.box(b, Vector3(0.72, 0.07, 0.07), pm, Vector3(0.36, 2.62, 0))
+	Build.box(b, Vector3(0.05, 0.5, 0.05), pm, Vector3(0.2, 2.42, 0), Vector3(0, 0, 0.9))
+	Build.box(b, Vector3(0.02, 0.22, 0.02), _m("iron"), Vector3(0.64, 2.48, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Build.lantern(b, Vector3(0.64, 2.24, 0), 1.6, 8.0, Color(1.0, 0.8, 0.5) if timber else Color(1.0, 0.72, 0.4))
+	_posts.append(p + Vector3(0, 2.8, 0))
+
+# a Fete stall: a striped awning sloping to the street, a counter with goods set out on it
+func _stall(p: Vector3) -> void:
+	var b := Node3D.new()
+	b.position = p
+	props.add_child(b)
+	for sx in [-0.85, 0.85]:
+		Build.box(b, Vector3(0.1, 2.15, 0.1), _m("wood"), Vector3(sx, 1.07, -0.6))
+		Build.box(b, Vector3(0.1, 1.85, 0.1), _m("wood"), Vector3(sx, 0.92, 0.65))
+	var stripe := "cloth_blue" if rng.randf() < 0.4 else "cloth_red"
+	for i in 5:
+		var s := Build.box(b, Vector3(0.39, 0.05, 1.62), _m(stripe if i % 2 == 0 else "cloth_cream"), Vector3(-0.78 + i * 0.39, 2.03, 0.02), Vector3(0.19, 0, 0))
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# a scalloped valance along the front edge
+	for i in 6:
+		Build.box(b, Vector3(0.3, 0.16, 0.03), _m(stripe if i % 2 == 0 else "cloth_cream"), Vector3(-0.8 + i * 0.32, 1.8, 0.83))
+	Build.box(b, Vector3(1.7, 0.78, 0.6), _m("wood"), Vector3(0, 0.39, 0.25))
+	Build.box(b, Vector3(1.85, 0.06, 0.72), _m("wood_dark"), Vector3(0, 0.8, 0.25))
+	# the goods: a basket of fruit, a few clay jars, a bolt of cloth
+	Build.cyl(b, 0.26, 0.2, 0.12, _m("wood_dark"), Vector3(-0.45, 0.89, 0.25), Vector3.ZERO, 10)
+	var fruit: Color = [Color("#a8461e"), Color("#c08a2a"), Color("#6a7a2a")][rng.randi() % 3]
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = fruit
+	fm.roughness = 0.6
+	for k in 6:
+		var a := k * 1.05
+		var sp := SphereMesh.new()
+		sp.radius = 0.07
+		sp.height = 0.14
+		sp.radial_segments = 8
+		sp.rings = 4
+		Build.mesh(b, sp, fm, Vector3(-0.45 + cos(a) * 0.12 * float(k > 0), 0.97 + 0.04 * float(k == 0), 0.25 + sin(a) * 0.12 * float(k > 0)), Vector3.ZERO, Vector3.ONE, false)
+	for k in 3:
+		Build.cyl(b, 0.06, 0.09, 0.24, _m("clay"), Vector3(0.15 + k * 0.17, 0.95, 0.18 + (k % 2) * 0.12), Vector3.ZERO, 8)
+	Build.cyl(b, 0.09, 0.09, 0.5, _m(stripe), Vector3(0.62, 0.92, 0.3), Vector3(0, 0, PI / 2), 8)
+
+# the Fete's bunting: strings of coloured pennants sagging between the lantern posts
+func _bunting() -> void:
+	if _posts.size() < 2:
+		return
+	var pairs := {}
+	for i in _posts.size():
+		var near := []
+		for j in _posts.size():
+			if j == i:
+				continue
+			var d: float = (_posts[i] as Vector3).distance_to(_posts[j])
+			if d < T * 6.5:
+				near.append([d, j])
+		near.sort_custom(func(a, b): return a[0] < b[0])
+		for k in mini(2, near.size()):
+			var j: int = near[k][1]
+			pairs[Vector2i(mini(i, j), maxi(i, j))] = true
+	var tri := ArrayMesh.new()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.11, 0, 0), Vector3(0.11, 0, 0), Vector3(0, -0.26, 0)])
+	arr[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3(0, 0, 1), Vector3(0, 0, 1), Vector3(0, 0, 1)])
+	tri.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var pm := StandardMaterial3D.new()
+	pm.vertex_color_use_as_albedo = true
+	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	pm.roughness = 0.9
+	var cols := [Color("#9a2a20"), Color("#c09432"), Color("#2e4c86"), Color("#d4c6a0"), Color("#3e6a32"), Color("#8a3a6a")]
+	var xf := []
+	for key in pairs:
+		var a: Vector3 = _posts[key.x]
+		var c: Vector3 = _posts[key.y]
+		var span := a.distance_to(c)
+		var sag := 0.25 + span * 0.06
+		var dir := (c - a)
+		dir.y = 0
+		dir = dir.normalized()
+		var segs := 12
+		var pts := []
+		for s in segs + 1:
+			var t := float(s) / segs
+			pts.append(a.lerp(c, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0))
+		for s in segs:
+			var m: Vector3 = (pts[s] + pts[s + 1]) / 2.0
+			var seg: Vector3 = pts[s + 1] - pts[s]
+			var cord := Build.box(props, Vector3(0.02, 0.02, seg.length()), _m("rope"), m)
+			cord.look_at_from_position(m, pts[s + 1], Vector3.UP if absf(seg.normalized().y) < 0.95 else Vector3.RIGHT)
+			cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var n := int(span / 0.38)
+		for k in range(1, n):
+			var t := float(k) / n
+			var at := a.lerp(c, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)
+			var bs := Basis(dir, Vector3.UP, dir.cross(Vector3.UP))
+			bs = bs.rotated(dir, rng.randf_range(-0.25, 0.25))
+			xf.append([Transform3D(bs, at), cols[(k + key.x) % cols.size()]])
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = tri
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i][0])
+		mm.set_instance_color(i, xf[i][1])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = pm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	props.add_child(mi)
