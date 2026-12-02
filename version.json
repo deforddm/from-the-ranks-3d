@@ -1,6 +1,6 @@
 {
-  "version": "0.75",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d5df0b6328537d486145e7f2166cb06882a4016e/FromTheRanks-windows.zip",
-  "zip_sha256": "b646ea20be079576447cbffdb360c09a623033fa7f9190924eec7d62a12fec4c",
-  "notes": "The estate terrace and the old vaults are paved in long flagstones laid in staggered courses, so the floor no longer looks like a grid of squares"
+  "version": "0.76",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/281bd7b0ed556119c4a0028169d037456f426cfb/FromTheRanks-windows.zip",
+  "zip_sha256": "cacd32ee509bf7511e207690d8afdd7d2347eaa6a72f61e874f21a9903c69c8c",
+  "notes": "Exits are marked by glowing arrows on the ground pointing the way out, and braziers hold a bed of glowing coals"
 }
