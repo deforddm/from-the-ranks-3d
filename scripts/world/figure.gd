@@ -157,6 +157,43 @@ func _sph(parent: Node3D, r: float, m: Material, pos := Vector3.ZERO, scl := Vec
 	s.rings = 10
 	return _mesh(parent, s, m, pos, Vector3.ZERO, scl)
 
+## a cloak: a curved sheet from the collar that wraps the back and flares toward the knee, with a soft wave
+## in the hem, drawn from both sides
+func _drape(chest: Node3D, m: StandardMaterial3D, s: float) -> MeshInstance3D:
+	var dm := m.duplicate() as StandardMaterial3D
+	dm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols := 14
+	var rows := 8
+	var top := 0.29 * s
+	var h := 1.15 * s
+	for r in rows + 1:
+		var v := float(r) / rows
+		var rx := lerpf(0.255, 0.36, v) * s
+		var rz := lerpf(0.17, 0.27, v) * s
+		for c in cols + 1:
+			var u := float(c) / cols
+			var a := lerpf(-1.35, 1.35, u)
+			var wave := sin(a * 6.0 + 0.7) * 0.018 * s * v * v
+			st.set_uv(Vector2(u, v))
+			st.add_vertex(Vector3(sin(a) * (rx + wave), top - h * v + wave * 0.6, -cos(a) * (rz + wave) - 0.03 * s * v))
+	for r in rows:
+		for c in cols:
+			var i := r * (cols + 1) + c
+			st.add_index(i)
+			st.add_index(i + 1)
+			st.add_index(i + cols + 1)
+			st.add_index(i + 1)
+			st.add_index(i + cols + 2)
+			st.add_index(i + cols + 1)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = dm
+	chest.add_child(mi)
+	return mi
+
 func _joint(parent: Node3D, nm: String, pos: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.name = nm
@@ -300,7 +337,7 @@ func _build_person() -> void:
 	# cloak
 	if kit.get("cloak", false) or kit.get("helm", "") == "hood":
 		var cm := _mat(kit.get("cloak_col", kit.get("cloth", Color("#55545a"))), 0.95)
-		var back := _box(chest, Vector3(0.46, 1.05, 0.03) * s, cm, Vector3(0, -0.36 * s, -0.17 * s), Vector3(0.08, 0, 0))
+		var back := _drape(chest, cm, s)
 		back.name = "cloak"
 	# kit in the hands
 	_weapon = _gear_weapon(J["hand_l"], str(kit.get("weapon", "none")), iron, leather, trim)
