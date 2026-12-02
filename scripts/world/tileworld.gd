@@ -2337,9 +2337,11 @@ func _brazier(p: Vector3) -> void:
 		var strap := Build.box(b, Vector3(0.05, 0.36, 0.03), _m("iron"), Vector3(sin(a) * 0.36, 0.95, cos(a) * 0.36), Vector3(0, a, 0))
 		strap.rotate_object_local(Vector3.RIGHT, 0.62)
 		strap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for k in 7:
+	# a bed of ash and black coal fills the bowl, or the fire above lit its bare iron floor to a pale disc
+	Build.cyl(b, 0.43, 0.43, 0.03, _m("coal"), Vector3(0, 1.11, 0), Vector3.ZERO, 16).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 12:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.0, 0.26)
+		var r := rng.randf_range(0.0, 0.34)
 		var coal := Build.rock(b, Vector3(sin(a) * r, 1.1, cos(a) * r), rng.randf_range(0.09, 0.14), rng.randi() % 9999, _m("coal" if k % 3 else "ember"))
 		coal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flames.append(Build.fire(b, Vector3(0, 1.08, 0), 0.5, false))
@@ -2927,9 +2929,16 @@ func _limb(parent: Node3D, a: Vector3, b: Vector3, ra: float, rb: float, mat: Ma
 
 func _exit_mark(p: Vector3, c: String) -> void:
 	var dir := {"<": Vector3(-1, 0, 0), ">": Vector3(1, 0, 0), "^": Vector3(0, 0, -1), "v": Vector3(0, 0, 1)}[c] as Vector3
-	var m := Build.box(marks, Vector3(0.9, 0.03, 0.9), _m("glow"), p + Vector3(0, 0.03, 0), Vector3(0, atan2(dir.x, dir.z) + PI / 4, 0))
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.transparency = 0.55
+	# two glowing chevrons on the ground pointing the way out, not a lit tile someone left lying there
+	var n := Node3D.new()
+	n.position = p + Vector3(0, 0.03, 0)
+	n.rotation.y = atan2(dir.x, dir.z)
+	marks.add_child(n)
+	for t in [-0.15, 0.3]:
+		for sx in [-1.0, 1.0]:
+			var arm := Build.box(n, Vector3(0.13, 0.025, 0.56), _m("glow"), Vector3(sx * 0.19, 0, t - 0.19), Vector3(0, -sx * PI / 4, 0))
+			arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			arm.transparency = 0.35 if t > 0.0 else 0.55
 
 # ---------------------------------------------------------------- the camera
 
