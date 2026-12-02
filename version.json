@@ -1,6 +1,6 @@
 {
-  "version": "0.42",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/9200efc11f2cb9c8b4d19c7bf796232397d6fc88/FromTheRanks-windows.zip",
-  "zip_sha256": "538287b0559465d7aad551efb6767c9f1e86177e0dbd70b1d41b4f390cbcc8f4",
-  "notes": "Chimneys on the Darujhistan rooftops have stone caps, clay pots and smoke drifting from them. The odd stakes on the roofs are now rain barrels."
+  "version": "0.43",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/005c5a38c4d82c4b762108e0f338a1db8ca471fc/FromTheRanks-windows.zip",
+  "zip_sha256": "b23eaa2ff8e32cd0d44f5514c07950a652fc9768c4d3001d281e2e6dfcb4f270",
+  "notes": "Darujhistan's streets have wet patches between the cobbles that catch the lamplight. The gas lamps no longer throw a dark ring around their own foot."
 }
