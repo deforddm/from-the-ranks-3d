@@ -1,6 +1,6 @@
 {
-  "version": "0.8",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1993aea8db259a99ee4bacfd2e2566e6fe96ee94/FromTheRanks-windows.zip",
-  "zip_sha256": "21c24a270947d0fdbff548420ace03746a0bd40f609bfd0f089c19f0dfd7d961",
-  "notes": "Soldiers stand a little larger on the fight board, rocks inside the board sit lower so no one hides behind them, and fight words rise from chest height instead of covering names."
+  "version": "0.9",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/2faa092a98b576ef4349631e4c70f4ee00f1303d/FromTheRanks-windows.zip",
+  "zip_sha256": "3d3199907957ce011a8ccd39d48ea0233475e0a98153a9292d26598f9a1606b6",
+  "notes": "Story panels no longer run off the right edge of the screen, fight words landing near each other stack instead of overlapping, night fight boards are a little easier to read, and the fight's side note no longer clips its last line."
 }
