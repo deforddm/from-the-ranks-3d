@@ -2124,6 +2124,18 @@ func _indoor_lights() -> void:
 		for sx in [0, W - 1]:
 			var lp := tile_pos(sx, i) + Vector3((T * 0.5 + 0.22) * (1.0 if sx == 0 else -1.0), 2.1, 0)
 			Build.lantern(props, lp, 1.3, 7.0, Color(1.0, 0.7, 0.4))
+			# hung from an iron arm on the wall: a plate, the arm out over the lantern, a strut beneath it and a hook
+			var d := 1.0 if sx == 0 else -1.0
+			var face := tile_pos(sx, i) + Vector3(d * T * 0.5, 0, 0)
+			var iron := _m("iron")
+			var parts := [
+				Build.box(props, Vector3(0.03, 0.3, 0.12), iron, Vector3(face.x + d * 0.015, 2.32, lp.z)),
+				Build.box(props, Vector3(0.26, 0.03, 0.03), iron, Vector3(face.x + d * 0.13, 2.43, lp.z)),
+				Build.box(props, Vector3(0.024, 0.26, 0.024), iron, Vector3(face.x + d * 0.09, 2.33, lp.z), Vector3(0, 0, d * 0.75)),
+				Build.box(props, Vector3(0.016, 0.07, 0.016), iron, Vector3(lp.x, 2.4, lp.z)),
+			]
+			for b in parts:
+				(b as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# a woven rug: in the middle of a bedroom, before the hearth in the common room
 	if decor == "room":
 		_rug(Vector3(0, 0, 0.2), Vector2(3.4, 2.3), 0.04)
