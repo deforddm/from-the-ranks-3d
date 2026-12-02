@@ -1,6 +1,6 @@
 {
-  "version": "0.45",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/2e28e7163ad0b44655c23601628e91d2b660c3e1/FromTheRanks-windows.zip",
-  "zip_sha256": "8b3feed9e4da66585c8a27cc6b50b938e28f871a00110532a6603bf614fcb83c",
-  "notes": "In Lady Simtal's garden the fountain now plays, its jet falling back and spilling over the bowl. The pond and basins ripple, and the paths are raked gravel walks edged in dark stone."
+  "version": "0.46",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/c22f1fe0f3bd5fb744143da1842c18fdaae225f7/FromTheRanks-windows.zip",
+  "zip_sha256": "e35814fd7ccfd0c0b01dfa79b093d64fdcc5740fc2ff9a46bd3b57c666c49bdb",
+  "notes": "The cart tracks are now packed-earth roads with wheel ruts, a grass ridge down the middle and rain standing in the ruts. The bare stakes are stout tether posts with rope bound round them and a coil lying in the grass."
 }
