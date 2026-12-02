@@ -1,6 +1,6 @@
 {
-  "version": "0.39",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d37aa11568bf7ab44a1c97628c2dca895ed7b7b9/FromTheRanks-windows.zip",
-  "zip_sha256": "7ef5ee5392bdaa93413632e720730cd50d01667919a0665cac3df0b5accac600",
-  "notes": "Bushes are now clumps of leaf instead of single balls, gorse and heather on the hills; the turf banks round the hill maps are rounded hummocks in the land's own colour instead of green blocks; and the hill grass shows up better against the heath."
+  "version": "0.40",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/a66b67687b35cec0bfde090ebf6fa8cf02cc2128/FromTheRanks-windows.zip",
+  "zip_sha256": "f663cde7d7e4121cd358c7cab9fb5c6e1803647fdecc7a6e444571b5e1f94553",
+  "notes": "The Fete street is strung with bunting between the lantern posts. Market stalls have striped awnings and goods on the counter. Lantern posts hang their lamps from a braced arm."
 }
