@@ -703,7 +703,7 @@ func _light() -> void:
 		"dusk":
 			sun.light_color = Color("#ffb488")
 			sun.light_energy = 0.95
-			sun.rotation_degrees = Vector3(-14, -60, 0)
+			sun.rotation_degrees = Vector3(-19, -60, 0)
 		"dawn":
 			sun.light_color = Color("#ffc8a0")
 			sun.light_energy = 0.9
@@ -1763,6 +1763,10 @@ func _meadow_grass() -> void:
 		# under the moon the blades catch more light than the earth between them
 		lo = lo.lightened(0.15)
 		hi = hi.lightened(0.2)
+	elif t == "dusk" or t == "dawn":
+		# a low sun goes through the blades and lights them from behind, gold against the darker ground
+		lo = lo.lightened(0.3).lerp(Color("#c8a050"), 0.25)
+		hi = hi.lightened(0.45).lerp(Color("#f0c060"), 0.3)
 	# one clump: seven blades leaning out from a point, darker at the root
 	var st_ := SurfaceTool.new()
 	st_.begin(Mesh.PRIMITIVE_TRIANGLES)
