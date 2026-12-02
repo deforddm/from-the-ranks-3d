@@ -516,7 +516,13 @@ func _meadow(sd: int, cols: Array) -> NoiseTexture2D:
 
 ## setts, eight courses to the texture, each course offset, the stones a little uneven in size and colour;
 ## returns [albedo, normal]
+static var _setts_cache: Array = []
+static var _gravel_cache: Array = []
+
 func _setts() -> Array:
+	# made once per run: the street is the same street on every board
+	if not _setts_cache.is_empty():
+		return _setts_cache
 	var N := 512
 	var col := Image.create(N, N, false, Image.FORMAT_RGB8)
 	var bump := Image.create(N, N, false, Image.FORMAT_RGB8)
@@ -567,10 +573,13 @@ func _setts() -> Array:
 	bump.bump_map_to_normal_map(6.0)
 	bump.generate_mipmaps()
 	col.generate_mipmaps()
-	return [ImageTexture.create_from_image(col), ImageTexture.create_from_image(bump)]
+	_setts_cache = [ImageTexture.create_from_image(col), ImageTexture.create_from_image(bump)]
+	return _setts_cache
 
 ## gravel for the garden paths: grit, a few hundred pebbles, and rake lines that wrap with the repeat
 func _gravel() -> Array:
+	if not _gravel_cache.is_empty():
+		return _gravel_cache
 	var N := 256
 	var col := Image.create(N, N, false, Image.FORMAT_RGB8)
 	var bump := Image.create(N, N, false, Image.FORMAT_RGB8)
@@ -601,7 +610,8 @@ func _gravel() -> Array:
 	bump.bump_map_to_normal_map(4.0)
 	bump.generate_mipmaps()
 	col.generate_mipmaps()
-	return [ImageTexture.create_from_image(col), ImageTexture.create_from_image(bump)]
+	_gravel_cache = [ImageTexture.create_from_image(col), ImageTexture.create_from_image(bump)]
+	return _gravel_cache
 
 ## the terrace's marble: two by two flags to a texture repeat, half-bond, a joint between each and a faint vein
 func _flags() -> ImageTexture:
@@ -1661,6 +1671,8 @@ func _house(p: Vector3, h0: float) -> void:
 	var night: bool = look["time"] == "night" or look["time"] == "dusk"
 	var shade := StandardMaterial3D.new()
 	shade.albedo_color = Color("#16110d")
+	var door_face := rng.randi() % 4 if h > 2.0 and rng.randf() < 0.6 else -1
+	var timbered := m == _m("plaster") and rng.randf() < 0.7
 	for face in 4:
 		var a := face * PI / 2
 		var out := Vector3(sin(a), 0, cos(a))
@@ -1670,6 +1682,26 @@ func _house(p: Vector3, h0: float) -> void:
 			var lit: bool = night and rng.randf() < 0.3
 			var win := Build.box(hn, Vector3(0.42, 0.55, 0.05), _m("glow") if lit else shade, wp, Vector3(0, a, 0))
 			win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# a stone sill under it, and on a dark window, often, shutters standing half open
+			Build.box(hn, Vector3(0.52, 0.06, 0.14), _m("stone"), wp + out * 0.04 + Vector3(0, -0.31, 0), Vector3(0, a, 0))
+			if not lit and rng.randf() < 0.45:
+				for sd in [-1.0, 1.0]:
+					# folded back against the wall either side of the window
+					var sh := Build.box(hn, Vector3(0.22, 0.56, 0.035), _m("wood_dark"), wp + side * (sd * 0.35) + out * 0.03, Vector3(0, a, 0))
+					sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# a door on one face, below the windows: planks in a frame, a step before it
+		if face == door_face:
+			var dp: Vector3 = out * (T / 2 + 0.03) + side * rng.randf_range(-0.35, 0.35)
+			var dh := minf(1.45, h * 0.6)
+			Build.box(hn, Vector3(0.78, dh + 0.08, 0.06), _m("wood_dark"), dp + Vector3(0, dh / 2 + 0.04, 0), Vector3(0, a, 0))
+			Build.box(hn, Vector3(0.64, dh, 0.08), _m("wood"), dp + out * 0.01 + Vector3(0, dh / 2, 0), Vector3(0, a, 0))
+			Build.box(hn, Vector3(0.9, 0.1, 0.32), _m("stone"), dp + out * 0.14 + Vector3(0, 0.05, 0), Vector3(0, a, 0))
+	if timbered:
+		# the old houses are framed: dark corner posts and a rail under the eaves
+		for cx in [-1.0, 1.0]:
+			for cz in [-1.0, 1.0]:
+				Build.box(hn, Vector3(0.14, h, 0.14), _m("wood_dark"), Vector3(cx * (T / 2 - 0.04), h / 2, cz * (T / 2 - 0.04)))
+		Build.box(hn, Vector3(T + 0.08, 0.12, T + 0.08), _m("wood_dark"), Vector3(0, h - 0.06, 0))
 	if decor.begins_with("city") or decor.begins_with("lakefront"):
 		if _lamps < 10 and rng.randf() < 0.3:
 			_lamps += 1
