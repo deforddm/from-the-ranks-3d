@@ -969,9 +969,22 @@ func _tile(x: int, y: int, c: String) -> void:
 		"7", "W":
 			_wagon(p, y % 2 == 0)
 		"8":
+			# crates set side by side, the third stacked on the first; each with dark corner battens and bands
+			var spots := [Vector3(-0.42, 0, -0.3), Vector3(0.42, 0, 0.25), Vector3(-0.42, 0, -0.3)]
+			var first_s := 0.0
 			for i in rng.randi_range(2, 3):
-				var s := rng.randf_range(0.55, 0.8)
-				var crate := Build.box(props, Vector3(s, s, s), _m("wood"), p + Vector3(rng.randf_range(-0.5, 0.5), s / 2 + (0.6 if i == 2 else 0.0), rng.randf_range(-0.5, 0.5)), Vector3(0, rng.randf(), 0))
+				var s := rng.randf_range(0.55, 0.75)
+				if i == 0:
+					first_s = s
+				if i == 2:
+					s = min(s, first_s * 0.9)
+				var base_y := first_s if i == 2 else 0.0
+				var crate := Build.box(props, Vector3(s, s, s), _m("wood"), p + spots[i] + Vector3(rng.randf_range(-0.08, 0.08), base_y + s / 2, rng.randf_range(-0.08, 0.08)), Vector3(0, rng.randf_range(-0.35, 0.35), 0))
+				for cx in [-1, 1]:
+					for cz in [-1, 1]:
+						Build.box(crate, Vector3(0.06, s + 0.01, 0.06), _m("wood_dark"), Vector3(cx * (s / 2 - 0.02), 0, cz * (s / 2 - 0.02)))
+				for by in [-1, 1]:
+					Build.box(crate, Vector3(s + 0.015, 0.05, s + 0.015), _m("wood_dark"), Vector3(0, by * (s / 2 - 0.04), 0))
 				if decor == "vault" and i == 0 and x == W / 2 - 1:
 					# the one lantern in the middle of the room, standing on a crate
 					Build.lantern(crate, Vector3(0, s / 2 + 0.14, 0), 1.8, 8.0, Color(1.0, 0.72, 0.42))
@@ -2051,27 +2064,71 @@ func _tent(p: Vector3, big: bool, s := 1.0) -> void:
 		props.add_child(l)
 
 func _wagon(p: Vector3, turn: bool) -> void:
+	# a carter's wagon: a plank bed on two axles, spoked wheels, a canvas tilt over hoops,
+	# a box seat up front and the tongue propped up
 	var n := Node3D.new()
 	n.position = p
-	n.rotation.y = PI / 2 if turn else 0.0
+	n.rotation.y = (PI / 2 if turn else 0.0) + rng.randf_range(-0.08, 0.08)
 	props.add_child(n)
-	Build.box(n, Vector3(1.2, 0.55, 1.9), _m("wood"), Vector3(0, 0.75, 0))
-	Build.box(n, Vector3(1.25, 0.08, 1.95), _m("wood_dark"), Vector3(0, 0.48, 0))
-	for sx in [-0.68, 0.68]:
-		for sz in [-0.65, 0.65]:
-			Build.cyl(n, 0.38, 0.38, 0.08, _m("wood_dark"), Vector3(sx, 0.38, sz), Vector3(0, 0, PI / 2), 14)
-	Build.box(n, Vector3(0.08, 0.08, 1.3), _m("wood"), Vector3(0, 0.45, 1.5))
+	var wd := _m("wood")
+	var wk := _m("wood_dark")
+	Build.box(n, Vector3(1.2, 0.08, 1.95), wk, Vector3(0, 0.56, 0))
+	for sx in [-0.6, 0.6]:
+		Build.box(n, Vector3(0.06, 0.42, 1.95), wd, Vector3(sx, 0.81, 0))
+		for k in 3:
+			Build.box(n, Vector3(0.07, 0.025, 1.96), wk, Vector3(sx, 0.66 + k * 0.14, 0))
+	Build.box(n, Vector3(1.2, 0.42, 0.06), wd, Vector3(0, 0.81, 0.96))
+	Build.box(n, Vector3(1.2, 0.36, 0.06), wd, Vector3(0, 0.78, -0.96), Vector3(-0.12, 0, 0))
+	Build.box(n, Vector3(1.1, 0.25, 1.85), _m("black"), Vector3(0, 0.72, 0))
+	# axles and four spoked wheels
+	for sz in [-0.62, 0.62]:
+		Build.cyl(n, 0.05, 0.05, 1.5, wk, Vector3(0, 0.4, sz), Vector3(0, 0, PI / 2), 6)
+		for sx in [-0.7, 0.7]:
+			var wh := Node3D.new()
+			wh.position = Vector3(sx, 0.4, sz)
+			wh.rotation = Vector3(rng.randf() * TAU, 0, 0)
+			n.add_child(wh)
+			var rim := TorusMesh.new()
+			rim.inner_radius = 0.33
+			rim.outer_radius = 0.4
+			rim.rings = 20
+			rim.ring_segments = 5
+			Build.mesh(wh, rim, wk, Vector3.ZERO, Vector3(0, 0, PI / 2))
+			Build.cyl(wh, 0.08, 0.08, 0.16, wk, Vector3.ZERO, Vector3(0, 0, PI / 2), 8)
+			for k in 8:
+				var a := k * TAU / 8.0
+				Build.box(wh, Vector3(0.035, 0.34, 0.035), wd, Vector3(0, cos(a) * 0.19, sin(a) * 0.19), Vector3(a, 0, 0))
+	# the tilt: canvas stretched over four bent hoops
 	var cov := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.62
-	cm.bottom_radius = 0.62
-	cm.height = 1.7
+	cm.top_radius = 0.64
+	cm.bottom_radius = 0.64
+	cm.height = 1.75
+	cm.radial_segments = 20
 	cov.mesh = cm
 	cov.material_override = _m("canvas")
-	cov.position = Vector3(0, 1.05, 0)
+	cov.position = Vector3(0, 1.0, -0.05)
 	cov.rotation.x = PI / 2
-	cov.scale = Vector3(1, 1, 0.8)
+	cov.scale = Vector3(1, 1, 0.85)
 	n.add_child(cov)
+	for k in 4:
+		var hoop := TorusMesh.new()
+		hoop.inner_radius = 0.635
+		hoop.outer_radius = 0.67
+		hoop.rings = 20
+		hoop.ring_segments = 4
+		var hm := Build.mesh(n, hoop, wk, Vector3(0, 1.0, -0.8 + k * 0.5), Vector3(PI / 2, 0, 0))
+		hm.scale = Vector3(1, 1, 0.85)
+	# the box seat, a footboard, and the tongue
+	Build.box(n, Vector3(1.0, 0.1, 0.35), wd, Vector3(0, 1.12, 1.05))
+	Build.box(n, Vector3(0.06, 0.5, 0.06), wk, Vector3(-0.45, 0.85, 1.12))
+	Build.box(n, Vector3(0.06, 0.5, 0.06), wk, Vector3(0.45, 0.85, 1.12))
+	Build.box(n, Vector3(1.0, 0.05, 0.3), wk, Vector3(0, 0.72, 1.3), Vector3(0.5, 0, 0))
+	# the tongue propped up against the footboard, out of the way
+	Build.box(n, Vector3(0.09, 0.09, 1.5), wd, Vector3(0, 1.05, 1.5), Vector3(-0.9, 0, 0))
+	# a sack slumped at the tail
+	var sack := Build.rock(n, Vector3(0.25, 0.85, -0.85), 0.28, rng.randi() % 9999, _m("canvas"), 0.8)
+	sack.scale = Vector3(1.1, 0.9, 0.8)
 
 func _horse(p: Vector3, a: float) -> void:
 	var n := Node3D.new()
