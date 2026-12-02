@@ -128,12 +128,20 @@ func _m(nm: String) -> StandardMaterial3D:
 		"ash":
 			m.albedo_texture = Build.noise_tex(31, 0.02, Color("#2e2925"), Color("#55493c"))
 			m.uv1_scale = Vector3(8, 8, 1)
-		"grass":
-			m.albedo_texture = Build.noise_tex(32, 0.02, Color("#3e4a26"), Color("#6b6a38"))
-			m.uv1_scale = Vector3(8, 8, 1)
-		"heath":
-			m.albedo_texture = Build.noise_tex(33, 0.025, Color("#3a3a24"), Color("#5e5232"))
-			m.uv1_scale = Vector3(8, 8, 1)
+		"grass", "heath":
+			# open ground, laid to the world so it doesn't stretch with the map: patches of greener and drier grass,
+			# bare earth where the ground is worn, and a little relief so the sun has something to catch
+			var heath := nm == "heath"
+			var cols := [Color("#34301e"), Color("#403c24"), Color("#4c4628"), Color("#5a502e"), Color("#665a38")] if heath \
+				else [Color("#30381e"), Color("#3a4624"), Color("#445028"), Color("#50582e"), Color("#5c6034")]
+			m.albedo_texture = _meadow(32 if not heath else 33, cols)
+			m.normal_enabled = true
+			m.normal_texture = Build.noise_tex(36 if not heath else 37, 0.1, Color.BLACK, Color.WHITE, true, 512, 4)
+			m.normal_scale = 0.3
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE / 20.0
+			m.roughness = 1.0
 		"cobble":
 			# the city's setts: rounded stones in rough courses, each its own shade, dark joints between, laid to the world
 			# so a stone is the same size on every street and every board
@@ -267,6 +275,26 @@ func _m(nm: String) -> StandardMaterial3D:
 			return Build.mat(nm)
 	_mats[nm] = m
 	return m
+
+## open ground: fractal noise through five shades, darkest (worn earth) to lightest (dry grass), with the middle
+## shades given most of the range so the ground reads as grass with patches, not as a spatter
+func _meadow(sd: int, cols: Array) -> NoiseTexture2D:
+	var n := FastNoiseLite.new()
+	n.seed = sd
+	n.frequency = 0.012
+	n.fractal_octaves = 6
+	n.fractal_gain = 0.55
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	var t := NoiseTexture2D.new()
+	t.width = 1024
+	t.height = 1024
+	t.seamless = true
+	t.noise = n
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.3, 0.5, 0.7, 1.0])
+	g.colors = PackedColorArray(cols)
+	t.color_ramp = g
+	return t
 
 ## setts, eight courses to the texture, each course offset, the stones a little uneven in size and colour;
 ## returns [albedo, normal]
