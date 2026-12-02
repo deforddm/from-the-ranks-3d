@@ -1,6 +1,6 @@
 {
-  "version": "0.56",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/a732c81cd0285643386442d5a03aca6bf028805d/FromTheRanks-windows.zip",
-  "zip_sha256": "b9dea92945a38be1b29d59d4b41b3cddb161dda284c11e1f882906dc3d18a36a",
-  "notes": "The city's houses have doors with a step, stone sills under the windows, shutters folded back on the dark ones, and the old plaster houses are timber framed. Street textures are now made once, so boards load a touch faster"
+  "version": "0.57",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/7a5ebf60bcc48cdd9bef82e0014c9fe78ab08bde/FromTheRanks-windows.zip",
+  "zip_sha256": "0ad14c893bfaf462de5ab17778ebbd78e92346b2fd6c2af6aa907e772667d0b8",
+  "notes": "In the Pale the crater is now one blasted bowl, ringed with thrown earth, cracked, with violet shards still glowing in it, and the burial pits hold the shrouded dead in rows with lime scattered over them"
 }
