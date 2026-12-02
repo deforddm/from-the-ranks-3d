@@ -1,6 +1,6 @@
 {
-  "version": "0.5",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/ab03cf40eae61f5ff9b27b4304a07951872ddc4d/FromTheRanks-windows.zip",
-  "zip_sha256": "e675350f2e7e4b07f95f71f863f750e16fb582208c491c53ea8afae94672f18e",
-  "notes": "Fight boards blend into the land around them and show faint grid lines, and when every step would draw a free swing the warning shows once under your soldier instead of on every tile."
+  "version": "0.6",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/eb2711c4def3165d6d3444a1c610c4aff0217a87/FromTheRanks-windows.zip",
+  "zip_sha256": "07daaba97e0ce988887ddbd2bfdba2dea715590359e3ba845671db7dfb558939",
+  "notes": "Dawn scenes are lit as dawn, and walls, hedges and roofs between the camera and your soldiers sink out of the way."
 }
