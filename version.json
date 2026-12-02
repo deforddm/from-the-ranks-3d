@@ -1,6 +1,6 @@
 {
-  "version": "0.79",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1f9b20dee4e579a938b9a8a200347dc01d224ed2/FromTheRanks-windows.zip",
-  "zip_sha256": "0234f43ed9ab31394639f756912864de5d08c0f9bf7e9b265755732496e32a13",
-  "notes": "Tufts of dry grass on the roads and fields are now fine fanned blades instead of stubby spikes."
+  "version": "0.80",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/dcdfb2f532dfcd9fd707face1e18e9447ff5fda8/FromTheRanks-windows.zip",
+  "zip_sha256": "6e06558a0cf22ae3e1d6a792dfa977eedac4284bc21ec604f7d0b4bbaddde1a5",
+  "notes": "After dark the candle on each tavern table is lit, so the tables glow in the common room."
 }
