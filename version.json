@@ -1,6 +1,6 @@
 {
-  "version": "0.83",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/200e7ade2f406ebb2921b309f5eee87fd8325105/FromTheRanks-windows.zip",
-  "zip_sha256": "0d9b1c2262c7ff0b1b99dcb925e87d8809bbce383518a2d2838f41905b6d65bf",
-  "notes": "Indoors, the wall lanterns now hang from iron arms fixed to the wall instead of floating beside it."
+  "version": "0.84",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/14bf72ae4bfac2b2c6805b360ef9748207b75e51/FromTheRanks-windows.zip",
+  "zip_sha256": "62bd44b85b8d1bb51dc55958701e1302d62468ea373aa86a9713d8a80bcbc431",
+  "notes": "Crossbow bolts and cast spells now fly from the shooter to the target with a glowing head and a faint wake, and flare where they land, instead of a line that just appears."
 }
