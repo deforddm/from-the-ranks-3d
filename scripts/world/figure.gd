@@ -179,7 +179,7 @@ func undead() -> void:
 	for side in [-1, 1]:
 		_sph(head, 0.027 * s, sock, Vector3(0.042 * side * s, 0.022 * s, 0.093 * s), Vector3(1.1, 0.85, 0.6))
 		_sph(head, 0.016 * s, glow, Vector3(0.042 * side * s, 0.022 * s, 0.106 * s))
-	_box(head, Vector3(0.07, 0.012, 0.02) * s, sock, Vector3(0, -0.06 * s, 0.1 * s))
+	_box(head, Vector3(0.07, 0.012, 0.02) * s, sock, Vector3(0, -0.058 * s, 0.106 * s))
 	var rag := _mat(Color("#3a3830"), 1.0)
 	var rag2 := _mat(Color("#2a2824"), 1.0)
 	for nm in ["sh_l", "sh_r", "el_l", "el_r"]:
@@ -206,41 +206,63 @@ func _build_person() -> void:
 	var cloth := _mat(kit.get("cloth", Color("#5a4632")), 0.95)
 	var trim := _mat(kit.get("trim", Color("#d6a24a")), 0.6, 0.2)
 	var leather := _mat(Color("#3b2a1d"), 0.8)
+	var sole := _mat(Color("#1e1610"), 0.9)
 	var iron := _mat(Color("#7d7a74"), 0.38, 0.75)
 	var hair := _mat(kit.get("hair", Color("#3a2a1e")), 0.9)
 	var robe: bool = kit.get("robe", false)
+	var arm_m := cloth if robe else _mat(kit.get("armour", Color("#4a3a2a")), 0.75, 0.1)
+	var skin_c: Color = kit.get("skin", Color("#c99a78"))
+	var lip := _mat(skin_c.lerp(Color("#5a2a22"), 0.65), 0.7)
 	var body := _joint(self, "body", Vector3.ZERO)
 	var hips := _joint(body, "hips", Vector3(0, 0.95 * s, 0))
-	# legs
+	# legs: trousers to the knee, then a boot with a turned-down cuff and a rounded toe on a dark sole
 	for side in [-1, 1]:
 		var nm := "l" if side < 0 else "r"
 		var thigh := _joint(hips, "thigh_" + nm, Vector3(0.11 * side * s, -0.02, 0))
-		_cap(thigh, 0.075 * s, 0.48 * s, cloth if not robe else leather, Vector3(0, -0.22 * s, 0))
+		_cyl(thigh, 0.085 * s, 0.064 * s, 0.44 * s, cloth if not robe else leather, Vector3(0, -0.21 * s, 0))
 		var shin := _joint(thigh, "shin_" + nm, Vector3(0, -0.45 * s, 0))
-		_cap(shin, 0.062 * s, 0.46 * s, leather, Vector3(0, -0.21 * s, 0))
-		_box(shin, Vector3(0.11, 0.08, 0.24) * s, leather, Vector3(0, -0.44 * s, 0.05 * s))
-	# torso
+		_sph(shin, 0.064 * s, cloth if not robe else leather, Vector3.ZERO)
+		_cyl(shin, 0.06 * s, 0.05 * s, 0.14 * s, cloth if not robe else leather, Vector3(0, -0.07 * s, 0))
+		_cyl(shin, 0.068 * s, 0.058 * s, 0.3 * s, leather, Vector3(0, -0.3 * s, 0))
+		_cyl(shin, 0.078 * s, 0.074 * s, 0.05 * s, leather, Vector3(0, -0.16 * s, 0))
+		_sph(shin, 0.068 * s, leather, Vector3(0, -0.432 * s, 0.07 * s), Vector3(0.85, 0.58, 1.65))
+		_box(shin, Vector3(0.12, 0.02, 0.27) * s, sole, Vector3(0, -0.465 * s, 0.055 * s))
+	# torso: a waist that widens to the shoulders, not a barrel
 	var spine := _joint(hips, "spine", Vector3(0, 0.06 * s, 0))
 	var chest := _joint(spine, "chest", Vector3(0, 0.26 * s, 0))
-	_cap(spine, 0.17 * s, 0.42 * s, cloth, Vector3(0, 0.12 * s, 0), Vector3.ZERO, Vector3(1.05, 1, 0.75))
-	_cap(chest, 0.2 * s, 0.38 * s, cloth if robe else _mat(kit.get("armour", Color("#4a3a2a")), 0.75, 0.1), Vector3(0, 0.08 * s, 0), Vector3.ZERO, Vector3(1.12, 1, 0.78))
-	_box(hips, Vector3(0.36, 0.07, 0.24) * s, leather, Vector3(0, 0.0, 0))
-	_box(hips, Vector3(0.06, 0.06, 0.03) * s, trim, Vector3(0, 0.0, 0.125 * s))
+	_cap(spine, 0.155 * s, 0.4 * s, cloth, Vector3(0, 0.12 * s, 0), Vector3.ZERO, Vector3(1.05, 1, 0.72))
+	var torso := _cyl(chest, 0.2 * s, 0.155 * s, 0.3 * s, arm_m, Vector3(0, 0.08 * s, 0), Vector3.ZERO, 16)
+	torso.scale = Vector3(1.15, 1, 0.68)
+	_sph(chest, 0.2 * s, arm_m, Vector3(0, 0.23 * s, 0), Vector3(1.15, 0.45, 0.68))
+	_cyl(chest, 0.062 * s, 0.085 * s, 0.05 * s, _mat((kit.get("cloth", Color("#5a4632")) as Color).darkened(0.15), 0.95), Vector3(0, 0.29 * s, 0))
+	if not robe:
+		# a strap across the chest
+		_box(chest, Vector3(0.05, 0.42, 0.02) * s, leather, Vector3(0.0, 0.1 * s, 0.135 * s), Vector3(0, 0, 0.62))
+	# the belt round the waist, and the tunic or robe below it
+	var belt := _cyl(hips, 0.175 * s, 0.18 * s, 0.065 * s, leather, Vector3(0, 0.0, 0))
+	belt.scale = Vector3(1.04, 1, 0.78)
+	_box(hips, Vector3(0.06, 0.055, 0.02) * s, trim, Vector3(0, 0.0, 0.143 * s))
 	if robe:
-		_cyl(hips, 0.2 * s, 0.33 * s, 0.82 * s, cloth, Vector3(0, -0.36 * s, 0))
+		var rb := _cyl(hips, 0.19 * s, 0.33 * s, 0.82 * s, cloth, Vector3(0, -0.36 * s, 0))
+		rb.scale = Vector3(1, 1, 0.85)
 	else:
-		_cyl(hips, 0.19 * s, 0.24 * s, 0.26 * s, cloth, Vector3(0, -0.12 * s, 0))
-	# head
+		var sk := _cyl(hips, 0.178 * s, 0.25 * s, 0.32 * s, cloth, Vector3(0, -0.15 * s, 0))
+		sk.scale = Vector3(1.02, 1, 0.8)
+	# head: skull and jaw, ears, a nose, brows and a mouth that read at a distance
 	var neck := _joint(chest, "neck", Vector3(0, 0.3 * s, 0))
-	_cyl(neck, 0.055 * s, 0.065 * s, 0.12 * s, skin, Vector3(0, 0.04 * s, 0))
-	var head := _joint(neck, "head", Vector3(0, 0.17 * s, 0))
-	_sph(head, 0.115 * s, skin, Vector3(0, 0.0, 0.0), Vector3(0.92, 1.08, 1.0))
-	_box(head, Vector3(0.03, 0.05, 0.04) * s, skin, Vector3(0, -0.01 * s, 0.11 * s))
+	_cyl(neck, 0.05 * s, 0.06 * s, 0.11 * s, skin, Vector3(0, 0.035 * s, 0))
+	var head := _joint(neck, "head", Vector3(0, 0.155 * s, 0))
+	_sph(head, 0.115 * s, skin, Vector3(0, 0.0, 0.0), Vector3(0.9, 1.05, 1.0))
+	_sph(head, 0.02 * s, skin, Vector3(0, -0.008 * s, 0.112 * s), Vector3(0.8, 1.35, 1.0))
+	for side in [-1, 1]:
+		_sph(head, 0.026 * s, skin, Vector3(0.102 * side * s, -0.004 * s, -0.004 * s), Vector3(0.45, 1.0, 0.75))
 	var eye := _mat(Color("#1a1412"), 0.4)
 	for side in [-1, 1]:
-		_sph(head, 0.014 * s, eye, Vector3(0.04 * side * s, 0.02 * s, 0.1 * s))
+		_sph(head, 0.013 * s, eye, Vector3(0.04 * side * s, 0.02 * s, 0.1 * s))
+		_box(head, Vector3(0.046, 0.012, 0.018) * s, hair, Vector3(0.042 * side * s, 0.046 * s, 0.1 * s), Vector3(0, 0, -0.16 * side))
+	_box(head, Vector3(0.042, 0.011, 0.012) * s, lip, Vector3(0, -0.056 * s, 0.104 * s))
 	if kit.get("beard", false):
-		_sph(head, 0.09 * s, hair, Vector3(0, -0.07 * s, 0.05 * s), Vector3(1.0, 0.8, 0.7))
+		_sph(head, 0.09 * s, hair, Vector3(0, -0.075 * s, 0.045 * s), Vector3(1.0, 0.8, 0.72))
 	match str(kit.get("helm", "none")):
 		"cap":
 			_sph(head, 0.125 * s, iron, Vector3(0, 0.035 * s, -0.005), Vector3(1, 0.78, 1.05))
@@ -251,7 +273,7 @@ func _build_person() -> void:
 			for side in [-1, 1]:
 				_box(head, Vector3(0.02, 0.12, 0.09) * s, iron, Vector3(0.115 * side * s, -0.05 * s, 0.02 * s))
 		"hood":
-			_sph(head, 0.14 * s, cloth, Vector3(0, 0.03 * s, -0.025 * s), Vector3(1, 1.05, 1.1))
+			_sph(head, 0.14 * s, cloth, Vector3(0, 0.03 * s, -0.048 * s), Vector3(1.02, 1.08, 1.02))
 			_sph(head, 0.118 * s, hair, Vector3(0, 0.05 * s, -0.02 * s), Vector3(1, 0.7, 1))
 		"hat":
 			_cyl(head, 0.11 * s, 0.13 * s, 0.1 * s, cloth, Vector3(0, 0.12 * s, 0))
@@ -260,16 +282,21 @@ func _build_person() -> void:
 			_sph(head, 0.118 * s, hair, Vector3(0, 0.035 * s, -0.018 * s), Vector3(1, 0.85, 1.02))
 			if kit.get("long_hair", false):
 				_cap(head, 0.07 * s, 0.3 * s, hair, Vector3(0, -0.1 * s, -0.09 * s))
-	# arms
+	# arms: a low pauldron, sleeve, elbow, bracer, and a hand shaped like one
 	for side in [-1, 1]:
 		var nm := "l" if side < 0 else "r"
 		var sh := _joint(chest, "sh_" + nm, Vector3(0.25 * side * s, 0.2 * s, 0))
-		_sph(sh, 0.085 * s, cloth if robe else _mat(kit.get("armour", Color("#4a3a2a")), 0.75, 0.1), Vector3.ZERO, Vector3(1.1, 0.9, 1))
-		_cap(sh, 0.06 * s, 0.32 * s, cloth, Vector3(0, -0.14 * s, 0))
+		_sph(sh, 0.08 * s, arm_m, Vector3(0.01 * side * s, 0.015 * s, 0), Vector3(1.05, 0.72, 1.0))
+		_cap(sh, 0.058 * s, 0.3 * s, cloth, Vector3(0, -0.14 * s, 0))
 		var el := _joint(sh, "el_" + nm, Vector3(0, -0.29 * s, 0))
-		_cap(el, 0.05 * s, 0.3 * s, cloth if robe else leather, Vector3(0, -0.13 * s, 0))
+		_sph(el, 0.052 * s, cloth if robe else leather, Vector3.ZERO)
+		if robe:
+			_cyl(el, 0.05 * s, 0.072 * s, 0.26 * s, cloth, Vector3(0, -0.13 * s, 0))
+		else:
+			_cyl(el, 0.054 * s, 0.044 * s, 0.25 * s, leather, Vector3(0, -0.13 * s, 0))
 		var hand := _joint(el, "hand_" + nm, Vector3(0, -0.29 * s, 0))
-		_sph(hand, 0.045 * s, skin, Vector3(0, -0.02 * s, 0))
+		_sph(hand, 0.045 * s, skin, Vector3(0, -0.02 * s, 0), Vector3(0.75, 1.1, 0.95))
+		_sph(hand, 0.017 * s, skin, Vector3(-0.025 * side * s, 0.0, 0.025 * s), Vector3(1, 1.4, 1))
 	# cloak
 	if kit.get("cloak", false) or kit.get("helm", "") == "hood":
 		var cm := _mat(kit.get("cloak_col", kit.get("cloth", Color("#55545a"))), 0.95)

@@ -550,6 +550,35 @@ func _meadow(sd: int, cols: Array) -> NoiseTexture2D:
 
 ## setts, eight courses to the texture, each course offset, the stones a little uneven in size and colour;
 ## returns [albedo, normal]
+static var _tramp_mat: ShaderMaterial
+## trodden ground: bare earth showing through the grass in broken patches, thickest at the middle
+static func _tramp() -> ShaderMaterial:
+	if _tramp_mat != null:
+		return _tramp_mat
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D msk : filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 c = texture(tex, wp.xz * 0.4).rgb;
+	ALBEDO = c * 0.95;
+	ROUGHNESS = 1.0;
+	float r = length(UV - vec2(0.5)) * 2.0;
+	float n = texture(msk, wp.xz * 0.23 + vec2(0.5, 0.17)).r;
+	float n2 = texture(msk, wp.xz * 0.61 + vec2(0.13, 0.9)).r;
+	float patch = smoothstep(0.22, 0.42, n * 0.7 + n2 * 0.5 - r * 0.38);
+	ALPHA = patch * (1.0 - smoothstep(0.55, 1.0, r)) * 0.85;
+}
+"""
+	_tramp_mat = ShaderMaterial.new()
+	_tramp_mat.shader = sh
+	_tramp_mat.set_shader_parameter("tex", Build.noise_tex(71, 0.5, Color("#3a2e20"), Color("#5e4c36"), false, 256, 2))
+	_tramp_mat.set_shader_parameter("msk", Build.noise_tex(73, 0.5, Color.BLACK, Color.WHITE, false, 256, 2))
+	return _tramp_mat
+
 static var _road_mat: ShaderMaterial
 ## the cart road's bed: packed earth whose two edges fray into the grass, the fray wandering along its length
 static func _road_soft() -> ShaderMaterial:
@@ -1165,10 +1194,10 @@ func _tile(x: int, y: int, c: String) -> void:
 			_road(p, x, y)
 		":":
 			# trampled ground: a couple of soft overlapping scuffs of bare earth, never a square
-			for k in 2:
+			for k in 1:
 				var pm := PlaneMesh.new()
-				pm.size = Vector2(2.4, 2.4)
-				var tp := Build.mesh(props, pm, _m("scuff"), p + Vector3(rng.randf_range(-0.3, 0.3), 0.012 + k * 0.004, rng.randf_range(-0.3, 0.3)), Vector3(0, rng.randf() * TAU, 0), Vector3(rng.randf_range(0.9, 1.3), 1.0, rng.randf_range(0.6, 0.9)), false)
+				pm.size = Vector2(2.9, 2.9)
+				var tp := Build.mesh(props, pm, _tramp(), p + Vector3(rng.randf_range(-0.25, 0.25), 0.012, rng.randf_range(-0.25, 0.25)), Vector3(0, rng.randf() * TAU, 0), Vector3(rng.randf_range(0.95, 1.25), 1.0, rng.randf_range(0.75, 1.0)), false)
 			if rng.randf() < 0.6:
 				Build.rock(props, p + j * 0.6 + Vector3(0, 0.02, 0), rng.randf_range(0.08, 0.14), rng.randi() % 9999, _m("stone_dark"), 0.4)
 		"*":
