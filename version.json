@@ -1,6 +1,6 @@
 {
-  "version": "0.29",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/c6734550ec0d36fdcf879ac0adbc6184193a5767/FromTheRanks-windows.zip",
-  "zip_sha256": "f118713ebda436d8e735c11c661f1df56c7bb26466e95cc2f49a9a5aab9d3862",
-  "notes": "Darujhistan's street lamps now burn blue: proper gas lanterns on iron posts, as the story describes them."
+  "version": "0.30",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/8a6b58083dc328e2f7c21a3b343f853b2d36ddac/FromTheRanks-windows.zip",
+  "zip_sha256": "92724b2bd33b88a8c32225b62067418b96e7394a74f83c19484bb3420a3c7382",
+  "notes": "The meeting under the intersection now takes place in its own vault: cut stone, hissing gas pipes, Moranth crates, and the lantern on a crate."
 }
