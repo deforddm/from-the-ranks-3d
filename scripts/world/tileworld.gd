@@ -180,7 +180,7 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.normal_scale = 0.8
 			m.uv1_triplanar = true
 			m.uv1_world_triplanar = true
-			m.uv1_scale = Vector3.ONE * 0.22
+			m.uv1_scale = Vector3.ONE * 0.2
 			m.roughness = 0.75
 		"roof":
 			m.albedo_texture = Build.noise_tex(36, 0.05, Color("#3a2620"), Color("#5c3a2c"), false, 256, 3)
@@ -348,10 +348,13 @@ func _m(nm: String) -> StandardMaterial3D:
 				m.albedo_texture = Build.noise_tex(63, 0.35, Color("#8a9098"), Color("#c8ccd2"), false, 256, 2)
 		"puddle":
 			# see-through, so the setts show under it, and glassy, so the lamps glint in it
-			m.albedo_color = Color(0.1, 0.13, 0.18, 0.55)
+			m.albedo_color = Color(0.1, 0.12, 0.17, 0.6)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.roughness = 0.04
 			m.specular = 1.0
+		"straw":
+			m.albedo_color = Color("#b89a52")
+			m.roughness = 1.0
 		"brass":
 			m.albedo_color = Color("#a8823a")
 			m.metallic = 0.75
@@ -500,7 +503,7 @@ func _meadow(sd: int, cols: Array) -> NoiseTexture2D:
 ## setts, eight courses to the texture, each course offset, the stones a little uneven in size and colour;
 ## returns [albedo, normal]
 func _setts() -> Array:
-	var N := 256
+	var N := 512
 	var col := Image.create(N, N, false, Image.FORMAT_RGB8)
 	var bump := Image.create(N, N, false, Image.FORMAT_RGB8)
 	var r := RandomNumberGenerator.new()
@@ -508,7 +511,8 @@ func _setts() -> Array:
 	var n := FastNoiseLite.new()
 	n.seed = 62
 	n.frequency = 0.08
-	var rows := 8
+	# a slow wash of grime and wear over the whole repeat, so the street isn't one stone printed over and over
+	var rows := 16
 	var rh := N / rows
 	for ry in rows:
 		# stones along this course: start offset and widths that wrap exactly
@@ -535,7 +539,12 @@ func _setts() -> Array:
 					var wx := px % N
 					var hgt := clampf((1.0 - d) * 5.0, 0.0, 1.0)
 					var e := n.get_noise_2d(wx, py) * 0.08
+					# periodic in the repeat, so the wash wraps without a seam
+					var tx := TAU * wx / N
+					var ty := TAU * py / N
+					var w := (sin(tx + 1.3) * sin(ty * 2.0 + 0.4) * 0.5 + sin(tx * 3.0 + ty + 2.1) * 0.3 + sin(ty * 3.0 - tx * 2.0) * 0.25) * 0.55
 					var cc := c.darkened(0.15 - hgt * 0.15 + e)
+					cc = cc.lerp(Color("#2e2a22"), clampf(w * 0.9, 0.0, 0.45)).lerp(Color("#7a7064"), clampf(-w * 0.5, 0.0, 0.18))
 					if hgt <= 0.02:
 						cc = Color("#241f19")
 					col.set_pixel(wx, py, cc)
@@ -1290,11 +1299,23 @@ func _tile(x: int, y: int, c: String) -> void:
 				var ed := Build.box(props, Vector3(T if along else 0.1, 0.07, 0.1 if along else T), _m("stone_dark"), p + Vector3(d.x * (T / 2.0 - 0.05), 0.035, d.y * (T / 2.0 - 0.05)))
 				ed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if c == "," and look["ground"] == "cobble" and not low and rng.randf() < 0.6:
-		# a puddle between the setts: still, dark water that takes the lamps' light
-		var pd := Build.cyl(props, 1.0, 1.0, 0.012, _m("puddle"), p + j + Vector3(0, 0.008, 0), Vector3.ZERO, 14)
-		pd.scale = Vector3(rng.randf_range(0.35, 0.7), 1.0, rng.randf_range(0.25, 0.5))
-		pd.rotation.y = rng.randf() * TAU
-		pd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# a puddle between the setts: still, dark water that takes the lamps' light, in two or three lobes so it lies
+		# the way rain lies, not as a coin
+		var rot := rng.randf() * TAU
+		var ax := Vector3(cos(rot), 0, sin(rot))
+		for k in rng.randi_range(2, 3):
+			var pd := Build.cyl(props, 1.0, 1.0, 0.012, _m("puddle"), p + j + ax * (k - 1) * 0.28 + Vector3(0, 0.008 + k * 0.001, 0), Vector3.ZERO, 16)
+			pd.scale = Vector3(rng.randf_range(0.22, 0.4), 1.0, rng.randf_range(0.14, 0.26))
+			pd.rotation.y = rot + rng.randf_range(-0.5, 0.5)
+			pd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if c in [".", ","] and look["ground"] == "cobble" and not low and wall != "void" and rng.randf() < 0.1:
+		# what a street gathers: a scatter of straw off a cart, a lost sett, a rag
+		var sp := p + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
+		for k in rng.randi_range(5, 9):
+			var st := Build.box(props, Vector3(rng.randf_range(0.18, 0.34), 0.012, 0.014), _m("straw"), sp + Vector3(rng.randf_range(-0.25, 0.25), 0.01 + k * 0.003, rng.randf_range(-0.25, 0.25)), Vector3(0, rng.randf() * TAU, 0))
+			st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if rng.randf() < 0.4:
+			Build.box(props, Vector3(0.16, 0.09, 0.12), _m("stone"), sp + Vector3(0.35, 0.045, -0.2), Vector3(0.2, rng.randf() * TAU, 0.1))
 	if c == "," and look["ground"] in ["grass", "heath"] and rng.randf() < 0.6:
 		_tuft(p + j)
 
