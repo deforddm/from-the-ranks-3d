@@ -764,6 +764,9 @@ func _tile(x: int, y: int, c: String) -> void:
 			Build.box(props, Vector3(0.1, 1.8, 0.1), _m("wood"), p + Vector3(0.7, 0.9, 0))
 			Build.box(props, Vector3(1.6, 0.1, 0.1), _m("wood"), p + Vector3(0, 1.8, 0))
 		"!", "L", "l":
+			if c == "L" and _daru():
+				_gaslamp(p)
+				return
 			Build.box(props, Vector3(0.12, 2.6, 0.12), _m("iron" if c != "l" else "wood"), p + Vector3(0, 1.3, 0))
 			Build.lantern(props, p + Vector3(0.0, 2.6, 0.0), 1.6, 8.0, Color(1.0, 0.72, 0.4) if c != "l" else Color(1.0, 0.8, 0.5))
 		"_":
@@ -1080,6 +1083,47 @@ func _house(p: Vector3, h0: float) -> void:
 			var lp := p + out * (T / 2 + 0.35) + Vector3(0, 2.1, 0)
 			Build.box(props, Vector3(0.05, 0.05, 0.4), _m("iron"), p + out * (T / 2 + 0.17) + Vector3(0, 2.35, 0), Vector3(0, a, 0))
 			Build.lantern(props, lp, 1.1 if night else 0.3, 6.5, Color(0.42, 0.62, 1.0))
+
+# the places in Darujhistan, where the street lamps burn the city's blue gas
+func _daru() -> bool:
+	return decor.begins_with("city") or decor.begins_with("lakefront") or decor.begins_with("estate") or decor == "roof_night"
+
+# a Darujhistan gas lamp: an iron post on a plinth, a glass lantern on top with the blue flame hissing in it
+func _gaslamp(p: Vector3) -> void:
+	var b := Node3D.new()
+	b.position = p
+	props.add_child(b)
+	Build.box(b, Vector3(0.42, 0.18, 0.42), _m("stone_dark"), Vector3(0, 0.09, 0))
+	Build.cyl(b, 0.12, 0.16, 0.3, _m("iron"), Vector3(0, 0.33, 0), Vector3.ZERO, 12)
+	Build.cyl(b, 0.055, 0.075, 2.3, _m("iron"), Vector3(0, 1.6, 0), Vector3.ZERO, 10)
+	Build.cyl(b, 0.11, 0.07, 0.1, _m("iron"), Vector3(0, 2.78, 0), Vector3.ZERO, 10)
+	# the lantern: four corner posts, panes of lit glass, a pointed cap and a ring on top
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color("#5a8cf0")
+	glass.emission_enabled = true
+	glass.emission = Color("#2c62e8")
+	glass.emission_energy_multiplier = 1.8
+	glass.roughness = 0.15
+	var lant := Build.box(b, Vector3(0.26, 0.38, 0.26), glass, Vector3(0, 3.02, 0))
+	lant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			Build.box(b, Vector3(0.035, 0.42, 0.035), _m("iron"), Vector3(sx * 0.14, 3.02, sz * 0.14)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Build.box(b, Vector3(0.34, 0.04, 0.34), _m("iron"), Vector3(0, 2.82, 0))
+	var cap := Build.cyl(b, 0.02, 0.24, 0.2, _m("iron"), Vector3(0, 3.31, 0), Vector3.ZERO, 4)
+	cap.rotation.y = PI / 4
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.035
+	ring.outer_radius = 0.06
+	Build.mesh(b, ring, _m("iron"), Vector3(0, 3.46, 0), Vector3(PI / 2, 0, 0))
+	var night: bool = look["time"] in ["night", "dusk", "dark"]
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.45, 0.66, 1.0)
+	l.light_energy = 1.9 if night else 0.6
+	l.omni_range = 8.5
+	l.shadow_enabled = true
+	l.position = Vector3(0, 3.0, 0)
+	b.add_child(l)
 
 # an iron fire-basket on three splayed legs, a bed of coals glowing in it
 func _brazier(p: Vector3) -> void:
