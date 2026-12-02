@@ -1,3 +1,5 @@
 .godot/
 build/
 *.tmp
+tools/jsbuild/node_modules/
+tools/jsbuild/stage/

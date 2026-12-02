@@ -9,6 +9,24 @@ var _menu: VBoxContainer
 var _panel: PanelContainer
 var _body: VBoxContainer
 var _status: Label
+var saves_fn := Callable()     # the story's own saves, when it keeps them
+var drop_fn := Callable()
+
+func _saves() -> Array:
+	if saves_fn.is_valid():
+		return saves_fn.call()
+	return Game.list_saves()
+
+static func where_of(s: Dictionary) -> String:
+	if s.has("ch"):
+		var ch := int(s.get("ch", 0))
+		var w := "Prologue" if ch == 0 else "Chapter %d" % ch
+		if bool(s.get("done", false)):
+			w = "finished"
+		elif str(s.get("where", "")) != "":
+			w += " · " + str(s["where"])
+		return w
+	return "Book One · Prologue"
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -88,10 +106,10 @@ func _on_status(t: String) -> void:
 func _build_menu() -> void:
 	for c in _menu.get_children():
 		c.queue_free()
-	var saves := Game.list_saves()
+	var saves := _saves()
 	if saves.size() > 0:
 		var s: Dictionary = saves[0]
-		_menu.add_child(UI.button("Continue  ·  Sergeant %s" % str(s.get("name", "")), func(): load_slot.emit(str(s["slot"])), 30))
+		_menu.add_child(UI.button("Continue  ·  Sergeant %s" % str(s.get("name", "")), func(): load_slot.emit(str(s.get("slot", s.get("id", "")))), 30))
 	_menu.add_child(UI.button("New game", _new_game, 30))
 	if saves.size() > 0:
 		_menu.add_child(UI.button("Load", _load, 30))
@@ -164,24 +182,28 @@ func _begin() -> void:
 
 func _load() -> void:
 	_open("Load a game")
-	for s in Game.list_saves():
+	for s in _saves():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		var where := "Book One · Prologue"
-		if str(s.get("ending", "")) != "":
-			where += " · finished"
-		var b := UI.button("Sergeant %s  ·  %s  ·  level %d  ·  %s" % [str(s.get("name", "")), where, int(s.get("lvl", 1)), str(s.get("saved", "")).replace("T", " ").left(16)],
-			func(): load_slot.emit(str(s["slot"])), 22)
+		var where := where_of(s)
+		var when := str(s.get("saved", "")).replace("T", " ").left(16)
+		if s.has("upd") and float(s.get("upd", 0)) > 0:
+			when = Time.get_datetime_string_from_unix_time(int(float(s["upd"]) / 1000.0) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60, true).left(16)
+		var b := UI.button("Sergeant %s  ·  %s  ·  level %d  ·  %s" % [str(s.get("name", "")), where, int(s.get("lvl", 1)), when],
+			func(): load_slot.emit(str(s.get("slot", s.get("id", "")))), 22)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(b)
-		row.add_child(UI.button("Delete", _delete.bind(str(s["slot"])), 20))
+		row.add_child(UI.button("Delete", _delete.bind(str(s.get("slot", s.get("id", "")))), 20))
 		_body.add_child(row)
 	_body.add_child(UI.button("Back", _close, 26))
 
 func _delete(slot: String) -> void:
-	Game.delete_slot(slot)
-	if Game.list_saves().is_empty():
+	if drop_fn.is_valid():
+		drop_fn.call(slot)
+	else:
+		Game.delete_slot(slot)
+	if _saves().is_empty():
 		_close()
 	else:
 		_load()

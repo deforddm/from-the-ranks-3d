@@ -1,0 +1,203 @@
+/* ============ the 3D host's glue ============
+   The original game's code runs as it was written. Its canvases are drawn by the 3D host instead, so the drawing
+   helpers here are stand-ins that tell the host (HOST, installed natively) what changed. */
+function art(){ return ''; }
+function artPlate(n, cap){ return `<div class="scene"><canvas id="scv"></canvas><div class="cap">${cap}</div></div>`; }
+function artImg(){ return null; }
+function artCover(){}
+function artWarm(){}
+function artCssOnce(){}
+function artViewOpen(){ return false; }
+function inlineCard(cv, id, refuse){ HOST.card(id, !!refuse); }
+function fitCanvas(){}
+function shakeMap(){ HOST.shake(); }
+function redFlash(){ HOST.flash('red'); }
+function repaintBattle(){ HOST.retile(); }
+function camStep(){}
+function prerender(){}
+function drawCardFlip(){}
+function drawCard(){}
+function toggleFull(){ HOST.full(); }
+function isFull(){ return false; }
+function fullBtn(){ return ''; }
+function padPoll(){}
+function ftrCount(){}
+function offerInstall(){}
+function openSettings(){ HOST.settings(); }
+function showTitle(){ if (S) save(); view = 'title'; B = null; S = null; ['#sheet', '#chars', '#settings', '#cardfx', '#mg', '#modal'].forEach(q => { const e = $(q); if (e) e.hidden = true; }); $('#app').innerHTML = ''; HOST.title(); }
+/* the prologue's first page: the summons (029, without its painting) */
+function showIntro(){
+  view = 'intro'; S.scene = 'intro'; save(); titleAnim = null; AUDIO.setScene('explore');
+  toTop(); $('#app').innerHTML = `<header class="hud"><div><div class="loc">The Pale</div><div class="sub">Genabackis · three days after</div></div><div class="hudr">${hudButtons()}</div></header>
+  <div class="narr">
+    <p>Three days ago the Moon's Spawn drifted away from the Pale, leaving behind a city that had surrendered and an army that hadn't survived the surrender. What's left of the Second Army lies in pits on the hillside. The cadre of mages is down to a handful. Onearm's Host holds the ruins, counts its dead, and doesn't talk about whose sorcery fell on whom.</p>
+    <p>You are Sergeant ${esc(S.name)}, Fourth Squad, Seventh Company marines. Your squad came through the siege with all five of you still breathing, which in this army makes you either lucky or suspicious.</p>
+    <p>This morning a runner found you with a message from the cadre. It said: <em>my tent, now.</em></p>
+  </div>
+  <div class="row"><button class="btn primary" id="bGo">Answer the summons</button><button class="btn" id="bSq">Meet the squad</button></div>`;
+  G.sceneKind = 'camp';
+  $('#bGo').onclick = () => { AUDIO.play('click'); $('#bGo').disabled = true; talk('intro_tat'); };
+  $('#bSq').onclick = () => { AUDIO.play('click'); openChars(0); };
+  bindHud();
+}
+let titleAnim = null;
+
+/* ---- what the host calls ---- */
+function __boot(){
+  try { applySet(); } catch(e) { console.warn('applySet', e); }
+  [CH1, CH2, CH3, CH4, CH5, CH6, CH7].forEach((c, i) => registerChapter(i + 1, c));
+}
+function __newGame(name, diff){ S = newState(name || 'Hask'); S.diff = diff || 'soldier'; save(); showIntro(); }
+function __load(s){ S = s; resume(); }
+function __view(){ return typeof view === 'undefined' ? '' : view; }
+/* the area as the 3D map needs it: its tiles and who stands where right now */
+function __area(){
+  const a = AREA(), [kick, ttl] = splitTitle(a.title || '');
+  const npcs = (a.npcs || []).map((n, i) => { let show = true, fresh = false; try { show = !n.show || !!n.show(); } catch(e) {} try { fresh = show && !!(n.fresh && n.fresh()); } catch(e) {}
+    return {i, id:n.id, name:n.name, kind:n.kind, x:n.x, y:n.y, show, fresh, still:!!n.still}; });
+  let folk = []; try { folk = (a.folk || []).map((f, i) => ({i, kind:f.kind, name:f.name || '', x:f.x, y:f.y})); } catch(e) {}
+  let ways = []; try { ways = waysOf().map(w => ({c:w.c, node:w.node, x:w.at.x, y:w.at.y, tiles:w.tiles, exit:w.exit, label:w.label, lead:!!w.lead})); } catch(e) {}
+  return {id:a.id || S.area, map:a.map, walk:a.walk, decor:a.decor || '', triggers:a.triggers || {}, start:a.start, kick, title:ttl, npcs, folk, ways, dark:!!a.dark};
+}
+function __pass(x, y){ return palePass(x, y); }
+function __talkNpc(i){ const n = AREA().npcs[i]; if (!n || walking || !$('#sheet').hidden) return false; talk(n.node()); return true; }
+function __folk(i){ const f = (AREA().folk || [])[i]; if (!f) return; try { folkTap(f); } catch(e) { console.warn('folk', e); } }
+/* the sergeant stepped onto a tile in the 3D map: the story's position follows, and a trigger there opens */
+function __step(x, y){
+  if (!S || view !== 'explore') return false;
+  if (S.pos.x === x && S.pos.y === y) return false;
+  S.trail.unshift({x:S.pos.x, y:S.pos.y}); S.trail = S.trail.slice(0, 6); S.pos = {x, y}; tally('steps');
+  const tr = AREA().triggers, ch = tileAt(x, y);
+  if (tr && tr[ch] && DLG[tr[ch]] && $('#sheet').hidden) { save(); talk(tr[ch]); return true; }
+  return false;
+}
+function __way(i){ const w = waysOf()[i]; if (w) talk(w.node); }
+
+/* ---- the self-test's player (never used in play) ---- */
+function __autoExplore(seen){
+  const a = AREA(), want = (a.npcs || []).filter(n => { try { return (!n.show || n.show()) && n.fresh && n.fresh(); } catch(e) { return false; } });
+  if (want.length) { talk(want[0].node()); return 'npc:' + want[0].id; }
+  const ws = waysOf(); WAYS = ws; try { updWays(); } catch(e) {}
+  /* the self-test follows the objective's lead, but a lead it has already tried a few times (a door that says "not yet") gives way to somewhere new */
+  const ld = (WAYS || []).find(w => w.lead), tired = ld && (seen[ld.node] || 0) >= 3;
+  const lead = (!tired && ld) || ws.find(w => !seen[w.node]) || ws[Math.floor(Math.random() * ws.length)];
+  if (lead) { seen[lead.node] = (seen[lead.node] || 0) + 1; if (tired && lead !== ld) seen[ld.node] = 0; talk(lead.node); return 'way:' + lead.node; }
+  const any = (a.npcs || []).filter(n => { try { return !n.show || n.show(); } catch(e) { return false; } });
+  if (any.length) { const n = any[Math.floor(Math.random() * any.length)]; talk(n.node()); return 'npc*:' + n.id; }
+  return '';
+}
+function __autoBattle(){
+  if (!B || B.over || B.busy || !B.cur) return '';
+  const u = B.cur; if (u.side !== 'p' || u.ally) return '';
+  B.busy = true; const t = B.turn; ai(u, t); return 'turn:' + u.id;
+}
+/* canvas helpers (017) and page fitting (024, 990): nothing to draw on */
+function ell(){}
+function glow(){}
+function poly(){}
+function dockSheet(){}
+const mapClose = () => false;
+function getComputedStyle(){ return {paddingBottom:'24px', paddingTop:'0px', getPropertyValue:() => ''}; }
+/* the browser game's painted vistas and save-backup nag (019d, 035b): the desktop game paints in 3D and keeps its own saves */
+const ART_ENDVISTA = {};
+function ARTON(){ return false; }
+function backupLine(){ return ''; }
+function bindBackupLine(){}
+
+/* ---- the fight as the 3D board draws it ---- */
+let __uk = new Map(), __un = 0;
+function __ukey(u){ if (!__uk.has(u)) __uk.set(u, 'u' + (++__un)); return __uk.get(u); }
+function __battleView(){
+  if (!B) return null;
+  const my = !!(B.cur && B.cur.side === 'p' && !B.cur.ally && !B.over), keyOf = k => { const [x, y] = String(k).split(',').map(Number); return {x, y}; };
+  const reach = []; if (B.reach) B.reach.forEach(n => { if (n.d) reach.push({x:n.x, y:n.y, bad:!!(B.hl && B.hl.aoo && B.hl.aoo.has(K(n.x, n.y)))}); });
+  const atk = [], tgt = []; if (B.hl) { B.hl.atk.forEach(k => atk.push(keyOf(k))); B.hl.tgt.forEach(k => tgt.push(keyOf(k))); }
+  const units = B.units.map(u => ({key:__ukey(u), id:u.id || '', kind:u.fig || u.kind || '', name:u.name || '', x:u.x, y:u.y, hp:u.hp, max:u.maxhp || u.hp, side:u.side, ally:!!u.ally, boss:!!u.boss,
+    cur:u === B.cur, facing:u.facing || 1, fell:!!u.fell, burn:(u.burnTurns || 0) > 0, veil:(u.veilUntil || -1) >= B.round, rime:(u.rimeUntil || -1) >= B.round, dazzle:(u.dazzleUntil || -1) >= B.round}));
+  const fx = B.fx.filter(f => !f.__seen).map(f => { f.__seen = 1; return {kind:f.kind, x:f.x, y:f.y, txt:f.txt || '', col:f.col || '', big:!!f.big, r:f.r || 1, from:f.from || null, to:f.to || null, dur:f.dur || 0}; });
+  if (B.fx.length > 60) B.fx = B.fx.filter(f => performance.now() - f.t < 2000);
+  const parts = {}; B.parts.forEach(p => { if (p.__seen) return; p.__seen = 1; const k = Math.round(p.x * 2) + ',' + Math.round(p.y * 2) + ',' + p.col; (parts[k] ||= {x:p.x, y:p.y, col:p.col, n:0}).n++; }); B.parts = [];
+  let anim = null; if (B.anim && B.anim.u) anim = {key:__ukey(B.anim.u), tx:B.anim.tx, ty:B.anim.ty};
+  const aim = B.aim ? {x:B.aim.x, y:B.aim.y, r:(AB[B.mode] && AB[B.mode].aoe) || 0} : null;
+  return {map:B.def.map, dark:!!B.def.dark, open:!!B.def.open, style:B.def.style || '', title:B.def.title || '', my, busy:!!B.busy, over:!!B.over, mode:B.mode || '', moved:!!B.moved, acted:!!B.acted,
+    rng:(my && !B.acted && B.cur.rng > 1 && !(B.mode && B.mode !== 'act')) ? B.cur.rng : 0, reach, atk, tgt, aim, follow:B.follow && B.follow.u === B.cur ? {x:B.follow.x, y:B.follow.y} : null,
+    units, fires:B.fires.map(f => ({x:f.x, y:f.y})), smoke:(B.smoke || []).map(f => ({x:f.x, y:f.y})), stakes:(B.stakes || []).map(s => ({x:s.x, y:s.y})), fx, parts:Object.values(parts), anim, round:B.round};
+}
+/* a figure's look (018b's own spec), for the 3D figure that stands in for it */
+function __figSpec(kind){
+  const f = typeof FIG1 !== 'undefined' && FIG1[kind]; if (!f) return null;
+  let got = null; const keep = fig1Man; fig1Man = (c, t, s) => { got = s; };
+  try { f(null, 0, {phase:0, still:true}); } catch(e) {} fig1Man = keep;
+  if (!got) return null;
+  const out = {}; Object.keys(got).forEach(k => { const v = got[k]; if (typeof v !== 'function') out[k] = v; }); return out;
+}
+
+/* ---- saves (990's resume; the roster as the title screen lists it) ---- */
+function resume(){
+  $('#sheet').hidden = true; $('#modal').hidden = true; notes = []; titleAnim = null;
+  migrate(S);
+  if (S.scene === 'chend') return showChapterEnd();
+  if (S.scene === 'finale') return showFinale(S.finPage || 0);
+  if (S.scene === 'chintro') return showChapterIntro();
+  if (S.scene === 'intro') { showIntro(); if (S.node) talk(S.node); return; }
+  if (S.scene === 'battle') return startBattle(S.battle, S.bopt || {});
+  if (S.bg && S.bg !== 'explore' && SCENES[S.bg] && S.node) { sceneShell(S.bg); talk(S.node); return; }
+  startExplore(); if (S.node) talk(S.node);
+}
+function __saves(){ return roster().list.filter(e => !e.book).map(e => ({id:e.id, name:e.name, ch:e.ch, lvl:e.lvl, where:e.where || '', done:!!e.done, diff:e.diff || 'soldier', upd:e.upd || 0})); }
+function __loadSlot(id){ const s = loadSlot(id); if (!s) { dropSlot(id); return false; } S = s; resume(); return true; }
+function __dropSlot(id){ dropSlot(id); }
+function __saveNow(){ if (S) save(); }
+
+/* ---- the keyboard, as the browser game has it (990): Esc closes the top overlay, 1-9 pick, arrows/WASD walk, Space talks ---- */
+const OVERLAYS = ['#chars', '#settings', '#modal', '#mg', '#fly'];
+const ovOpen = () => OVERLAYS.some(s => { const e = $(s); return e && !e.hidden; }), picksOpen = () => !$('#modal').hidden && !!$('#modal .picks');
+function backTop(){
+  if (!$('#cardfx').hidden) { const cf = $('#cardfx'), b = cf.dataset.shown ? cf.querySelector('#cfGo') : null; if (b) b.click(); else cf.click(); return true; }
+  if (picksOpen()) return true;
+  if (!$('#chars').hidden) { AUDIO.play('click'); closeChars(); return true; }
+  if (!$('#settings').hidden) { AUDIO.play('click'); $('#settings').hidden = true; $('#settings').innerHTML = ''; return true; }
+  if (typeof rosterBackOne === 'function' && rosterBackOne()) { AUDIO.play('click'); return true; }
+  if (!$('#modal').hidden) { AUDIO.play('click'); $('#modal').hidden = true; return true; }
+  if (mgOpenNow()) { if (MG.leave) MG.leave(); return true; }
+  return false;
+}
+function __back(){ return backTop(); }
+window.addEventListener('keydown', e => {
+  if (e.defaultPrevented || picksOpen()) return;
+  const k = e.key, low = k.length === 1 ? k.toLowerCase() : k, dig = /^[1-9]$/.test(k) ? +k : 0, go = k === 'Enter' || k === ' ';
+  const press = el => { if (!el || el.disabled) return false; e.preventDefault(); el.click(); return true; };
+  if (!$('#cardfx').hidden) { if (go) { const b = $('#cardfx').querySelector('button:not([disabled])'); if (b) press(b); else { e.preventDefault(); $('#cardfx').click(); } } return; }
+  if (k === 'Escape' && ovOpen()) { e.preventDefault(); backTop(); return; }
+  if (ovOpen()) return;
+  const sh = $('#sheet');
+  if (!sh.hidden) {
+    if (dig) { press(sh.querySelectorAll('.choice')[dig - 1]); return; }
+    if (go) { const d = $('#dice'); if (d) { e.preventDefault(); d.click(); return; } const cs = [...sh.querySelectorAll('.choice:not([disabled])')]; if (cs.length === 1) press(cs[0]); }
+    return;
+  }
+  if (!S) return;
+  if (view === 'battle' && B) {
+    const mine = B.cur && B.cur.side === 'p' && !B.cur.ally && !B.over;
+    if (k === 'Escape' && mine && B.mode && B.mode !== 'act') { e.preventDefault(); B.mode = 'act'; B.aim = null; updBattleUI(); return; }
+    if (mine && dig) { press($('#ubar').querySelectorAll('.abil [data-k]')[dig - 1]); return; }
+    if (mine && (k === ' ' || low === 'e')) { press($('#bEnd')); return; }
+  }
+  if (view === 'explore' && !walking) {
+    const dir = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0], w:[0,-1], s:[0,1], a:[-1,0], d:[1,0]}[low];
+    if (dir && e.dir) { e.preventDefault(); exploreTap(S.pos.x + e.dir[0], S.pos.y + e.dir[1]); return; }
+    if (dir) { e.preventDefault(); exploreTap(S.pos.x + dir[0], S.pos.y + dir[1]); return; }
+    if ((k === ' ' || low === 'e' || k === 'Enter')) { const n = AREA().npcs.find(n => (!n.show || n.show()) && cheb(S.pos, n) <= 1) || folkNow().find(p => cheb(S.pos, p) <= 1); if (n) { e.preventDefault(); exploreTap(n.x, n.y); } return; }
+  }
+  if (low === 'j' || low === 'p' || low === 'm') { e.preventDefault(); AUDIO.play('click'); openModal(low === 'j' ? 'journal' : low === 'm' ? 'maps' : 'pack'); return; }
+  if (low === 'c') { e.preventDefault(); AUDIO.play('click'); openChars(0); return; }
+  if (k === 'Escape') { e.preventDefault(); AUDIO.play('click'); openSettings(); return; }
+  if (go && view !== 'explore' && view !== 'battle') press($('#app .btn.primary:not([disabled])'));
+});
+/* the 3D map walks in the camera's frame: one tile in a given direction */
+function __walkDir(dx, dy){ if (!S || view !== 'explore' || walking || !$('#sheet').hidden || ovOpen()) return false; exploreTap(S.pos.x + dx, S.pos.y + dy); return true; }
+function __tap(x, y){ if (!S || view !== 'explore') return; exploreTap(x, y); }
+function __walking(){ return !!walking; }
+function __pos(){ if (!S || !S.pos) return null; let mates = []; try { mates = SQUAD().filter(k => k !== 'sgt' && TPL[k] && !(S.dead && S.dead[k]) && !mateAway(k)).slice(0, 5); } catch(e) {}
+  return {x:S.pos.x, y:S.pos.y, trail:(S.trail || []).slice(0, 6), mates, walking:!!walking, sheet:!$('#sheet').hidden}; }
+function __sceneKind(){ return S ? (S.bg || '') : ''; }

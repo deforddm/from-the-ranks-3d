@@ -1,40 +1,51 @@
 extends Node
-## The running game: the title, then the story, moving the squad between the camp, Tattersail's tent, the
-## tunnels and the fights as the prologue calls for them.
+## The running game: the title, then Book One as the original story code tells it. The story keeps its own state and
+## its own page; this draws that page over a 3D world built from the story's maps: the places the squad walks, the
+## boards they fight on, and an orbit of the last place for the scenes in between.
 
-const CLAW_CRATER := Vector3(-3.6, 0, -20.2)
-const CLAW_MOUTH := Vector3(13.6, 0, -36.8)
+const WALK_KEYS := {KEY_W: Vector2i(0, -1), KEY_UP: Vector2i(0, -1), KEY_S: Vector2i(0, 1), KEY_DOWN: Vector2i(0, 1),
+	KEY_A: Vector2i(-1, 0), KEY_LEFT: Vector2i(-1, 0), KEY_D: Vector2i(1, 0), KEY_RIGHT: Vector2i(1, 0)}
+const SOUND := {"click": "click", "coin": "coin", "step": "step", "shadow": "shadow", "shuffle": "card", "heal": "heal", "flip": "card",
+	"up": "level", "hurt": "hit", "burner": "burner", "sword": "clash", "growl": "shadow", "slam": "hit", "sharper": "sharper", "open": "card",
+	"close": "card", "bow": "bolt", "smoker": "fire", "reveal": "magic", "ice": "magic", "dice": "dice", "win": "level", "trick": "card",
+	"pick": "click", "mortal": "rumble", "miss": "miss", "magic": "magic", "lose": "fall", "house": "bell", "death": "fall", "cusser": "cusser",
+	"choice": "click", "chapter": "bell"}
 
+var st: StoryHost
+var page: Page
+var world: TileWorld
 var camp: Camp
-var tent: TentSet
-var arena: Arena
 var layer: CanvasLayer
 var ui: Control
-var hud: Hud
-var dialog: Dialogue
 var title: Title
-var battle: Battle
-var overlay: Control
 var fade: ColorRect
+var flash: ColorRect
+var pause: PanelContainer
+var loading: Label
+var ap: AutoPlay
 
-var scene := ""
-var set_key := ""
-var exploring := false
-var _visit_queue: Array = []
-var _visited := {}
-var _tried := {}
-var _steps := 0
+var mode := "boot"          # boot, title, story
+var world_key := ""
+var _area := {}
+var _area_gen := -1
+var _area_t := 0.0
+var _ways: Node3D
+var _hl: Node3D
+var _hl_sig := ""
+var _fx: Node3D
+var _anim_seen := {}
+var _units := {}            # key -> last unit dict
+var _view := ""
+var _auto_t := 0.0
+var _shot_t := 2.0
 var _shot_n := 0
+var _run_t := 0.0
+var _last_hover := Vector2i(-1, -1)
+var _walk_held := 0.0
 
 func _ready() -> void:
 	camp = Camp.new()
 	add_child(camp)
-	tent = TentSet.new()
-	add_child(tent)
-	tent.set_active(false)
-	arena = Arena.new()
-	add_child(arena)
-	arena.visible = false
 	layer = CanvasLayer.new()
 	add_child(layer)
 	ui = Control.new()
@@ -42,60 +53,83 @@ func _ready() -> void:
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.theme = UI.theme()
 	layer.add_child(ui)
-	hud = Hud.new()
-	ui.add_child(hud)
-	hud.visible = false
-	hud.menu.connect(_pause_menu)
-	dialog = Dialogue.new()
-	ui.add_child(dialog)
-	dialog.staged.connect(_stage)
-	dialog.action.connect(_action)
-	dialog.closed.connect(_dialog_closed)
-	dialog.shown.connect(_on_shown)
-	camp.interact.connect(_interact)
-	camp.prompt.connect(hud.set_prompt)
+	flash = ColorRect.new()
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.color = Color(1, 1, 1, 0)
+	ui.add_child(flash)
 	fade = ColorRect.new()
 	fade.color = Color(0.02, 0.016, 0.014, 1)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(fade)
-	if Game.selftest:
-		_selftest.call_deferred()
+	loading = UI.label("From the Ranks", 40, UI.BRASS, "sc")
+	loading.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	ui.add_child(loading)
+	camp.title_mode = true
+	camp.set_active(false)
+	camp.cam.make_current()
+	_env(camp.env)
+	Sfx.music("title")
+	Sfx.ambience("wind")
+	_boot.call_deferred()
+
+func _boot() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	st = StoryHost.new()
+	print("story loaded in ", st.load_ms, " ms")
+	st.sound.connect(_on_sound)
+	st.music.connect(_on_music)
+	st.fx.connect(_on_fx)
+	st.to_title.connect(_to_title, CONNECT_DEFERRED)
+	ap = AutoPlay.new(st, 7)
+	world = TileWorld.new(st)
+	add_child(world)
+	world.visible = false
+	world.clicked_tile.connect(_on_tile)
+	world.clicked_fig.connect(_on_fig)
+	world.hover_tile.connect(_on_hover)
+	page = Page.new().setup(st)
+	ui.add_child(page)
+	page.visible = false
+	ui.move_child(flash, -1)
+	ui.move_child(fade, -1)
+	loading.queue_free()
+	if Game.selftest or Game.autoplay or Game.shots_dir != "":
+		var ch := int(OS.get_environment("FTR_CH")) if OS.get_environment("FTR_CH") != "" else 0
+		if Game.shots_dir != "":
+			_to_title()
+			await get_tree().create_timer(2.0).timeout
+			await _shot("title")
+		_new_game("Hask", "soldier")
+		if ch > 0:
+			st.run("startChapter", [ch])
 		return
 	_to_title()
-	_fade_in()
-
-func _fade_in(t := 1.2) -> void:
-	fade.modulate.a = 1.0
-	var tw := create_tween()
-	tw.tween_property(fade, "modulate:a", 0.0, 0.01 if Game.selftest else t)
-
-func _fade_out(t := 0.5) -> void:
-	if Game.selftest:
-		return
-	var tw := create_tween()
-	tw.tween_property(fade, "modulate:a", 1.0, t)
-	await tw.finished
 
 func _env(e: Environment) -> void:
 	get_viewport().find_world_3d().environment = e
 
+func _fade_in(t := 1.0) -> void:
+	fade.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_property(fade, "modulate:a", 0.0, t)
+
 # ---------------------------------------------------------------- the title
 
 func _to_title() -> void:
+	mode = "title"
 	Game.mode = "menu"
-	_clear_overlay()
-	if battle:
-		battle.queue_free()
-		battle = null
-	dialog.visible = false
-	hud.visible = false
-	exploring = false
-	tent.set_active(false)
-	arena.set_active(false)
+	_close_pause()
+	if page:
+		page.visible = false
+	if world:
+		world.visible = false
+	world_key = ""
+	if tent_set:
+		tent_set.set_active(false)
 	camp.visible = true
-	camp.title_mode = true
-	camp.set_active(false)
 	camp.cam.make_current()
 	_env(camp.env)
 	Sfx.music("title")
@@ -103,455 +137,869 @@ func _to_title() -> void:
 	if title:
 		title.queue_free()
 	title = Title.new()
+	title.saves_fn = func(): return st.plain(st.run("__saves")) if st else []
+	title.drop_fn = func(id): st.run("__dropSlot", [id])
 	ui.add_child(title)
+	ui.move_child(flash, -1)
 	ui.move_child(fade, -1)
 	title.start_new.connect(_new_game)
 	title.load_slot.connect(_load_game)
-
-func _new_game(nm: String, diff: String) -> void:
-	await _fade_out()
-	Game.new_game(nm, diff)
-	_begin()
-	dialog.show_node("intro_tat")
 	_fade_in(1.0)
 
-func _load_game(slot: String) -> void:
-	if not Game.load_slot(slot):
-		return
-	await _fade_out()
-	_begin()
-	var node := str(Game.S.get("node", ""))
-	if str(Game.S.get("ending", "")) != "":
-		_finish(str(Game.S["ending"]))
-	elif node != "":
-		dialog.show_node(node)
-	else:
-		_explore(false)
-		var p: Array = Game.S.get("pos", [])
-		if p.size() == 2:
-			camp.place_player(Vector3(float(p[0]), 0, float(p[1])), PI)
-	_fade_in(0.8)
+func _new_game(nm: String, diff: String) -> void:
+	st.run("__newGame", [nm, diff])
+	_enter_story()
 
-func _begin() -> void:
+func _load_game(slot: String) -> void:
+	if st.run("__loadSlot", [slot]):
+		_enter_story()
+
+func _enter_story() -> void:
+	mode = "story"
 	Game.mode = "play"
 	if title:
 		title.queue_free()
 		title = null
-	camp.title_mode = false
-	camp.refresh_squad()
-	tent.refresh_squad()
-	scene = ""
-	set_key = ""
-	hud.visible = true
-	hud.refresh()
+	camp.visible = false
+	page.visible = true
+	world_key = ""
+	_view = ""
+	page.refresh(true)
+	_fade_in(0.8)
 
-# ---------------------------------------------------------------- where the story is
-
-func _stage(sc: String, at: String) -> void:
-	hud.show_walk(false)
-	exploring = false
-	camp.talking = true
-	if sc == "" and scene != "":
-		return
-	if sc != scene:
-		scene = sc
-		camp.set_active(false)
-		camp.visible = sc == "camp"
-		tent.set_active(sc == "tent")
-		arena.set_active(sc == "tunnel" or sc == "dark")
-		match sc:
-			"tent":
-				_env(tent.env)
-				Sfx.music("camp")
-				Sfx.ambience("tent")
-			"camp":
-				camp.set_active(true)
-				_env(camp.env)
-				Sfx.music("camp")
-				Sfx.ambience("wind")
-			"tunnel", "dark":
-				Game.fset("descended")
-				_build_set(sc)
-				_env(arena.env)
-				Sfx.music("dark" if sc == "dark" else "")
-				Sfx.ambience("dark" if sc == "dark" else "tunnel")
-	if sc == "camp":
-		_place_claw()
-		if at != "" and Camp.SPOTS.has(at):
-			var spot: Vector3 = Camp.SPOTS[at]["pos"]
-			if Vector2(camp.player.position.x - spot.x, camp.player.position.z - spot.z).length() > 6.0:
-				var toward := Vector3(-spot.x, 0, -spot.z).normalized() * 3.0
-				if at == "mouth":
-					toward = Vector3(-2.0, 0, 3.0)
-				camp.place_player(spot + toward, atan2(-toward.x, -toward.z))
-		camp.focus_on("claw" if at == "mouth" and str(Game.S.get("node", "")).begins_with("claw") else at)
-	elif sc == "tunnel" or sc == "dark":
-		_set_people(str(Game.S.get("node", "")))
-
-func _place_claw() -> void:
-	var c: Fig = camp.npcs["claw"]
-	var node := str(Game.S.get("node", ""))
-	if node.begins_with("claw") and Game.f("descended"):
-		c.visible = true
-		c.position = camp.on_ground(CLAW_MOUTH)
-	elif Game.f("descended"):
-		c.visible = false
-	else:
-		c.visible = true
-		c.position = camp.on_ground(CLAW_CRATER)
-
-func _build_set(sc: String) -> void:
-	var key := sc
-	if key == set_key:
-		return
-	set_key = key
-	var d: Dictionary = DB.BATTLES["deserters"] if sc == "tunnel" else DB.BATTLES["stone"]["stage2"]
-	arena.build(d, "set_" + sc, sc == "dark")
-	arena.cam_dist = 13.0
-	arena.cam_pitch = 0.55
-	arena.cam_focus = Arena.tile_pos(4, 6)
-	var pp: Array = d["party"]
-	var i := 0
-	for id in Game.S["squad"]:
-		var f := Fig.new().setup(DB.TPL[id]["kit"], "")
-		var p: Array = pp[i % pp.size()]
-		f.position = Arena.tile_pos(int(p[0]), int(p[1]) - 2)
-		f.rotation.y = PI
-		if id == "kettle":
-			f.carry_lamp(true)
-		f.set_meta("set_squad", true)
-		arena.add_child(f)
-		i += 1
-
-func _set_people(node: String) -> void:
-	for c in arena.get_children():
-		if c.has_meta("set_foe"):
-			c.queue_free()
-	if scene == "tunnel" and node in ["approach", "p_desert_named", "desert_half", "desert_fight"]:
-		var fl: Array = DB.BATTLES["deserters"]["foes"]
-		var keep := fl.size()
-		if node == "desert_half":
-			keep = 2
-		elif node == "p_desert_named":
-			keep = 3
-		for j in range(keep):
-			var fd: Array = fl[j]
-			var f := Fig.new().setup(DB.FOES[fd[0]]["kit"], "")
-			f.position = Arena.tile_pos(int(fd[1]), int(fd[2]) + 1)
-			f.set_meta("set_foe", true)
-			arena.add_child(f)
-			if node == "approach":
-				f.get_node("body").position.y = -0.3
-		Build.lantern(arena, Arena.tile_pos(3, 2) + Vector3(0, 0.4, 0), 1.6, 6.0)
+# ---------------------------------------------------------------- each frame
 
 func _process(delta: float) -> void:
-	if arena.visible and battle == null and (scene == "tunnel" or scene == "dark"):
-		arena.cam_yaw += delta * 0.04
-
-# ---------------------------------------------------------------- walking the camp
-
-func _explore(first: bool) -> void:
-	Game.S["node"] = ""
-	scene = "camp"
-	tent.set_active(false)
-	arena.set_active(false)
-	camp.visible = true
-	camp.talking = false
-	camp.clear_focus()
-	camp.set_active(true)
-	_place_claw()
-	_env(camp.env)
-	Sfx.music("camp")
-	Sfx.ambience("wind")
-	if first:
-		camp.place_player(Camp.START, Camp.START_FACING)
-		Game.note("[i]Outside, the camp is burying the Second Army. The north wall is past the crater, where the sapper tunnel goes down.[/i]")
-	exploring = true
-	hud.show_walk(true)
-	hud.refresh()
-	Game.save()
-	if Game.autoplay:
-		_auto_walk.call_deferred()
-
-func _interact(id: String) -> void:
-	if not exploring:
+	if st == null or mode != "story":
 		return
-	Game.S["pos"] = [camp.player.position.x, camp.player.position.z]
-	var node := id
-	match id:
-		"tent":
-			node = "tat_map"
-		"garrow":
-			node = "garrow_again" if Game.f("garrow") else "garrow"
-		"claw":
-			node = "claw_again" if Game.f("clawMet") else "claw"
-	dialog.show_node(node)
-
-func _dialog_closed() -> void:
-	if str(Game.S.get("ending", "")) != "" or battle != null:
+	_run_t += delta
+	st.tick(delta * 1000.0)
+	if mode != "story":
 		return
-	var from_tent := scene == "tent"
-	_explore(false)
-	if from_tent:
-		camp.place_player(Camp.START, Camp.START_FACING)
-
-func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and Game.mode == "play" and battle == null and overlay == null:
-		_pause_menu()
-
-# ---------------------------------------------------------------- the story's actions
-
-func _action(go: Dictionary) -> void:
-	match str(go.get("do", "")):
+	var v := st.view()
+	if v != _view:
+		_view = v
+		page.compact_main = v in ["explore", "battle"]
+		page.refresh(true)
+	match v:
 		"explore":
-			await _fade_out(0.4)
-			_explore(bool(go.get("first", false)))
-			_fade_in(0.6)
-		"cards":
-			var r := Reading.new()
-			ui.add_child(r)
-			r.done.connect(func(): dialog.show_node("card"))
+			_hide_sets()
+			_sync_explore(delta)
 		"battle":
-			_battle(str(go["id"]), go.get("opts", {}))
-		"finish":
-			_finish(str(go.get("kind", "given")))
+			_hide_sets()
+			_sync_battle(delta)
+		"title":
+			return
+		_:
+			_sync_scene(delta)
+	page.refresh()
+	if Game.autoplay or Game.selftest or Game.shots_dir != "":
+		_autoplay(delta, v)
+	elif v == "explore":
+		_held_walk(delta)
 
-func _battle(id: String, opts: Dictionary) -> void:
-	await _fade_out(0.35)
-	hud.visible = false
-	dialog.visible = false
-	camp.set_active(false)
-	camp.visible = false
-	tent.set_active(false)
-	set_key = ""
-	scene = ""
-	battle = Battle.new()
-	add_child(battle)
-	battle.setup(arena, ui, id, opts)
-	ui.move_child(fade, -1)
-	battle.finished.connect(_battle_done.bind(id, opts))
-	_fade_in(0.5)
-	if Game.shots_dir != "":
-		_shot_later("battle_" + id, 3.5)
-	battle.start()
+# ---------------------------------------------------------------- the places
 
-func _battle_done(result: String, id: String, opts: Dictionary) -> void:
-	var b := battle
-	if result == "won":
-		battle = null
-		b.queue_free()
-		await _fade_out(0.4)
-		hud.visible = true
-		hud.refresh()
-		Game.save()
-		dialog.show_node("deep1" if id == "deserters" else "journal")
-		_fade_in(0.6)
+func _decor_for(a: Dictionary) -> String:
+	var d := str(a.get("decor", ""))
+	if d == "" or not TileWorld.DECOR.has(d):
+		var id := str(a.get("id", ""))
+		if id.begins_with("pale"):
+			return "pale" if not bool(a.get("dark", false)) else "camp_night"
+		if id.contains("roof"):
+			return "roof_night"
+		if id.contains("hill") or id.contains("barrow") or id.contains("ridge"):
+			return "hills"
+		if id.contains("daru") or id.contains("gadrobi") or id.contains("worry"):
+			return "city_night"
+		return "plain"
+	return d
+
+func _ambience(decor: String) -> void:
+	var t: String = TileWorld.DECOR.get(decor, {}).get("time", "day")
+	if decor == "tunnel":
+		Sfx.ambience("tunnel")
+	elif decor == "dark" or t == "under":
+		Sfx.ambience("dark")
+	elif decor.begins_with("city") or decor.begins_with("estate") or decor == "lakefront" or decor == "roof_night":
+		Sfx.ambience("tent")
+	else:
+		Sfx.ambience("wind")
+
+func _get_area() -> Dictionary:
+	var a = st.plain(st.run("__area"), 5)
+	return a if a is Dictionary else {}
+
+func _build_area(a: Dictionary, over := "") -> void:
+	var decor := over if over != "" else _decor_for(a)
+	world.build(a.get("map", []), decor, str(a.get("id", "")), bool(a.get("dark", false)))
+	world.visible = true
+	world.orbit = false
+	world.cam_pitch = 0.95
+	world.cam_dist = 16.0
+	world.cam.make_current()
+	_env(world.env)
+	_ambience(decor)
+	_ways = Node3D.new()
+	world.add_child(_ways)
+	_hl = null
+	_fx = null
+	var p = st.plain(st.run("__pos"))
+	if p is Dictionary:
+		var at := world.tile_pos(_num(p["x"]), _num(p["y"]))
+		var sgt := world.add_fig("p", "sgt", _sgt_name(), at)
+		world.cam_focus = at
+		sgt.set_meta("noclick", true)
+		var trail: Array = p.get("trail", [])
+		var i := 0
+		for m in p.get("mates", []):
+			var t = trail[i] if i < trail.size() else {"x": p["x"], "y": p["y"]}
+			var f := world.add_fig("m:" + str(m), str(m), "", world.tile_pos(_num(t["x"]), _num(t["y"])))
+			f.set_meta("noclick", true)
+			i += 1
+	for n in a.get("npcs", []):
+		var f2 := world.add_fig("n:" + str(n["i"]), str(n.get("kind", "")), str(n.get("name", "")), world.tile_pos(_num(n["x"]), _num(n["y"])))
+		f2.visible = bool(n.get("show", true))
+		f2.face(world.tile_pos(_num(n["x"]), _num(n["y"]) + 1.0))
+	for fk in a.get("folk", []):
+		var f3 := world.add_fig("f:" + str(fk["i"]), str(fk.get("kind", "")), "", world.tile_pos(_num(fk["x"]), _num(fk["y"])))
+		f3.rotation.y = randf() * TAU
+	_draw_ways(a)
+	world.cam_place(10.0)
+
+func _sgt_name() -> String:
+	var S = st.S()
+	return str(st.I.prop(S, "name")) if S != null else "Sergeant"
+
+func _draw_ways(a: Dictionary) -> void:
+	for c in _ways.get_children():
+		c.queue_free()
+	var done := {}
+	for w in a.get("ways", []):
+		var k := str(w.get("node", ""))
+		if done.has(k):
+			continue
+		done[k] = true
+		var p := world.tile_pos(_num(w["x"]), _num(w["y"]))
+		var lead := bool(w.get("lead", false))
+		var lb := Label3D.new()
+		lb.text = str(w.get("label", ""))
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lb.no_depth_test = true
+		lb.fixed_size = true
+		lb.pixel_size = 0.0011
+		lb.font_size = 26
+		lb.outline_size = 8
+		lb.modulate = Color("#f0c878") if lead else Color("#d8c8a8")
+		lb.position = p + Vector3(0, 2.2, 0)
+		_ways.add_child(lb)
+		var l := OmniLight3D.new()
+		l.light_color = Color("#e8b060")
+		l.light_energy = 1.2 if lead else 0.6
+		l.omni_range = 3.0
+		l.position = p + Vector3(0, 1.0, 0)
+		_ways.add_child(l)
+		var m := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.06
+		cm.bottom_radius = 0.06
+		cm.height = 1.6
+		m.mesh = cm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color("#c9973f")
+		mat.emission_enabled = true
+		mat.emission = Color("#e8b060")
+		mat.emission_energy_multiplier = 1.5
+		m.material_override = mat
+		m.position = p + Vector3(0, 0.8, 0)
+		_ways.add_child(m)
+
+func _sync_explore(delta: float) -> void:
+	_area_t -= delta
+	if _area_t <= 0.0 or st.dom.gen != _area_gen or world_key == "":
+		_area_t = 0.5
+		_area_gen = st.dom.gen
+		_area = _get_area()
+	if _area.is_empty():
 		return
-	# the squad fell, and no god answered
-	b.restore_snapshot()
-	_show_overlay("The squad falls", "The dark under Pale keeps them. This time.", [
-		["Try the fight again", func():
-			battle = null
-			b.queue_free()
-			_clear_overlay()
-			_battle(id, opts)],
-		["Back to the title", func():
-			battle = null
-			b.queue_free()
-			_to_title()]])
-	if Game.autoplay:
-		print("SELFTEST: the squad fell in ", id, "; trying again")
-		battle = null
-		b.queue_free()
-		_clear_overlay()
-		_battle(id, opts)
-
-func _finish(kind: String) -> void:
-	await _fade_out(0.6)
-	dialog.visible = false
-	hud.visible = false
-	exploring = false
-	scene = ""
-	tent.set_active(false)
-	arena.set_active(false)
-	camp.visible = true
-	camp.title_mode = true
-	camp.set_active(false)
-	camp.cam.make_current()
-	_env(camp.env)
-	Sfx.music("title")
-	var e := Ending.new()
-	ui.add_child(e)
-	ui.move_child(fade, -1)
-	e.show_ending(kind)
-	overlay = e
-	e.back.connect(func():
-		overlay = null
-		e.queue_free()
-		_to_title())
-	_fade_in(1.0)
-	if Game.selftest:
-		print("SELFTEST OK: ending ", kind, ", level ", Game.S["lvl"], ", card ", Game.S["card"], ", loyalty ", Game.S["loy"])
-		if Game.shots_dir != "":
-			await _shot("ending")
-		get_tree().quit(0)
-
-# ---------------------------------------------------------------- menus
-
-func _pause_menu() -> void:
-	if overlay != null or battle != null:
+	var key := "area:" + str(_area.get("id", "")) + ":" + str(_area.get("decor", "")) + ":" + str(_area.get("map", []).hash())
+	if key != world_key:
+		world_key = key
+		_build_area(_area)
+	world.orbit = false
+	var p = st.plain(st.run("__pos"))
+	if not (p is Dictionary):
 		return
-	_show_overlay("Paused", "Sergeant %s · Book One · Prologue" % Game.sgt_name(), [
-		["Resume", _clear_overlay],
-		["Save", func():
-			Game.save()
-			Game.note("Saved.", "good")
-			_clear_overlay()],
-		["Save and go to the title", func():
-			Game.save()
-			_to_title()],
-		["Save and quit", func():
-			Game.save()
-			get_tree().quit()]])
+	var sp := 7.5
+	var sgt: Node3D = world.figs.get("p")
+	var target := world.tile_pos(_num(p["x"]), _num(p["y"]))
+	if sgt:
+		_glide(sgt, target, sp, delta)
+		world.cam_focus = world.cam_focus.lerp(sgt.position, clampf(delta * 4.0, 0, 1))
+	var trail: Array = p.get("trail", [])
+	var i := 0
+	for m in p.get("mates", []):
+		var k := "m:" + str(m)
+		var f: Node3D = world.figs.get(k)
+		if f == null:
+			f = world.add_fig(k, str(m), "", target)
+			f.set_meta("noclick", true)
+		var t = trail[mini(i, trail.size() - 1)] if trail.size() else p
+		var goal := world.tile_pos(_num(t["x"]), _num(t["y"])) + Vector3(0.35 * ((i % 2) * 2 - 1), 0, 0.2)
+		_glide(f, goal, sp, delta)
+		i += 1
+	for n in _area.get("npcs", []):
+		var f2: Node3D = world.figs.get("n:" + str(n["i"]))
+		if f2 == null:
+			continue
+		f2.visible = bool(n.get("show", true))
+		var goal2 := world.tile_pos(_num(n["x"]), _num(n["y"]))
+		if f2.position.distance_to(goal2) > 0.05:
+			_glide(f2, goal2, 4.0, delta)
+		elif sgt and sgt.position.distance_to(f2.position) < 5.0 and not bool(n.get("still", false)):
+			_turn_to(f2, sgt.position, delta)
+		_mark(f2, bool(n.get("fresh", false)) and f2.visible)
 
-func _show_overlay(head: String, sub: String, buttons: Array) -> void:
-	_clear_overlay()
-	overlay = Control.new()
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ui.add_child(overlay)
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.016, 0.014, 0.72)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.add_child(bg)
-	var p := PanelContainer.new()
-	p.set_anchors_preset(Control.PRESET_CENTER)
-	p.offset_left = -360
-	p.offset_right = 360
-	p.offset_top = -260
-	p.offset_bottom = 260
-	overlay.add_child(p)
+## move a figure toward a point at a walking pace, turning to where it goes
+func _glide(f: Node3D, goal: Vector3, sp: float, delta: float) -> void:
+	var d := goal - f.position
+	d.y = 0
+	var dist := d.length()
+	if dist > 0.03:
+		if dist > 6.0:
+			f.position = goal
+		else:
+			f.position = f.position.move_toward(goal, sp * delta * (1.0 + maxf(0.0, dist - 2.0)))
+			_turn_to(f, goal, delta)
+		f.set("moving", true)
+		f.set("speed", sp)
+	else:
+		f.set("moving", false)
+
+func _turn_to(f: Node3D, p: Vector3, delta: float) -> void:
+	var d := p - f.position
+	if Vector2(d.x, d.z).length() < 0.01:
+		return
+	f.rotation.y = lerp_angle(f.rotation.y, atan2(d.x, d.z), clampf(delta * 10.0, 0, 1))
+
+## the gold mark over somebody with something new to say
+func _mark(f: Node3D, on: bool) -> void:
+	var m: Label3D = f.get_node_or_null("fresh")
+	if on and m == null:
+		m = Label3D.new()
+		m.name = "fresh"
+		m.text = "!"
+		m.font_size = 96
+		m.outline_size = 16
+		m.modulate = Color("#f0c060")
+		m.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		m.no_depth_test = true
+		m.pixel_size = 0.006
+		m.position = Vector3(0, 2.9, 0)
+		f.add_child(m)
+	if m:
+		m.visible = on
+		if on:
+			m.position.y = 2.9 + sin(_run_t * 3.0) * 0.12
+
+func _held_walk(delta: float) -> void:
+	_walk_held = maxf(0.0, _walk_held - delta)
+	if pause and pause.visible:
+		return
+	var fo := get_viewport().gui_get_focus_owner()
+	if fo is LineEdit or fo is TextEdit:
+		return
+	var v := Vector2.ZERO
+	for k in WALK_KEYS:
+		if Input.is_physical_key_pressed(k):
+			v += Vector2(WALK_KEYS[k])
+	if v == Vector2.ZERO or _walk_held > 0.0:
+		return
+	var sgt: Node3D = world.figs.get("p")
+	var p = st.plain(st.run("__pos"))
+	if sgt == null or not (p is Dictionary) or bool(p.get("walking")) or bool(p.get("sheet")):
+		return
+	if sgt.position.distance_to(world.tile_pos(_num(p["x"]), _num(p["y"]))) > 0.9:
+		return
+	# the keys walk in the camera's frame: up is away from the camera
+	var b := world.cam.global_transform.basis
+	var fwd := Vector2(-b.z.x, -b.z.z).normalized()
+	var right := Vector2(b.x.x, b.x.z).normalized()
+	var w := fwd * -v.y + right * v.x
+	var ang := snappedf(w.angle(), PI / 4.0)
+	var dx := int(round(cos(ang)))
+	var dy := int(round(sin(ang)))
+	st.run("__walkDir", [dx, dy])
+	if _still(p) and dx != 0 and dy != 0:
+		st.run("__walkDir", [dx, 0])
+		if _still(p):
+			st.run("__walkDir", [0, dy])
+	_walk_held = 0.05
+
+func _still(p: Dictionary) -> bool:
+	var q = st.plain(st.run("__pos"))
+	return q is Dictionary and int(q["x"]) == int(p["x"]) and int(q["y"]) == int(p["y"]) and not bool(q.get("walking"))
+
+func _on_tile(x: int, y: int) -> void:
+	if mode != "story" or (pause and pause.visible):
+		return
+	if _view == "explore":
+		st.run("__tap", [x, y])
+	elif _view == "battle":
+		st.run("battleTap", [x, y])
+
+func _on_fig(key: String) -> void:
+	if mode != "story" or (pause and pause.visible):
+		return
+	if _view == "explore":
+		var parts := key.split(":")
+		if parts.size() < 2:
+			return
+		var list: Array = _area.get("npcs" if parts[0] == "n" else "folk", [])
+		for n in list:
+			if str(n["i"]) == parts[1]:
+				st.run("__tap", [int(n["x"]), int(n["y"])])
+				return
+	elif _view == "battle" and _units.has(key):
+		st.run("battleTap", [int(_units[key]["x"]), int(_units[key]["y"])])
+
+func _on_hover(x: int, y: int) -> void:
+	_last_hover = Vector2i(x, y)
+
+# ---------------------------------------------------------------- the fights
+
+func _sync_battle(delta: float) -> void:
+	var bv = st.plain(st.run("__battleView"), 5)
+	if not (bv is Dictionary):
+		return
+	var key := "battle:" + str(bv.get("title", "")) + ":" + str(bv.get("map", []).hash())
+	if key != world_key:
+		world_key = key
+		_build_board(bv)
+	world.orbit = false
+	var seen := {}
+	var cur_pos = null
+	for u in bv.get("units", []):
+		var k := str(u["key"])
+		seen[k] = true
+		_units[k] = u
+		var goal := world.tile_pos(_num(u["x"]), _num(u["y"]))
+		var f: Node3D = world.figs.get(k)
+		if f == null:
+			f = world.add_fig(k, str(u.get("kind", "")), "", goal)
+			f.face(world.tile_pos(_num(u["x"]), _num(u["y"]) + (1.0 if u.get("side") == "e" else -1.0)))
+		_glide(f, goal, 6.0, delta)
+		if bool(u.get("fell", false)) or _num(u.get("hp", 1)) <= 0:
+			f.call("set_down", true)
+		f.call("set_ring", bool(u.get("cur", false)), Color("#f0c060") if u.get("side") == "p" else Color("#e06050"))
+		if bool(u.get("cur", false)):
+			cur_pos = goal
+		_unit_label(f, u)
+	for k in world.figs.keys():
+		if str(k).begins_with("u") and not seen.has(k):
+			world.drop_fig(k)
+			_units.erase(k)
+	if cur_pos != null:
+		world.cam_focus = world.cam_focus.lerp(cur_pos.lerp(Vector3.ZERO, 0.45), clampf(delta * 2.5, 0, 1))
+	var an = bv.get("anim")
+	if an is Dictionary and world.figs.has(str(an["key"])):
+		var ak := "%s>%s,%s@%s" % [an["key"], an["tx"], an["ty"], bv.get("round", 0)]
+		if not _anim_seen.has(ak):
+			_anim_seen[ak] = true
+			var f2: Node3D = world.figs[str(an["key"])]
+			var tp := world.tile_pos(_num(an["tx"]), _num(an["ty"]))
+			f2.call("face", tp)
+			var kit := Looks.kit(st, str(_units.get(str(an["key"]), {}).get("kind", "")))
+			var w := str(kit.get("weapon", "sword"))
+			f2.call("act", "shoot" if w == "crossbow" else "cast" if w == "staff" else "thrust" if w == "spear" else "strike")
+	_highlights(bv)
+	for fx in bv.get("fx", []):
+		_spawn_fx(fx)
+	for pt in bv.get("parts", []):
+		_spawn_parts(pt)
+
+func _build_board(bv: Dictionary) -> void:
+	var style := str(bv.get("style", ""))
+	var decor := "pale"
+	var dark := bool(bv.get("dark", false))
+	var by_style := {"city": "city_dusk", "roof": "roof_night", "terrace": "estate_terrace", "garden": "estate_night",
+		"storm": "estate_night", "cellar": "tunnel", "dock": "lakefront", "plain": "plain", "hills": "hills"}
+	if style.contains("tunnel") or style.contains("cave") or (style == "" and not bool(bv.get("open", false))):
+		decor = "tunnel"
+	elif by_style.has(style):
+		decor = by_style[style]
+	else:
+		var a := _get_area()
+		if not a.is_empty():
+			decor = _decor_for(a)
+	if dark and decor in ["plain", "plain_road", "hills", "pale", "city_dusk"]:
+		decor = {"plain": "plain_night", "plain_road": "plain_night", "hills": "hills_night", "pale": "camp_night", "city_dusk": "city_night"}[decor]
+	world.build(bv.get("map", []), decor, str(bv.get("title", "")), dark)
+	world.visible = true
+	world.cam_pitch = 1.0
+	world.cam_dist = 19.0
+	world.cam_yaw = 0.0
+	world.cam.make_current()
+	_env(world.env)
+	_ambience(decor)
+	_units.clear()
+	_anim_seen.clear()
+	_hl = Node3D.new()
+	world.add_child(_hl)
+	_hl_sig = ""
+	_fx = Node3D.new()
+	world.add_child(_fx)
+	world.cam_place(10.0)
+
+func _bar_quad(parent: Node3D, w: float, col: Color, off: float, nm: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.name = nm
+	var q := QuadMesh.new()
+	q.size = Vector2(w, 0.11)
+	q.center_offset = Vector3(off, 0, 0)
+	m.mesh = q
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.no_depth_test = true
+	mat.albedo_color = col
+	mat.render_priority = 2 if nm == "fg" else 1
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(m)
+	return m
+
+func _unit_label(f: Node3D, u: Dictionary) -> void:
+	var tag: Node3D = f.get_node_or_null("tag")
+	var enemy: bool = u.get("side") == "e"
+	if tag == null:
+		tag = Node3D.new()
+		tag.name = "tag"
+		tag.position = Vector3(0, 2.45, 0)
+		f.add_child(tag)
+		var lb := Label3D.new()
+		lb.name = "name"
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lb.no_depth_test = true
+		lb.pixel_size = 0.0042
+		lb.font_size = 40
+		lb.outline_size = 10
+		lb.position = Vector3(0, 0.2, 0)
+		lb.render_priority = 3
+		lb.outline_render_priority = 2
+		tag.add_child(lb)
+		_bar_quad(tag, 1.04, Color(0.05, 0.04, 0.03, 0.85), 0.0, "bg")
+		_bar_quad(tag, 1.0, Color("#c84a3a") if enemy else Color("#7fbf7a"), 0.0, "fg")
+	var hp := float(u.get("hp", 0))
+	var mx := maxf(1.0, float(u.get("max", 1)))
+	var fr := clampf(hp / mx, 0.0, 1.0)
+	var fg: MeshInstance3D = tag.get_node("fg")
+	var q: QuadMesh = fg.mesh
+	q.size = Vector2(maxf(0.001, fr), 0.08)
+	q.center_offset = Vector3(-(1.0 - fr) / 2.0, 0, 0.001)
+	var marks := ""
+	for kv in [["burn", "burning"], ["rime", "rimed"], ["veil", "veiled"], ["dazzle", "dazzled"]]:
+		if bool(u.get(kv[0])):
+			marks += " · " + kv[1]
+	var lb2: Label3D = tag.get_node("name")
+	lb2.text = "%s  %d/%d%s" % [str(u.get("name", "")), int(hp), int(mx), marks]
+	lb2.modulate = Color("#f0c060") if bool(u.get("boss")) else (Color("#f0b0a0") if enemy else Color("#ece0c8"))
+	tag.visible = not bool(u.get("fell"))
+
+func _quad(p: Vector3, col: Color, s := 0.9) -> void:
+	var m := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(TileWorld.T * s, TileWorld.T * s)
+	m.mesh = pm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = col
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position = p + Vector3(0, 0.06, 0)
+	_hl.add_child(m)
+
+func _highlights(bv: Dictionary) -> void:
+	if _hl == null:
+		return
+	var sig := str([bv.get("reach"), bv.get("atk"), bv.get("tgt"), bv.get("aim"), bv.get("my"), bv.get("fires"), bv.get("smoke"), bv.get("stakes"), _last_hover])
+	if sig == _hl_sig:
+		return
+	_hl_sig = sig
+	for c in _hl.get_children():
+		c.queue_free()
+	if bool(bv.get("my")):
+		for r in bv.get("reach", []):
+			_quad(world.tile_pos(_num(r["x"]), _num(r["y"])), Color(0.95, 0.42, 0.22, 0.4) if bool(r.get("bad")) else Color(0.95, 0.78, 0.35, 0.3))
+		for r in bv.get("atk", []):
+			_quad(world.tile_pos(_num(r["x"]), _num(r["y"])), Color(1.0, 0.35, 0.25, 0.3))
+		for r in bv.get("tgt", []):
+			_quad(world.tile_pos(_num(r["x"]), _num(r["y"])), Color(1.0, 0.25, 0.2, 0.55), 0.98)
+		var aim = bv.get("aim")
+		if aim is Dictionary:
+			var rr := int(aim.get("r", 0))
+			for dy in range(-rr, rr + 1):
+				for dx in range(-rr, rr + 1):
+					_quad(world.tile_pos(_num(aim["x"]) + dx, _num(aim["y"]) + dy), Color(0.85, 0.6, 1.0, 0.38))
+		if _last_hover.x >= 0:
+			_quad(world.tile_pos(_last_hover.x, _last_hover.y), Color(1, 0.9, 0.6, 0.22), 1.0)
+	for f in bv.get("fires", []):
+		Build.fire(_hl, world.tile_pos(_num(f["x"]), _num(f["y"])))
+	for s in bv.get("smoke", []):
+		_quad(world.tile_pos(_num(s["x"]), _num(s["y"])) + Vector3(0, 0.9, 0), Color(0.6, 0.6, 0.62, 0.45), 1.0)
+	for s in bv.get("stakes", []):
+		Build.box(_hl, Vector3(0.15, 1.2, 0.15), Build.mat("wood_dark"), world.tile_pos(_num(s["x"]), _num(s["y"])) + Vector3(0, 0.6, 0))
+
+func _num(v, d := 0.0) -> float:
+	if v is float or v is int:
+		return float(v)
+	if v is String and v.is_valid_float():
+		return v.to_float()
+	if v is bool:
+		return 1.0 if v else 0.0
+	return d
+
+func _spawn_fx(fx: Dictionary) -> void:
+	if _fx == null:
+		return
+	var p := world.tile_pos(_num(fx.get("x", 0)), _num(fx.get("y", 0)))
+	match str(fx.get("kind", "")):
+		"txt":
+			var lb := Label3D.new()
+			lb.text = str(fx.get("txt", ""))
+			lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			lb.no_depth_test = true
+			lb.fixed_size = true
+			lb.pixel_size = 0.0014 if bool(fx.get("big")) else 0.001
+			lb.font_size = 40
+			lb.outline_size = 10
+			lb.modulate = Looks.col(fx.get("col"), Color("#f0e0c0"))
+			lb.position = p + Vector3(0, 2.4, 0)
+			_fx.add_child(lb)
+			var tw := create_tween()
+			tw.tween_property(lb, "position:y", 3.6, 1.3)
+			tw.parallel().tween_property(lb, "modulate:a", 0.0, 0.8).set_delay(0.5)
+			tw.tween_callback(lb.queue_free)
+			var t := str(fx.get("txt", ""))
+			if t.begins_with("-") or t.is_valid_int():
+				for k in world.figs:
+					var f: Node3D = world.figs[k]
+					if f.position.distance_to(p) < 0.6:
+						f.call("flinch")
+		"boom":
+			_burst(p, Looks.col(fx.get("col"), Color("#ffb050")), 1.0 + _num(fx.get("r", 1)))
+			if Game.settings.get("shake", true):
+				world.shake(0.8)
+		"ring":
+			_burst(p, Looks.col(fx.get("col"), Color("#a08de0")), 1.0 + _num(fx.get("r", 1)) * 0.8)
+		"bolt", "arc":
+			var a = fx.get("from")
+			var b = fx.get("to")
+			if a is Dictionary and b is Dictionary:
+				_streak(world.tile_pos(_num(a["x"]), _num(a["y"])), world.tile_pos(_num(b["x"]), _num(b["y"])), Looks.col(fx.get("col"), Color("#ffe0a0")))
+			else:
+				_burst(p, Looks.col(fx.get("col"), Color("#ffe0a0")), 0.8)
+
+func _burst(p: Vector3, col: Color, r: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.light_energy = 4.0
+	l.omni_range = 4.0 * r
+	l.position = p + Vector3(0, 1.2, 0)
+	_fx.add_child(l)
+	var m := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.5
+	sm.height = 1.0
+	m.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(col.r, col.g, col.b, 0.6)
+	m.material_override = mat
+	m.position = p + Vector3(0, 0.6, 0)
+	_fx.add_child(m)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3.ONE * r * 2.2, 0.45)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45)
+	tw.tween_property(l, "light_energy", 0.0, 0.6)
+	tw.chain().tween_callback(func(): m.queue_free(); l.queue_free())
+
+func _streak(a: Vector3, b: Vector3, col: Color) -> void:
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	var ln := maxf(0.1, a.distance_to(b))
+	bm.size = Vector3(0.06, 0.06, ln)
+	m.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = col
+	m.material_override = mat
+	_fx.add_child(m)
+	m.position = (a + b) / 2.0 + Vector3(0, 1.3, 0)
+	if ln > 0.11:
+		m.look_at(b + Vector3(0, 1.3, 0), Vector3.UP)
+	var tw := create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.35)
+	tw.tween_callback(m.queue_free)
+
+func _spawn_parts(pt: Dictionary) -> void:
+	if _fx == null:
+		return
+	var pr := CPUParticles3D.new()
+	pr.one_shot = true
+	pr.amount = clampi(int(pt.get("n", 4)) * 3, 4, 40)
+	pr.lifetime = 0.7
+	pr.explosiveness = 0.9
+	pr.direction = Vector3(0, 1, 0)
+	pr.spread = 60
+	pr.initial_velocity_min = 2.0
+	pr.initial_velocity_max = 4.0
+	pr.gravity = Vector3(0, -9, 0)
+	pr.scale_amount_min = 0.06
+	pr.scale_amount_max = 0.12
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Looks.col(pt.get("col"), Color("#8a2018"))
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = mat
+	pr.mesh = mesh
+	pr.position = world.tile_pos(_num(pt.get("x", 0)), _num(pt.get("y", 0))) + Vector3(0, 1.2, 0)
+	_fx.add_child(pr)
+	pr.emitting = true
+	get_tree().create_timer(1.5).timeout.connect(pr.queue_free)
+
+# ---------------------------------------------------------------- the scenes between
+
+const SCENE_DECOR := {
+	"tunnel": "tunnel", "dark": "dark",
+	"plain": "plain", "plain_dusk": "plain_dusk", "plain_night": "plain_night",
+	"hills": "hills", "hills_dusk": "hills_dusk", "hills_night": "hills_night",
+	"hills_puppet": "hills_dusk", "hills_rent": "hills_night",
+	"city_street": "city_dusk", "city_dusk": "city_dusk", "city_day": "city_dusk",
+	"alley_night": "city_night", "lakefront_dawn": "lakefront",
+	"roof_night": "roof_night", "roof_andii": "roof_night", "roof": "roof_night", "roof_shapes": "roof_night",
+	"fete_street": "city_night", "fete_hall": "estate_terrace", "fete_garden": "estate_night",
+	"garden_storm": "estate_night", "dragon_sky": "plain_dusk", "quorl_hill": "hills",
+	"road_east": "plain_road", "ship": "lakefront",
+}
+const SCENE_CAMP := ["camp_night", "fire", "c1_picket", "c1_picket_empty"]
+var tent_set: TentSet
+
+func _hide_sets() -> void:
+	if tent_set and tent_set.active:
+		tent_set.set_active(false)
+	if camp.visible and mode == "story":
+		camp.visible = false
+
+func _sync_scene(_delta: float) -> void:
+	var kind := str(st.plain(st.run("__sceneKind")))
+	var a := _get_area()
+	var key := "scene:" + kind + ":" + str(a.get("id", ""))
+	if key != world_key:
+		world_key = key
+		_hide_sets()
+		if kind == "tent":
+			if tent_set == null:
+				tent_set = TentSet.new()
+				add_child(tent_set)
+			world.visible = false
+			tent_set.set_active(true)
+			_env(tent_set.env)
+			Sfx.ambience("tent")
+			return
+		if kind in SCENE_CAMP:
+			world.visible = false
+			camp.title_mode = true
+			camp.visible = true
+			camp.cam.make_current()
+			_env(camp.env)
+			Sfx.ambience("wind")
+			return
+		if a.is_empty():
+			return
+		_area = a
+		_build_area(a, SCENE_DECOR.get(kind, ""))
+	if not world.visible:
+		return
+	world.orbit = true
+	world.cam_dist = 22.0
+	world.cam_pitch = 0.78
+	world.cam_focus = world.cam_focus.lerp(Vector3.ZERO, 0.02)
+
+# ---------------------------------------------------------------- the story's signals
+
+func _on_sound(key: String, _arg) -> void:
+	var k: String = SOUND.get(key, "")
+	if k == "":
+		return
+	if k == "step" and str(_area.get("decor", "")).begins_with("city"):
+		k = "step_stone"
+	Sfx.play(k, -6.0 if k.begins_with("step") else 0.0)
+
+func _on_music(key: String) -> void:
+	if key.begins_with("battle") or key == "boss":
+		Sfx.music("battle")
+	elif key in ["dark", "barrow", "shadow"]:
+		Sfx.music("dark")
+	elif key in ["end", "title"]:
+		Sfx.music("title")
+	else:
+		Sfx.music("camp")
+
+func _on_fx(kind: String, a, _b) -> void:
+	match kind:
+		"shake":
+			if Game.settings.get("shake", true) and world:
+				world.shake(1.0)
+		"flash":
+			flash.color = Color(0.8, 0.1, 0.05, 0.45) if str(a) == "red" else Color(1, 0.95, 0.85, 0.6)
+			var tw := create_tween()
+			tw.tween_property(flash, "color:a", 0.0, 0.5)
+		"card":
+			Sfx.play("card")
+		"retile":
+			if _view == "battle":
+				world_key = ""
+		"full":
+			Game.settings["fullscreen"] = not bool(Game.settings["fullscreen"])
+			Game.save_settings()
+			Game.apply_window()
+		"settings":
+			_open_pause()
+
+# ---------------------------------------------------------------- keys and the pause panel
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if mode != "story":
+		return
+	if pause and pause.visible:
+		if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE:
+			_close_pause()
+			get_viewport().set_input_as_handled()
+		return
+	if ev is InputEventKey:
+		var ke := ev as InputEventKey
+		if not ke.pressed or ke.echo:
+			return
+		if _view == "explore" and WALK_KEYS.has(ke.keycode):
+			get_viewport().set_input_as_handled()
+			return
+		var k := _js_key(ke)
+		if k != "":
+			st.key(k, k, ke.shift_pressed)
+			get_viewport().set_input_as_handled()
+		return
+	if world and world.visible and _view in ["explore", "battle"]:
+		if world.handle_input(ev):
+			get_viewport().set_input_as_handled()
+
+func _js_key(ke: InputEventKey) -> String:
+	match ke.keycode:
+		KEY_ESCAPE:
+			return "Escape"
+		KEY_ENTER, KEY_KP_ENTER:
+			return "Enter"
+		KEY_SPACE:
+			return " "
+		KEY_UP:
+			return "ArrowUp"
+		KEY_DOWN:
+			return "ArrowDown"
+		KEY_LEFT:
+			return "ArrowLeft"
+		KEY_RIGHT:
+			return "ArrowRight"
+	if ke.unicode > 32 and ke.unicode < 127:
+		return char(ke.unicode).to_lower()
+	return ""
+
+func _open_pause() -> void:
+	if pause == null:
+		pause = PanelContainer.new()
+		pause.add_theme_stylebox_override("panel", UI.box(UI.BG, UI.BRASS, 1, 4, 40, 0.96))
+		ui.add_child(pause)
+	for c in pause.get_children():
+		c.queue_free()
 	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 14)
-	p.add_child(v)
-	var h := UI.label(head, 48, UI.BRASS, "sc")
-	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(h)
-	var s := UI.label(sub, 22, UI.DIM, "fell_i")
-	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(s)
-	for b in buttons:
-		v.add_child(UI.button(str(b[0]), b[1], 26))
+	v.custom_minimum_size = Vector2(640, 0)
+	pause.add_child(v)
+	v.add_child(UI.label("Paused", 44, UI.BRASS, "sc"))
+	v.add_child(UI.button("Back to the game", _close_pause, 26))
+	for kv in [["Volume", "master"], ["Music", "music"]]:
+		var row := HBoxContainer.new()
+		var l := UI.label(kv[0], 24)
+		l.custom_minimum_size = Vector2(200, 0)
+		row.add_child(l)
+		var s := HSlider.new()
+		s.min_value = 0
+		s.max_value = 1
+		s.step = 0.05
+		s.value = float(Game.settings[kv[1]])
+		s.custom_minimum_size = Vector2(380, 30)
+		var key: String = kv[1]
+		s.value_changed.connect(func(x): Game.settings[key] = x; Sfx.apply_volumes(); Game.save_settings())
+		row.add_child(s)
+		v.add_child(row)
+	for kv in [["Fullscreen", "fullscreen"], ["Screen shake in fights", "shake"]]:
+		var c := CheckButton.new()
+		c.text = kv[0]
+		c.button_pressed = bool(Game.settings[kv[1]])
+		var key2: String = kv[1]
+		c.toggled.connect(func(on): Game.settings[key2] = on; Game.save_settings(); Game.apply_window())
+		v.add_child(c)
+	var help := UI.label("Right-drag turns the view, the wheel zooms. WASD or the arrows walk, Space talks to whoever is beside you. J journal, P pack, M maps, C squad.", 19, UI.DIM)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(help)
+	v.add_child(UI.button("Save and go to the title", func(): st.run("__saveNow"); _close_pause(); st.run("showTitle"), 24))
+	v.add_child(UI.button("Save and quit", func(): st.run("__saveNow"); get_tree().quit(), 24))
+	pause.visible = true
+	pause.reset_size()
+	pause.position = (ui.size - pause.get_combined_minimum_size()) / 2.0
+	ui.move_child(pause, -1)
 	ui.move_child(fade, -1)
 
-func _clear_overlay() -> void:
-	if overlay != null and is_instance_valid(overlay):
-		overlay.queue_free()
-	overlay = null
+func _close_pause() -> void:
+	if pause:
+		pause.visible = false
 
-# ---------------------------------------------------------------- the self-test
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and st and mode == "story":
+		st.run("__saveNow")
 
-func _selftest() -> void:
-	print("SELFTEST: From the Ranks ", Game.VERSION)
-	get_tree().create_timer(900.0).timeout.connect(func():
-		print("SELFTEST FAIL: timed out")
-		get_tree().quit(1))
+# ---------------------------------------------------------------- playing itself, for the photos and the self-test
+
+func _autoplay(delta: float, v: String) -> void:
+	_auto_t -= delta
+	if _auto_t <= 0.0:
+		_auto_t = 0.8 if Game.shots_dir != "" else 0.15
+		var p = st.plain(st.run("__pos"))
+		if not (p is Dictionary and bool(p.get("walking"))):
+			var did := ap.act(v)
+			if Game.selftest:
+				print("auto ", v, " ", did)
 	if Game.shots_dir != "":
-		_to_title()
-		_fade_in(0.01)
-		await _shot("title")
-		title.queue_free()
-		title = null
-	Game.new_game("Test", "soldier")
-	for k in Game.S["loy"]:
-		Game.S["loy"][k] = 1
-	_visit_queue = ["garrow", "pell", "claw", "mouth"]
-	_begin()
-	dialog.show_node("intro_tat")
-	fade.modulate.a = 0.0
-
-func _on_shown(id: String) -> void:
-	if not Game.autoplay:
-		return
-	_steps += 1
-	if _steps > 400:
-		print("SELFTEST FAIL: too many steps")
-		get_tree().quit(1)
-		return
-	print("SELFTEST: node ", id)
-	_visited[id] = true
-	if Game.shots_dir != "" and id in ["intro_tat", "garrow", "approach", "deep1", "card"]:
-		await _shot("node_" + id)
-	await get_tree().create_timer(0.05).timeout
-	if dialog.node_id != id or not dialog.visible:
-		return
-	var opts: Array = dialog.available()
-	if opts.is_empty():
-		print("SELFTEST FAIL: no choices at ", id)
-		get_tree().quit(1)
-		return
-	var pickc = null
-	var fight := "--fight" in OS.get_cmdline_user_args()
-	if fight:
-		for c in opts:
-			if c.get("go", null) is Dictionary and str(c["go"].get("do", "")) == "battle":
-				pickc = c
-				break
-	for c in opts:
-		if pickc != null:
-			break
-		if c.has("check") and not _tried.has(str(c["t"])) and not (fight and id == "claw"):
-			pickc = c
-			break
-	if pickc == null:
-		for c in opts:
-			if c.get("go", null) is Dictionary:
-				pickc = c
-				break
-	if pickc == null:
-		for c in opts:
-			var g = c.get("go", null)
-			if g is String and not _visited.has(g):
-				pickc = c
-				break
-	if pickc == null:
-		for c in opts:
-			if c.get("go", null) == null:
-				pickc = c
-				break
-	if pickc == null:
-		pickc = opts[0]
-	_tried[str(pickc["t"])] = true
-	print("SELFTEST:   choose ", str(pickc["t"]).left(60))
-	dialog.pick(pickc)
-
-func _auto_walk() -> void:
-	await get_tree().create_timer(0.1).timeout
-	if not exploring:
-		return
-	var next := "mouth"
-	while _visit_queue.size() > 0:
-		var n: String = _visit_queue.pop_front()
-		if camp.spot_open(n):
-			next = n
-			break
-	if Game.shots_dir != "" and not _visited.has("_walk"):
-		_visited["_walk"] = true
-		await _shot("camp")
-	print("SELFTEST: walk to ", next)
-	_interact(next)
-
-func _shot_later(nm: String, t: float) -> void:
-	await get_tree().create_timer(t).timeout
-	await _shot(nm)
+		_shot_t -= delta
+		if _shot_t <= 0.0:
+			_shot_t = float(OS.get_environment("FTR_EVERY")) if OS.get_environment("FTR_EVERY") != "" else 3.0
+			_shot(v)
+		if _shot_n >= (int(OS.get_environment("FTR_SHOTS")) if OS.get_environment("FTR_SHOTS") != "" else 24):
+			get_tree().quit(0)
+	if Game.selftest and _run_t > 60.0:
+		print("SELFTEST: ran a minute, view ", v)
+		get_tree().quit(0)
 
 func _shot(nm: String) -> void:
 	if Game.shots_dir == "":
 		return
-	await get_tree().create_timer(1.5).timeout
+	_shot_n += 1
+	var n := _shot_n
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	_shot_n += 1
-	var path := Game.shots_dir.path_join("%02d_%s.png" % [_shot_n, nm])
+	var path := Game.shots_dir.path_join("%02d_%s.png" % [n, nm])
 	img.save_png(path)
-	print("SELFTEST: shot ", path)
+	print("shot ", path)

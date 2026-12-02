@@ -1,0 +1,806 @@
+class_name TileWorld
+extends Node3D
+## A place of Book One, built in 3D from the original game's tile map: the camp on the Pale, the Rhivi Plain,
+## Darujhistan's streets and roofs, the barrow hills, the estate, the lakefront, and the boards the fights are
+## played on. Every character of the map becomes ground, a wall, a wagon, a fire; the story says who stands where.
+
+signal clicked_tile(x: int, y: int)
+signal clicked_fig(key: String)
+signal hover_tile(x: int, y: int)
+
+const T := 2.0
+
+const DECOR := {
+	"pale": {"ground": "ash", "time": "grey", "wall": "rubble"},
+	"camp_night": {"ground": "mud", "time": "night", "wall": "palisade"},
+	"plain": {"ground": "grass", "time": "day", "wall": "scrub"},
+	"plain_road": {"ground": "grass", "time": "day", "wall": "scrub"},
+	"plain_dusk": {"ground": "grass", "time": "dusk", "wall": "scrub"},
+	"plain_night": {"ground": "grass", "time": "night", "wall": "scrub"},
+	"city_dusk": {"ground": "cobble", "time": "dusk", "wall": "house"},
+	"city_night": {"ground": "cobble", "time": "night", "wall": "house"},
+	"roof_night": {"ground": "roof", "time": "night", "wall": "void"},
+	"hills": {"ground": "heath", "time": "day", "wall": "crag"},
+	"hills_dusk": {"ground": "heath", "time": "dusk", "wall": "crag"},
+	"hills_night": {"ground": "heath", "time": "night", "wall": "crag"},
+	"estate_terrace": {"ground": "flag", "time": "night", "wall": "estate"},
+	"estate_night": {"ground": "lawn", "time": "night", "wall": "hedge"},
+	"lakefront": {"ground": "plank", "time": "night", "wall": "house"},
+	"tunnel": {"ground": "floor", "time": "under", "wall": "rock"},
+	"dark": {"ground": "floor", "time": "dark", "wall": "rock"},
+}
+
+var st: StoryHost
+var map: Array = []
+var W := 16
+var H := 12
+var decor := "pale"
+var look := {}
+var env: Environment
+var cam: Camera3D
+var sun: DirectionalLight3D
+var props: Node3D
+var marks: Node3D
+var figs := {}                # key -> Node3D (Fig or beast)
+var blocked := {}             # Vector2i -> true
+var rng := RandomNumberGenerator.new()
+var _mats := {}
+var cam_focus := Vector3.ZERO
+var cam_yaw := 0.0
+var cam_pitch := 0.95
+var cam_dist := 16.0
+var orbit := false            # a backdrop: the camera turns slowly round the place
+var _drag := false
+var _shake := 0.0
+var _t := 0.0
+var _hover := Vector2i(-1, -1)
+var _flames: Array = []
+
+func _init(story: StoryHost) -> void:
+	st = story
+
+# ---------------------------------------------------------------- building
+
+var _lamps := 0
+
+func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> void:
+	for c in get_children():
+		c.queue_free()
+	figs.clear()
+	blocked.clear()
+	_flames.clear()
+	map = rows
+	H = rows.size()
+	W = str(rows[0]).length() if H else 0
+	decor = decor_key if DECOR.has(decor_key) else "pale"
+	look = DECOR[decor].duplicate()
+	if dark and look["time"] in ["night", "dusk", "day", "grey"]:
+		look["time"] = "night"
+	rng.seed = hash(seed_key)
+	_lamps = 0
+	props = Node3D.new()
+	add_child(props)
+	marks = Node3D.new()
+	add_child(marks)
+	cam = Camera3D.new()
+	cam.fov = 48
+	cam.far = 400
+	add_child(cam)
+	_light()
+	_ground()
+	for y in H:
+		for x in W:
+			_tile(x, y, str(rows[y])[x])
+	_edges()
+	cam_focus = center()
+
+func center() -> Vector3:
+	return Vector3(0, 0, 0)
+
+func tile_pos(x: float, y: float) -> Vector3:
+	return Vector3((x - (W - 1) / 2.0) * T, 0, (y - (H - 1) / 2.0) * T)
+
+func pos_tile(p: Vector3) -> Vector2i:
+	return Vector2i(int(round(p.x / T + (W - 1) / 2.0)), int(round(p.z / T + (H - 1) / 2.0)))
+
+func ch(x: int, y: int) -> String:
+	if y < 0 or y >= H or x < 0 or x >= W:
+		return "#"
+	return str(map[y])[x]
+
+func _m(nm: String) -> StandardMaterial3D:
+	if _mats.has(nm):
+		return _mats[nm]
+	var m := StandardMaterial3D.new()
+	m.roughness = 0.92
+	match nm:
+		"ash":
+			m.albedo_texture = Build.noise_tex(31, 0.02, Color("#2e2925"), Color("#55493c"))
+			m.uv1_scale = Vector3(8, 8, 1)
+		"grass":
+			m.albedo_texture = Build.noise_tex(32, 0.02, Color("#3e4a26"), Color("#6b6a38"))
+			m.uv1_scale = Vector3(8, 8, 1)
+		"heath":
+			m.albedo_texture = Build.noise_tex(33, 0.025, Color("#3a3a24"), Color("#5e5232"))
+			m.uv1_scale = Vector3(8, 8, 1)
+		"cobble":
+			m.albedo_texture = Build.noise_tex(34, 0.09, Color("#3a3632"), Color("#5c5650"), false, 512, 2)
+			m.normal_enabled = true
+			m.normal_texture = Build.noise_tex(35, 0.12, Color.BLACK, Color.WHITE, true, 512, 2)
+			m.uv1_scale = Vector3(10, 10, 1)
+		"roof":
+			m.albedo_texture = Build.noise_tex(36, 0.05, Color("#3a2620"), Color("#5c3a2c"), false, 256, 3)
+			m.uv1_scale = Vector3(1, 1, 1)
+			m.uv1_triplanar = true
+		"flag":
+			m.albedo_texture = Build.noise_tex(37, 0.06, Color("#6a645a"), Color("#8c857a"), false, 512, 2)
+			m.uv1_scale = Vector3(8, 8, 1)
+		"lawn":
+			m.albedo_texture = Build.noise_tex(38, 0.03, Color("#24361e"), Color("#3a5230"))
+			m.uv1_scale = Vector3(8, 8, 1)
+		"plank":
+			m.albedo_texture = Build.noise_tex(39, 0.01, Color("#3a2a1c"), Color("#5c4430"), false, 256, 2)
+			m.uv1_scale = Vector3(2, 12, 1)
+		"water":
+			m.albedo_color = Color(0.08, 0.12, 0.16, 0.92)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.08
+			m.metallic = 0.4
+		"plaster":
+			m.albedo_texture = Build.noise_tex(40, 0.04, Color("#6a5e4c"), Color("#8a7c64"), false, 256, 3)
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(0.3, 0.3, 0.3)
+		"brick":
+			m.albedo_texture = Build.noise_tex(41, 0.06, Color("#4a2e24"), Color("#6a4232"), false, 256, 3)
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(0.35, 0.35, 0.35)
+		"leaf":
+			m.albedo_color = Color("#2e3e1e")
+			m.roughness = 1.0
+		"hedge":
+			m.albedo_texture = Build.noise_tex(42, 0.15, Color("#1c2c16"), Color("#2e4424"), false, 256, 3)
+			m.uv1_triplanar = true
+		"dry":
+			m.albedo_color = Color("#6a5e3a")
+		"bone":
+			m.albedo_color = Color("#cfc6ae")
+		"glow":
+			m.albedo_color = Color("#e8c073")
+			m.emission_enabled = true
+			m.emission = Color("#e8a040")
+			m.emission_energy_multiplier = 2.2
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"pit":
+			m.albedo_color = Color("#0a0807")
+		"turf":
+			m.albedo_texture = Build.noise_tex(43, 0.04, Color("#2e3a20"), Color("#4a5230"))
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(0.3, 0.3, 0.3)
+		"horse":
+			m.albedo_color = Color("#4a3424")
+		"track":
+			m.albedo_color = Color(0.2, 0.16, 0.12, 0.55)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_:
+			return Build.mat(nm)
+	_mats[nm] = m
+	return m
+
+func _light() -> void:
+	var t: String = look["time"]
+	if t == "under" or t == "dark":
+		env = Build.environment("dark" if t == "dark" else "tunnel")
+	else:
+		env = Build.environment("camp")
+		var sm: ProceduralSkyMaterial = env.sky.sky_material
+		match t:
+			"day":
+				sm.sky_top_color = Color("#4a6a8a")
+				sm.sky_horizon_color = Color("#b8b4a0")
+				sm.ground_horizon_color = Color("#6a6250")
+				env.ambient_light_energy = 0.9
+				env.fog_light_color = Color("#9a9a8a")
+				env.fog_density = 0.006
+				env.volumetric_fog_density = 0.004
+			"grey":
+				sm.sky_top_color = Color("#3a3c42")
+				sm.sky_horizon_color = Color("#7a7268")
+				env.ambient_light_energy = 0.5
+				env.fog_light_color = Color("#4e4a44")
+				env.fog_density = 0.01
+			"dusk":
+				sm.sky_top_color = Color("#2a2a48")
+				sm.sky_horizon_color = Color("#b87050")
+				env.ambient_light_energy = 0.55
+				env.fog_light_color = Color("#56404a")
+			"night":
+				sm.sky_top_color = Color("#06080f")
+				sm.sky_horizon_color = Color("#1e2232")
+				sm.ground_horizon_color = Color("#0c0c10")
+				env.ambient_light_energy = 0.32
+				env.fog_light_color = Color("#141826")
+				env.fog_density = 0.014
+				env.volumetric_fog_albedo = Color("#3a4058")
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 80
+	match t:
+		"day":
+			sun.light_color = Color("#fff0d8")
+			sun.light_energy = 1.35
+			sun.rotation_degrees = Vector3(-52, 35, 0)
+		"grey":
+			sun.light_color = Color("#d8ccbc")
+			sun.light_energy = 0.85
+			sun.rotation_degrees = Vector3(-60, 20, 0)
+		"dusk":
+			sun.light_color = Color("#ffb488")
+			sun.light_energy = 0.95
+			sun.rotation_degrees = Vector3(-14, -60, 0)
+		"night":
+			sun.light_color = Color("#8aa0d8")
+			sun.light_energy = 0.32
+			sun.rotation_degrees = Vector3(-48, 140, 0)
+		_:
+			sun.light_color = Color("#8a7a6a")
+			sun.light_energy = 0.12
+			sun.rotation_degrees = Vector3(-70, 30, 0)
+			sun.shadow_enabled = false
+	add_child(sun)
+
+func _ground() -> void:
+	var g: String = look["ground"]
+	var w := W * T
+	var h := H * T
+	if look["wall"] == "void":
+		# the roofs: the city falls away below, lit here and there from windows
+		var below := Build.box(props, Vector3(w + 80, 0.2, h + 80), _m("black"), Vector3(0, -9, 0))
+		below.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in 26:
+			var p := Vector3(rng.randf_range(-w, w), -8.5, rng.randf_range(-h, h))
+			if absf(p.x) < w / 2 + 2 and absf(p.z) < h / 2 + 2:
+				continue
+			Build.box(props, Vector3(rng.randf_range(3, 7), rng.randf_range(4, 12), rng.randf_range(3, 7)), _m("brick"), p + Vector3(0, 3, 0))
+			if rng.randf() < 0.5:
+				var l := OmniLight3D.new()
+				l.light_color = Color("#ffb060")
+				l.light_energy = 1.4
+				l.omni_range = 7
+				l.position = p + Vector3(0, 5, 0)
+				props.add_child(l)
+		return
+	var gm := _m(g)
+	var fl := Build.box(props, Vector3(w, 0.2, h), gm, Vector3(0, -0.1, 0))
+	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# the land goes on past the map's edge
+	if look["time"] != "under" and look["time"] != "dark":
+		var out := Build.box(props, Vector3(w + 160, 0.2, h + 160), gm, Vector3(0, -0.14, 0))
+		out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		var out2 := Build.box(props, Vector3(w + 40, 0.2, h + 40), _m("stone_dark"), Vector3(0, -0.14, 0))
+		out2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _edges() -> void:
+	var t: String = look["time"]
+	if t == "under" or t == "dark":
+		# the tunnel's walls round the board, and the dark beyond them
+		for side in [-1, 1]:
+			for i in range(-1, H + 1):
+				var p := tile_pos(-1 if side < 0 else W, i) + Vector3(side * 0.6, 0, 0)
+				Build.rock(props, p + Vector3(0, 1.2, 0), 1.9, 5000 + i * 7 + side, _m("stone_dark" if t == "dark" else "stone"), 1.3)
+		for side2 in [-1, 1]:
+			for i in range(-1, W + 1):
+				var p2 := tile_pos(i, -1 if side2 < 0 else H) + Vector3(0, 0, side2 * 0.6)
+				Build.rock(props, p2 + Vector3(0, 1.2, 0), 1.9, 6000 + i * 7 + side2, _m("stone_dark" if t == "dark" else "stone"), 1.3)
+		for i in range(0, H, 3):
+			Build.lantern(props, tile_pos(-0.6, i) + Vector3(0, 2.3, 0), 1.1 if t == "under" else 0.4, 7.0, Color(1.0, 0.7, 0.4) if t == "under" else Color(0.55, 0.45, 0.9))
+		return
+	if look["wall"] == "house" or look["wall"] == "estate":
+		# the city goes on beyond the street: a ring of roofs
+		for i in 22:
+			var a := float(i) / 22.0 * TAU
+			var p := Vector3(cos(a) * (W * T / 2 + 9 + rng.randf_range(0, 6)), 0, sin(a) * (H * T / 2 + 9 + rng.randf_range(0, 6)))
+			var hh := rng.randf_range(6, 14)
+			Build.box(props, Vector3(rng.randf_range(5, 9), hh, rng.randf_range(5, 9)), _m("brick" if i % 3 else "plaster"), p + Vector3(0, hh / 2, 0))
+	elif look["ground"] in ["grass", "heath"]:
+		for i in 40:
+			var a := rng.randf() * TAU
+			var r := rng.randf_range(W * T / 2 + 6, W * T / 2 + 40)
+			var p := Vector3(cos(a) * r, 0, sin(a) * r * 0.8)
+			if rng.randf() < 0.5:
+				Build.rock(props, p + Vector3(0, 0.3, 0), rng.randf_range(0.8, 2.4), rng.randi() % 9000, _m("stone"), 0.6)
+			else:
+				_bush(p, rng.randf_range(0.8, 1.6))
+		# far hills
+		for i in 9:
+			var a := float(i) / 9.0 * TAU + rng.randf() * 0.3
+			var p := Vector3(cos(a) * 110, -6, sin(a) * 110)
+			var hill := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = rng.randf_range(30, 55)
+			sm.height = sm.radius * 0.7
+			hill.mesh = sm
+			hill.material_override = _m(look["ground"])
+			hill.position = p
+			hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			props.add_child(hill)
+	if decor == "pale" or decor == "camp_night":
+		# the ruined city of Pale up the slope
+		for i in 14:
+			var p := Vector3(rng.randf_range(-W * T, W * T), 0, -H * T / 2 - rng.randf_range(10, 34))
+			var hh := rng.randf_range(3, 11)
+			Build.box(props, Vector3(rng.randf_range(3, 6), hh, rng.randf_range(3, 6)), _m("pale_stone"), p + Vector3(0, hh / 2 - 0.5, 0), Vector3(0, rng.randf(), rng.randf_range(-0.08, 0.08)))
+
+# ---------------------------------------------------------------- one tile
+
+func _tile(x: int, y: int, c: String) -> void:
+	var p := tile_pos(x, y)
+	var j := Vector3(rng.randf_range(-0.25, 0.25), 0, rng.randf_range(-0.25, 0.25))
+	var wall: String = look["wall"]
+	match c:
+		"#":
+			_wall(x, y, p, wall)
+		"1":
+			var b := Build.box(props, Vector3(T, 0.9, T), _m("turf"), p + Vector3(0, 0.45, 0))
+			b.rotation.y = rng.randf_range(-0.1, 0.1)
+			if rng.randf() < 0.5:
+				_bush(p + j + Vector3(0, 0.9, 0), 0.6)
+		"2":
+			for i in 3:
+				_bush(p + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)), rng.randf_range(0.6, 1.0))
+		"3":
+			Build.rubble(props, p, 0.9, 7, rng.randi() % 9999, _m("pale_stone" if decor == "pale" else "stone"))
+		"4", "r":
+			Build.rock(props, p + j + Vector3(0, 0.45, 0), rng.randf_range(0.7, 1.05) if c == "4" else 0.55, rng.randi() % 9999, _m("stone"), 0.75)
+		"5":
+			_tree(p + j, true)
+		"6", "=":
+			_tent(p, c == "6")
+		"C":
+			if wall == "void":
+				Build.box(props, Vector3(0.9, 2.2, 0.9), _m("brick"), p + Vector3(0, 1.1, 0))
+				Build.box(props, Vector3(1.1, 0.2, 1.1), _m("stone_dark"), p + Vector3(0, 2.25, 0))
+			else:
+				_tent(p, true, 1.35)
+		"7", "W":
+			_wagon(p, y % 2 == 0)
+		"8":
+			for i in rng.randi_range(2, 3):
+				var s := rng.randf_range(0.55, 0.8)
+				Build.box(props, Vector3(s, s, s), _m("wood"), p + Vector3(rng.randf_range(-0.5, 0.5), s / 2 + (0.6 if i == 2 else 0.0), rng.randf_range(-0.5, 0.5)), Vector3(0, rng.randf(), 0))
+		"9":
+			for sx in [-0.8, 0.8]:
+				for sz in [-0.6, 0.6]:
+					Build.box(props, Vector3(0.1, 1.9, 0.1), _m("wood"), p + Vector3(sx, 0.95, sz))
+			Build.box(props, Vector3(1.9, 0.08, 1.5), _m("cloth_red"), p + Vector3(0, 1.95, 0), Vector3(0.12, 0, 0))
+			Build.box(props, Vector3(1.6, 0.8, 0.7), _m("wood"), p + Vector3(0, 0.4, 0.2))
+		"0", "F":
+			_flames.append(Build.fire(props, p, 1.0))
+		"B":
+			if wall == "palisade" or decor == "pale":
+				_flames.append(Build.fire(props, p, 0.8))
+			else:
+				Build.cyl(props, 0.35, 0.25, 0.9, _m("iron"), p + Vector3(0, 0.45, 0))
+				_flames.append(Build.fire(props, p + Vector3(0, 0.9, 0), 0.5, false))
+		"@":
+			_horse(p + j, rng.randf() * TAU)
+			if rng.randf() < 0.5:
+				_horse(p + Vector3(0.6, 0, -0.5), rng.randf() * TAU)
+		"%":
+			Build.box(props, Vector3(1.6, 0.1, 0.1), _m("wood"), p + Vector3(0, 1.3, 0))
+			for i in 5:
+				Build.cyl(props, 0.025, 0.025, 2.0, _m("wood"), p + Vector3(-0.7 + i * 0.35, 1.0, 0.1), Vector3(-0.2, 0, 0), 6)
+		"$":
+			for i in 5:
+				Build.cyl(props, 0.05, 0.05, rng.randf_range(0.3, 0.6), _m("bone"), p + Vector3(rng.randf_range(-0.7, 0.7), 0.06, rng.randf_range(-0.7, 0.7)), Vector3(PI / 2, rng.randf() * TAU, 0), 6)
+		"&":
+			Build.cyl(props, 0.8, 0.85, 0.8, _m("stone"), p + Vector3(0, 0.4, 0), Vector3.ZERO, 16)
+			Build.cyl(props, 0.6, 0.6, 0.82, _m("black"), p + Vector3(0, 0.42, 0), Vector3.ZERO, 16)
+			Build.box(props, Vector3(0.1, 1.8, 0.1), _m("wood"), p + Vector3(-0.7, 0.9, 0))
+			Build.box(props, Vector3(0.1, 1.8, 0.1), _m("wood"), p + Vector3(0.7, 0.9, 0))
+			Build.box(props, Vector3(1.6, 0.1, 0.1), _m("wood"), p + Vector3(0, 1.8, 0))
+		"!", "L", "l":
+			Build.box(props, Vector3(0.12, 2.6, 0.12), _m("iron" if c != "l" else "wood"), p + Vector3(0, 1.3, 0))
+			Build.lantern(props, p + Vector3(0.0, 2.6, 0.0), 1.6, 8.0, Color(1.0, 0.72, 0.4) if c != "l" else Color(1.0, 0.8, 0.5))
+		"_":
+			var tr := Build.box(props, Vector3(T, 0.02, T * 0.6), _m("track"), p + Vector3(0, 0.01, 0))
+			tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		":":
+			var tp := Build.box(props, Vector3(T * 0.9, 0.02, T * 0.9), _m("track"), p + Vector3(0, 0.01, 0), Vector3(0, rng.randf(), 0))
+			tp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		"*":
+			for i in 4:
+				_tuft(p + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8)))
+		"T":
+			if decor == "pale":
+				# the tunnel mouth: shored with beams, black inside
+				Build.rock(props, p + Vector3(0, 0.9, -0.6), 1.5, 9001, _m("pale_stone"), 0.9)
+				Build.box(props, Vector3(1.3, 1.5, 0.8), _m("black"), p + Vector3(0, 0.75, 0.2))
+				Build.box(props, Vector3(0.18, 2.0, 0.18), _m("wood"), p + Vector3(-0.75, 1.0, 0.6))
+				Build.box(props, Vector3(0.18, 2.0, 0.18), _m("wood"), p + Vector3(0.75, 1.0, 0.6))
+				Build.box(props, Vector3(1.8, 0.2, 0.2), _m("wood"), p + Vector3(0, 2.0, 0.6))
+			else:
+				_tree(p + j, false)
+		"A":
+			if wall == "hedge" or decor.begins_with("estate"):
+				_tree(p + j, false, 0.7)
+			else:
+				_house(p, 3.5)
+		"R":
+			for i in 3:
+				Build.box(props, Vector3(rng.randf_range(0.6, 1.2), rng.randf_range(0.4, 1.0), rng.randf_range(0.5, 0.9)), _m("pale_stone"), p + Vector3(rng.randf_range(-0.5, 0.5), 0.3, rng.randf_range(-0.5, 0.5)), Vector3(rng.randf() * 0.3, rng.randf(), rng.randf() * 0.3))
+		"P", "o", "H":
+			Build.box(props, Vector3(T * 0.86, 0.04, T * 0.86), _m("pit"), p + Vector3(0, 0.02, 0))
+			for k in 4:
+				Build.rock(props, p + Vector3(cos(k * 1.6) * 0.9, 0.15, sin(k * 1.6) * 0.9), 0.45, rng.randi() % 9999, _m("mud" if c != "o" else "stone"), 0.4)
+		"~":
+			if decor == "lakefront":
+				var wa := Build.box(props, Vector3(T, 0.05, T), _m("water"), p + Vector3(0, -0.05, 0))
+				wa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			else:
+				var cr := Build.box(props, Vector3(T, 0.03, T), _m("pit"), p + Vector3(0, 0.0, 0))
+				cr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				Build.rock(props, p + j + Vector3(0, 0.1, 0), 0.5, rng.randi() % 9999, _m("stone_dark"), 0.3)
+		"x":
+			Build.box(props, Vector3(0.16, 1.5, 0.16), _m("wood"), p + Vector3(0, 0.75, 0), Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1)))
+		"M":
+			var mound := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 1.3
+			sm.height = 1.4
+			mound.mesh = sm
+			mound.material_override = _m("turf")
+			mound.position = p + Vector3(0, -0.1, 0)
+			props.add_child(mound)
+			Build.box(props, Vector3(0.5, 0.9, 0.18), _m("pale_stone"), p + Vector3(0, 0.9, 0.9), Vector3(0.15, 0, 0))
+		"D":
+			_wall(x, y, p, wall if wall in ["house", "estate"] else "house")
+			Build.box(props, Vector3(1.0, 1.9, 0.1), _m("wood_dark"), p + Vector3(0, 0.95, T / 2 + 0.02))
+			Build.lantern(props, p + Vector3(0.75, 2.3, T / 2 + 0.2), 1.0, 5.0)
+		"g":
+			for sx in [-0.85, 0.85]:
+				Build.box(props, Vector3(0.4, 2.8, 0.4), _m("stone"), p + Vector3(sx, 1.4, 0))
+			for i in 6:
+				Build.box(props, Vector3(0.05, 2.2, 0.05), _m("iron"), p + Vector3(-0.55 + i * 0.22, 1.1, 0))
+			blocked[Vector2i(x, y)] = false
+		"b":
+			Build.box(props, Vector3(1.5, 0.1, 0.45), _m("wood"), p + Vector3(0, 0.45, 0))
+			Build.box(props, Vector3(0.1, 0.45, 0.4), _m("iron"), p + Vector3(-0.6, 0.22, 0))
+			Build.box(props, Vector3(0.1, 0.45, 0.4), _m("iron"), p + Vector3(0.6, 0.22, 0))
+		"s":
+			Build.box(props, Vector3(0.9, 0.8, 0.9), _m("flag"), p + Vector3(0, 0.4, 0))
+			var f := Fig.new().setup({"skin": Color("#a8a49a"), "cloth": Color("#9a968c"), "trim": Color("#8a867c"), "hair": Color("#9a968c"), "armour": Color("#9a968c"), "helm": "full", "weapon": "spear", "build": 1.1}, "")
+			f.position = p + Vector3(0, 0.8, 0)
+			props.add_child(f)
+			f.set_process(false)
+		"t":
+			Build.box(props, Vector3(1.5, 0.08, 0.9), _m("wood"), p + Vector3(0, 0.8, 0))
+			for sx in [-0.6, 0.6]:
+				for sz in [-0.35, 0.35]:
+					Build.box(props, Vector3(0.08, 0.8, 0.08), _m("wood"), p + Vector3(sx, 0.4, sz))
+		"h":
+			Build.box(props, Vector3(T, 1.4, T * 0.8), _m("hedge"), p + Vector3(0, 0.7, 0))
+		"f":
+			Build.cyl(props, 0.95, 1.0, 0.5, _m("flag"), p + Vector3(0, 0.25, 0), Vector3.ZERO, 20)
+			Build.cyl(props, 0.85, 0.85, 0.52, _m("water"), p + Vector3(0, 0.27, 0), Vector3.ZERO, 20)
+			Build.cyl(props, 0.12, 0.16, 1.4, _m("flag"), p + Vector3(0, 0.7, 0), Vector3.ZERO, 10)
+		"w":
+			var po := Build.box(props, Vector3(T, 0.05, T), _m("water"), p + Vector3(0, -0.02, 0))
+			po.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		"p":
+			var pl := Build.box(props, Vector3(T * 0.95, 0.12, T * 0.7), _m("plank"), p + Vector3(0, 0.06 if wall != "void" else -0.02, 0), Vector3(0, rng.randf_range(-0.05, 0.05), 0))
+			pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		"S":
+			Build.box(props, Vector3(1.2, 0.3, 1.2), _m("wood_dark"), p + Vector3(0, 0.15, 0))
+			var gl := Build.box(props, Vector3(1.0, 0.32, 1.0), _m("glow"), p + Vector3(0, 0.16, 0))
+			gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		"n":
+			var boat := Build.box(props, Vector3(1.0, 0.45, 2.6), _m("wood"), p + Vector3(0, 0.05, 0), Vector3(0, 0.3, 0))
+			boat.scale = Vector3(1, 1, 1)
+		"k":
+			Build.cyl(props, 0.18, 0.22, 0.8, _m("iron"), p + Vector3(0, 0.4, 0))
+		"<", ">", "^", "v":
+			_exit_mark(p, c)
+	if wall == "void" and c in [".", ",", "<", ">", "*", "x", "4", "&", "8", "C", "S", "p"] and c != "p":
+		# a roof under each walkable tile, pitched a little
+		var rf := Build.box(props, Vector3(T, 0.3, T), _m("roof"), p + Vector3(0, -0.15, 0))
+		rf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if c == "," and look["ground"] in ["grass", "heath", "lawn"] and rng.randf() < 0.6:
+		_tuft(p + j)
+
+func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
+	match wall:
+		"rubble":
+			Build.rock(props, p + Vector3(0, 0.7, 0), 1.25, rng.randi() % 9999, _m("pale_stone"), rng.randf_range(0.9, 1.5))
+			if rng.randf() < 0.4:
+				Build.box(props, Vector3(0.6, rng.randf_range(1.5, 3.2), 0.6), _m("pale_stone"), p + Vector3(rng.randf_range(-0.5, 0.5), 1.0, 0), Vector3(0, 0, rng.randf_range(-0.2, 0.2)))
+		"palisade":
+			for i in 4:
+				var h := rng.randf_range(2.4, 3.0)
+				Build.cyl(props, 0.16, 0.16, h, _m("wood"), p + Vector3(-0.75 + i * 0.5, h / 2, rng.randf_range(-0.1, 0.1)), Vector3.ZERO, 7)
+				Build.cyl(props, 0.0, 0.16, 0.35, _m("wood"), p + Vector3(-0.75 + i * 0.5, h + 0.17, 0), Vector3.ZERO, 7)
+		"scrub":
+			for i in 3:
+				_bush(p + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)), rng.randf_range(0.8, 1.3))
+			if rng.randf() < 0.3:
+				Build.rock(props, p + Vector3(0, 0.3, 0), 0.7, rng.randi() % 9999, _m("stone"), 0.6)
+		"crag":
+			Build.rock(props, p + Vector3(0, 0.9, 0), 1.3, rng.randi() % 9999, _m("stone"), rng.randf_range(1.0, 1.8))
+			if rng.randf() < 0.4:
+				_bush(p + Vector3(0.6, 0, 0.6), 0.8)
+		"house", "estate":
+			_house(p, 5.0 + float(hash(Vector2i(x, y)) % 300) / 100.0 if wall == "house" else 3.4)
+		"hedge":
+			Build.box(props, Vector3(T, 2.2, T), _m("hedge"), p + Vector3(0, 1.1, 0))
+		"void":
+			pass
+		"rock":
+			Build.rock(props, p + Vector3(0, 0.6, 0), 1.25, rng.randi() % 9999, _m("stone_dark" if look["time"] == "dark" else "stone"), rng.randf_range(0.9, 1.3))
+
+func _house(p: Vector3, h0: float) -> void:
+	# low enough that the camera sees over the street: a storey or two, a pitched roof, windows, the city's blue gas
+	var h := clampf(h0 * 0.62, 2.6, 5.2)
+	var m := _m("plaster" if rng.randf() < 0.5 else "brick")
+	Build.box(props, Vector3(T, h, T), m, p + Vector3(0, h / 2, 0))
+	Build.box(props, Vector3(T + 0.06, 0.16, T + 0.06), _m("wood_dark"), p + Vector3(0, h * 0.52, 0))
+	var roof := PrismMesh.new()
+	var rh := rng.randf_range(0.9, 1.5)
+	roof.size = Vector3(T + 0.35, rh, T + 0.35)
+	Build.mesh(props, roof, _m("roof"), p + Vector3(0, h + rh / 2, 0), Vector3(0, PI / 2 if rng.randf() < 0.5 else 0.0, 0))
+	var night: bool = look["time"] == "night" or look["time"] == "dusk"
+	var shade := StandardMaterial3D.new()
+	shade.albedo_color = Color("#16110d")
+	for face in 4:
+		var a := face * PI / 2
+		var out := Vector3(sin(a), 0, cos(a))
+		var side := Vector3(cos(a), 0, -sin(a))
+		for k in [-1.0, 1.0]:
+			var wp: Vector3 = p + out * (T / 2 + 0.03) + side * (k * T * 0.24) + Vector3(0, h * 0.74, 0)
+			var lit: bool = night and rng.randf() < 0.3
+			var win := Build.box(props, Vector3(0.42, 0.55, 0.05), _m("glow") if lit else shade, wp, Vector3(0, a, 0))
+			win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if decor.begins_with("city") or decor == "lakefront":
+		if _lamps < 10 and rng.randf() < 0.3:
+			_lamps += 1
+			var a := float(rng.randi() % 4) * PI / 2
+			var out := Vector3(sin(a), 0, cos(a))
+			var lp := p + out * (T / 2 + 0.35) + Vector3(0, 2.1, 0)
+			Build.box(props, Vector3(0.05, 0.05, 0.4), _m("iron"), p + out * (T / 2 + 0.17) + Vector3(0, 2.35, 0), Vector3(0, a, 0))
+			Build.lantern(props, lp, 1.1 if night else 0.3, 6.5, Color(0.42, 0.62, 1.0))
+
+func _bush(p: Vector3, s: float) -> void:
+	var b := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.6 * s
+	sm.height = 0.9 * s
+	sm.radial_segments = 10
+	sm.rings = 6
+	b.mesh = sm
+	b.material_override = _m("leaf" if look["ground"] != "heath" else "dry")
+	b.position = p + Vector3(0, 0.35 * s, 0)
+	props.add_child(b)
+
+func _tuft(p: Vector3) -> void:
+	for i in 3:
+		Build.cyl(props, 0.0, 0.05, rng.randf_range(0.3, 0.55), _m("dry" if look["time"] != "night" else "leaf"), p + Vector3(rng.randf_range(-0.1, 0.1), 0.2, rng.randf_range(-0.1, 0.1)), Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)), 4)
+
+func _tree(p: Vector3, dead: bool, s := 1.0) -> void:
+	var h := rng.randf_range(3.0, 4.2) * s
+	Build.cyl(props, 0.14 * s, 0.24 * s, h, _m("wood_dark"), p + Vector3(0, h / 2, 0), Vector3.ZERO, 8)
+	if dead:
+		for i in 4:
+			var a := rng.randf() * TAU
+			Build.beam(props, p + Vector3(0, h * rng.randf_range(0.55, 0.9), 0), p + Vector3(cos(a) * 1.2, h * rng.randf_range(0.9, 1.2), sin(a) * 1.2), 0.08, _m("wood_dark"))
+	else:
+		var c := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 1.4 * s
+		sm.height = 2.2 * s
+		c.mesh = sm
+		c.material_override = _m("leaf")
+		c.position = p + Vector3(0, h, 0)
+		props.add_child(c)
+
+func _tent(p: Vector3, big: bool, s := 1.0) -> void:
+	var w := (1.9 if big else 1.5) * s
+	var h := (1.7 if big else 1.2) * s
+	var d := w * 1.15
+	var n := Node3D.new()
+	n.position = p
+	n.rotation.y = rng.randf_range(-0.2, 0.2) + (PI / 2 if rng.randf() < 0.5 else 0.0)
+	props.add_child(n)
+	var canvas := _m("canvas").duplicate() as StandardMaterial3D
+	canvas.albedo_color = Color(1, 1, 1).darkened(rng.randf_range(0.0, 0.22))
+	var wall := 0.0
+	if big:
+		# a wall tent: a low canvas skirt under the roof
+		wall = 0.45 * s
+		Build.box(n, Vector3(w * 0.98, wall, d), canvas, Vector3(0, wall / 2, 0))
+	var pm := PrismMesh.new()
+	pm.size = Vector3(w, h, d)
+	Build.mesh(n, pm, canvas, Vector3(0, wall + h / 2, 0))
+	# the door: a dark triangle of shadow at the front, one flap tied back
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color("#0e0b09")
+	dark.roughness = 1.0
+	if big and look["time"] == "night":
+		dark.emission_enabled = true
+		dark.emission = Color("#ff9a50")
+		dark.emission_energy_multiplier = 0.6
+	var door := PrismMesh.new()
+	door.size = Vector3(w * 0.38, (h + wall) * 0.72, 0.02)
+	Build.mesh(n, door, dark, Vector3(0, (h + wall) * 0.36, d / 2 + 0.012))
+	Build.box(n, Vector3(w * 0.12, (h + wall) * 0.6, 0.04), canvas, Vector3(w * 0.24, (h + wall) * 0.3, d / 2 + 0.05), Vector3(0, 0, -0.25))
+	# the ridge pole, its uprights, and guy lines to pegs
+	var wood := _m("wood_dark")
+	var rope := StandardMaterial3D.new()
+	rope.albedo_color = Color("#8a7a5c")
+	rope.roughness = 1.0
+	Build.box(n, Vector3(0.07, 0.07, d + 0.35), wood, Vector3(0, wall + h + 0.02, 0))
+	for sz in [-1.0, 1.0]:
+		Build.box(n, Vector3(0.06, wall + h + 0.25, 0.06), wood, Vector3(0, (wall + h + 0.25) / 2, sz * (d / 2 + 0.12)))
+		var top := Vector3(0, wall + h + 0.1, sz * (d / 2 + 0.12))
+		var peg := Vector3(0, 0.03, sz * (d / 2 + 0.95 * s))
+		Build.beam(n, top, peg, 0.015, rope)
+		Build.box(n, Vector3(0.06, 0.18, 0.06), wood, peg + Vector3(0, 0.06, 0))
+	for sx in [-1.0, 1.0]:
+		for sz in [-0.3, 0.3]:
+			var eave := Vector3(sx * w / 2, wall + 0.05, sz * d)
+			Build.beam(n, eave, Vector3(sx * (w / 2 + 0.6 * s), 0.03, sz * d), 0.012, wood)
+	if look["time"] == "night" and big:
+		var l := OmniLight3D.new()
+		l.light_color = Color("#ffb070")
+		l.light_energy = 0.9
+		l.omni_range = 3.5
+		l.position = p + Vector3(0, 0.6, 0)
+		props.add_child(l)
+
+func _wagon(p: Vector3, turn: bool) -> void:
+	var n := Node3D.new()
+	n.position = p
+	n.rotation.y = PI / 2 if turn else 0.0
+	props.add_child(n)
+	Build.box(n, Vector3(1.2, 0.55, 1.9), _m("wood"), Vector3(0, 0.75, 0))
+	Build.box(n, Vector3(1.25, 0.08, 1.95), _m("wood_dark"), Vector3(0, 0.48, 0))
+	for sx in [-0.68, 0.68]:
+		for sz in [-0.65, 0.65]:
+			Build.cyl(n, 0.38, 0.38, 0.08, _m("wood_dark"), Vector3(sx, 0.38, sz), Vector3(0, 0, PI / 2), 14)
+	Build.box(n, Vector3(0.08, 0.08, 1.3), _m("wood"), Vector3(0, 0.45, 1.5))
+	var cov := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.62
+	cm.bottom_radius = 0.62
+	cm.height = 1.7
+	cov.mesh = cm
+	cov.material_override = _m("canvas")
+	cov.position = Vector3(0, 1.05, 0)
+	cov.rotation.x = PI / 2
+	cov.scale = Vector3(1, 1, 0.8)
+	n.add_child(cov)
+
+func _horse(p: Vector3, a: float) -> void:
+	var n := Node3D.new()
+	n.position = p
+	n.rotation.y = a
+	props.add_child(n)
+	var m := _m("horse")
+	Build.box(n, Vector3(0.45, 0.5, 1.2), m, Vector3(0, 1.05, 0))
+	Build.box(n, Vector3(0.25, 0.7, 0.3), m, Vector3(0, 1.4, 0.65), Vector3(-0.6, 0, 0))
+	Build.box(n, Vector3(0.22, 0.25, 0.45), m, Vector3(0, 1.72, 0.85))
+	for sx in [-0.15, 0.15]:
+		for sz in [-0.45, 0.45]:
+			Build.box(n, Vector3(0.1, 0.8, 0.1), m, Vector3(sx, 0.4, sz))
+
+func _exit_mark(p: Vector3, c: String) -> void:
+	var dir := {"<": Vector3(-1, 0, 0), ">": Vector3(1, 0, 0), "^": Vector3(0, 0, -1), "v": Vector3(0, 0, 1)}[c] as Vector3
+	var m := Build.box(marks, Vector3(0.9, 0.03, 0.9), _m("glow"), p + Vector3(0, 0.03, 0), Vector3(0, atan2(dir.x, dir.z) + PI / 4, 0))
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.transparency = 0.55
+
+# ---------------------------------------------------------------- the camera
+
+func cam_place(delta: float) -> void:
+	if cam == null:
+		return
+	if orbit:
+		cam_yaw += delta * 0.06
+	_shake = maxf(0.0, _shake - delta * 2.5)
+	var off := Vector3(sin(cam_yaw) * cos(cam_pitch), sin(cam_pitch), cos(cam_yaw) * cos(cam_pitch)) * cam_dist
+	var want := cam_focus + off
+	cam.position = cam.position.lerp(want, clampf(delta * 6.0, 0, 1)) if cam.position != Vector3.ZERO else want
+	if _shake > 0:
+		cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.25
+	cam.look_at(cam_focus + Vector3(0, 0.8, 0), Vector3.UP)
+
+func shake(k := 1.0) -> void:
+	_shake = maxf(_shake, k)
+
+func _process(delta: float) -> void:
+	_t += delta
+	cam_place(delta)
+
+func handle_input(ev: InputEvent) -> bool:
+	if ev is InputEventMouseButton:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_RIGHT or mb.button_index == MOUSE_BUTTON_MIDDLE:
+			_drag = mb.pressed
+			return true
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			cam_dist = clampf(cam_dist * 0.9, 6.0, 40.0)
+			return true
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			cam_dist = clampf(cam_dist * 1.1, 6.0, 40.0)
+			return true
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			var hit = ground_at(mb.position)
+			if hit != null:
+				var fk := fig_near(hit)
+				if fk != "":
+					clicked_fig.emit(fk)
+				else:
+					var tl := pos_tile(hit)
+					clicked_tile.emit(tl.x, tl.y)
+				return true
+	elif ev is InputEventMouseMotion:
+		var mm := ev as InputEventMouseMotion
+		if _drag:
+			cam_yaw -= mm.relative.x * 0.006
+			cam_pitch = clampf(cam_pitch + mm.relative.y * 0.004, 0.35, 1.45)
+			return true
+		var hit2 = ground_at(mm.position)
+		if hit2 != null:
+			var tl2 := pos_tile(hit2)
+			if tl2 != _hover:
+				_hover = tl2
+				hover_tile.emit(tl2.x, tl2.y)
+	return false
+
+func ground_at(screen: Vector2):
+	if cam == null:
+		return null
+	var o := cam.project_ray_origin(screen)
+	var d := cam.project_ray_normal(screen)
+	if absf(d.y) < 0.0001:
+		return null
+	var t := -o.y / d.y
+	if t < 0:
+		return null
+	return o + d * t
+
+func fig_near(p: Vector3) -> String:
+	var best := ""
+	var bd := 1.0
+	for k in figs:
+		var f: Node3D = figs[k]
+		if not is_instance_valid(f) or not f.visible or f.has_meta("noclick"):
+			continue
+		var d := Vector2(f.position.x - p.x, f.position.z - p.z).length()
+		if d < bd:
+			bd = d
+			best = k
+	return best
+
+# ---------------------------------------------------------------- figures
+
+func add_fig(key: String, kind: String, nm: String, at: Vector3) -> Node3D:
+	if figs.has(key) and is_instance_valid(figs[key]):
+		return figs[key]
+	var body := Looks.body(kind)
+	var f: Node3D
+	if body == "hound":
+		f = Beast.new().setup(kind)
+	else:
+		f = Fig.new().setup(Looks.kit(st, kind), nm, body)
+	f.position = at
+	add_child(f)
+	figs[key] = f
+	return f
+
+func drop_fig(key: String) -> void:
+	if figs.has(key):
+		if is_instance_valid(figs[key]):
+			figs[key].queue_free()
+		figs.erase(key)
+
+func flame_flicker() -> void:
+	pass
