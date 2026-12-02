@@ -283,6 +283,14 @@ func _ground() -> void:
 		env.fog_light_color = Color("#1c2a48")
 		return
 	var gm := _m(g)
+	if not gm.uv1_triplanar:
+		# map the ground in world space so the board and the land past it meet without a seam
+		var wm: StandardMaterial3D = gm.duplicate()
+		var d := gm.uv1_scale.x / (16.0 * T)
+		wm.uv1_triplanar = true
+		wm.uv1_world_triplanar = true
+		wm.uv1_scale = Vector3(d, d, d)
+		gm = wm
 	var fl := Build.box(props, Vector3(w, 0.2, h), gm, Vector3(0, -0.1, 0))
 	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the land goes on past the map's edge

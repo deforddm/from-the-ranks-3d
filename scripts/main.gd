@@ -523,6 +523,34 @@ func _sync_battle(delta: float) -> void:
 	for pt in bv.get("parts", []):
 		_spawn_parts(pt)
 
+## faint lines between the tiles, so the board reads even when nothing is highlighted
+func _grid_lines() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.06, 0.04, 0.02, 0.28)
+	var T := TileWorld.T
+	var w := world.W * T
+	var h := world.H * T
+	for i in world.W + 1:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.05, 0.01, h)
+		m.mesh = bm
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.position = Vector3(-w / 2.0 + i * T, 0.03, 0)
+		world.add_child(m)
+	for j in world.H + 1:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, 0.01, 0.05)
+		m.mesh = bm
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.position = Vector3(0, 0.03, -h / 2.0 + j * T)
+		world.add_child(m)
+
 func _board_cam() -> void:
 	# the scene before may have left the slow orbit running; the snap below must not turn it
 	world.orbit = false
@@ -565,6 +593,7 @@ func _build_board(bv: Dictionary) -> void:
 	fill.shadow_enabled = false
 	fill.position = Vector3(0, 9.0, 0)
 	world.add_child(fill)
+	_grid_lines()
 	_env(world.env)
 	_ambience(decor)
 	_units.clear()
@@ -668,12 +697,27 @@ func _highlights(bv: Dictionary) -> void:
 	for c in _hl.get_children():
 		c.queue_free()
 	if bool(bv.get("my")):
-		for r in bv.get("reach", []):
+		var reach: Array = bv.get("reach", [])
+		var all_bad := reach.size() > 2
+		for r in reach:
+			if not bool(r.get("bad")):
+				all_bad = false
+				break
+		for r in reach:
 			var rp := world.tile_pos(_num(r["x"]), _num(r["y"]))
 			_quad(rp, Color(0.95, 0.78, 0.35, 0.3))
-			if bool(r.get("bad")):
+			if bool(r.get("bad")) and not all_bad:
 				# A red corner: moving here draws a free swing.
 				_quad(rp + Vector3(TileWorld.T * 0.3, 0.01, TileWorld.T * 0.3), Color(1.0, 0.25, 0.18, 0.85), 0.28)
+		if all_bad:
+			# Every step out of here draws a free swing: say it once, on the mover's own tile, not on every tile.
+			for u in bv.get("units", []):
+				if bool(u.get("cur", false)):
+					var up := world.tile_pos(_num(u["x"]), _num(u["y"]))
+					for cx in [-1.0, 1.0]:
+						for cz in [-1.0, 1.0]:
+							_quad(up + Vector3(TileWorld.T * 0.3 * cx, 0.01, TileWorld.T * 0.3 * cz), Color(1.0, 0.25, 0.18, 0.85), 0.28)
+					break
 		for r in bv.get("atk", []):
 			_quad(world.tile_pos(_num(r["x"]), _num(r["y"])), Color(1.0, 0.35, 0.25, 0.3))
 		for r in bv.get("tgt", []):
