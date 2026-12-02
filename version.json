@@ -1,6 +1,6 @@
 {
-  "version": "0.30",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/8a6b58083dc328e2f7c21a3b343f853b2d36ddac/FromTheRanks-windows.zip",
-  "zip_sha256": "92724b2bd33b88a8c32225b62067418b96e7394a74f83c19484bb3420a3c7382",
-  "notes": "The meeting under the intersection now takes place in its own vault: cut stone, hissing gas pipes, Moranth crates, and the lantern on a crate."
+  "version": "0.31",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/12642bd3976ae9ef175ca32f42dd5f0aa712e48b/FromTheRanks-windows.zip",
+  "zip_sha256": "ab8380fa0ed41647a7db3ebd452c37610ebb8cad5be19c6b1513e26221afe8bb",
+  "notes": "Scenes at the Phoenix Inn and in the room above the dye-shop now take place inside them: the bar, the hearth, the tables, the bed."
 }
