@@ -4,6 +4,7 @@ extends Control
 
 signal start_new(sgt_name: String, diff: String)
 signal load_slot(slot: String)
+signal start_watch(chapter: int, diff: String)
 
 var _menu: VBoxContainer
 var _panel: PanelContainer
@@ -113,6 +114,7 @@ func _build_menu() -> void:
 	_menu.add_child(UI.button("New game", _new_game, 30))
 	if saves.size() > 0:
 		_menu.add_child(UI.button("Load", _load, 30))
+	_menu.add_child(UI.button("Watch the AI play", _watch, 30))
 	_menu.add_child(UI.button("Settings", _settings, 30))
 	_menu.add_child(UI.button("Credits", _credits, 30))
 	_menu.add_child(UI.button("Quit", func(): get_tree().quit(), 30))
@@ -137,6 +139,7 @@ var _diff_box: VBoxContainer
 
 func _new_game() -> void:
 	_open("A new sergeant")
+	_diff = "soldier"
 	var t := UI.label("The night Pale fell, the Fourth squad of the Second Army's Ninth company drew grave detail. You are their sergeant.", 24, UI.INK, "fell")
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(720, 0)
@@ -177,6 +180,50 @@ func _pick_diff(k: String) -> void:
 
 func _begin() -> void:
 	start_new.emit(_name_edit.text.strip_edges(), _diff)
+
+# ---------------------------------------------------------------- watch
+
+const WATCH_FROM := ["Prologue", "Chapter One", "Chapter Two", "Chapter Three", "Chapter Four", "Chapter Five", "Chapter Six", "Chapter Seven"]
+var _watch_ch := 0
+var _watch_box: VBoxContainer
+
+func _watch() -> void:
+	_open("Watch the AI play")
+	_diff = "story"
+	var t := UI.label("Sit back while the AI plays Book One as Sergeant Hask: it reads, chooses, walks and fights on its own. Pause or change its pace at any time, or take over and carry on yourself. Watching never touches your saves.\n\nOn Story it plays all the way to the end. On the harder settings it can lose a fight and have to try it again, sometimes for a long while.", 24, UI.INK, "fell")
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(720, 0)
+	_body.add_child(t)
+	_body.add_child(UI.label("Start from", 22, UI.DIM, "sans_b"))
+	_watch_box = VBoxContainer.new()
+	_watch_box.add_theme_constant_override("separation", 6)
+	_body.add_child(_watch_box)
+	_draw_watch()
+	_body.add_child(UI.label("How hard", 22, UI.DIM, "sans_b"))
+	_diff_box = VBoxContainer.new()
+	_diff_box.add_theme_constant_override("separation", 8)
+	_body.add_child(_diff_box)
+	_draw_diffs()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.add_child(UI.button("Start watching", func(): start_watch.emit(_watch_ch, _diff), 30))
+	row.add_child(UI.button("Back", _close, 26))
+	_body.add_child(row)
+
+func _draw_watch() -> void:
+	for c in _watch_box.get_children():
+		c.queue_free()
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	_watch_box.add_child(grid)
+	for i in WATCH_FROM.size():
+		var b := UI.button(("●  " if i == _watch_ch else "○  ") + str(WATCH_FROM[i]), func(): _watch_ch = i; _draw_watch(), 20)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if i == _watch_ch:
+			b.add_theme_color_override("font_color", Color("#f0d9a8"))
+		grid.add_child(b)
 
 # ---------------------------------------------------------------- load
 

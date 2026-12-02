@@ -88,6 +88,8 @@ func _scroller(p: PanelContainer) -> ScrollContainer:
 	p.add_child(s)
 	return s
 
+var reserve_bottom := 0.0     # room kept clear under the sheet (the watch controls)
+
 func _layout() -> void:
 	var W := size.x if size.x > 0 else 1920.0
 	var H := size.y if size.y > 0 else 1080.0
@@ -97,7 +99,7 @@ func _layout() -> void:
 	strip.size = Vector2(W - 48, 40)
 	var sw := minf(760.0, W * 0.42)
 	sheet.position = Vector2(W - sw - 28, 120)
-	sheet.size = Vector2(sw, H - 150)
+	sheet.size = Vector2(sw, H - 150 - reserve_bottom)
 	if compact_main:
 		main_panel.position = Vector2(24, 120)
 		main_panel.size = Vector2(minf(560.0, W * 0.3), 0)
@@ -190,7 +192,7 @@ func _fit_main() -> void:
 		for c in sheet_scroll.get_children():
 			if c is Control and not (c is ScrollBar):
 				sh_want = maxf(sh_want, (c as Control).get_combined_minimum_size().y)
-		sheet.size.y = clampf(sh_want + 72.0, 160.0, H - 150.0)
+		sheet.size.y = clampf(sh_want + 72.0, 160.0, H - 150.0 - reserve_bottom)
 	if compact_main:
 		# the small side note (a fight's objective, a hint): as tall as its words, no taller
 		var cw := 0.0

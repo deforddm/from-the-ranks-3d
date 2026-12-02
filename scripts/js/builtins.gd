@@ -1397,7 +1397,21 @@ func _ls_load() -> void:
 		if d is Dictionary:
 			ls = d
 
+## while someone only watches the AI play, nothing it does may touch the real saves
+var ls_frozen := false
+
+func ls_freeze(on: bool) -> void:
+	_ls_load()
+	ls_frozen = on
+	if not on:
+		# forget whatever the watched run wrote and read the real saves back
+		ls = {}
+		ls_loaded = false
+		_ls_load()
+
 func _ls_save() -> void:
+	if ls_frozen:
+		return
 	var f := FileAccess.open(LS_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(ls))

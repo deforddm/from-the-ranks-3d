@@ -1,7 +1,7 @@
 extends Node
 ## Autoload: the running game's state, its saves and its settings.
 
-const VERSION := "0.12"
+const VERSION := "0.13"
 const SAVE_DIR := "user://saves"
 const SETTINGS := "user://settings.cfg"
 
@@ -11,6 +11,7 @@ var mode := "menu"               # menu, play, updating
 var last_roll: Dictionary = {}   # who rolled the last check, and how it went
 var selftest := false
 var autoplay := false
+var spectate := false            # the player is watching the AI play, not playing
 var shots_dir := ""
 
 signal log_line(text: String)

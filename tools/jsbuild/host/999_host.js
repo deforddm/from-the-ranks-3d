@@ -75,16 +75,22 @@ function __way(i){ const w = waysOf()[i]; if (w) talk(w.node); }
 
 /* ---- the self-test's player (never used in play) ---- */
 function __autoExplore(seen){
-  const a = AREA(), want = (a.npcs || []).filter(n => { try { return (!n.show || n.show()) && n.fresh && n.fresh(); } catch(e) { return false; } });
+  const a = AREA(), vis = (a.npcs || []).filter(n => { try { return !n.show || n.show(); } catch(e) { return false; } });
+  const want = vis.filter(n => { try { return n.fresh && n.fresh(); } catch(e) { return false; } });
   if (want.length) { talk(want[0].node()); return 'npc:' + want[0].id; }
   const ws = waysOf(); WAYS = ws; try { updWays(); } catch(e) {}
-  /* the self-test follows the objective's lead, but a lead it has already tried a few times (a door that says "not yet") gives way to somewhere new */
+  /* the self-test follows the objective's lead, but a lead it has already tried a few times (a door that says "not yet") gives way to
+     whoever and wherever it has tried least: someone on the map may still hold the word that opens it */
   const ld = (WAYS || []).find(w => w.lead), tired = ld && (seen[ld.node] || 0) >= 3;
-  const lead = (!tired && ld) || ws.find(w => !seen[w.node]) || ws[Math.floor(Math.random() * ws.length)];
-  if (lead) { seen[lead.node] = (seen[lead.node] || 0) + 1; if (tired && lead !== ld) seen[ld.node] = 0; talk(lead.node); return 'way:' + lead.node; }
-  const any = (a.npcs || []).filter(n => { try { return !n.show || n.show(); } catch(e) { return false; } });
-  if (any.length) { const n = any[Math.floor(Math.random() * any.length)]; talk(n.node()); return 'npc*:' + n.id; }
-  return '';
+  if (ld && !tired) { seen[ld.node] = (seen[ld.node] || 0) + 1; talk(ld.node); return 'way:' + ld.node; }
+  const opts = ws.map(w => ({k:w.node, go:() => talk(w.node), tag:'way:' + w.node}))
+    .concat(vis.map(n => ({k:'npc:' + n.id, go:() => talk(n.node()), tag:'npc*:' + n.id})));
+  if (!opts.length) return '';
+  let low = Infinity; opts.forEach(o => { low = Math.min(low, seen[o.k] || 0); });
+  const pool = opts.filter(o => (seen[o.k] || 0) === low), o = pool[Math.floor(Math.random() * pool.length)];
+  seen[o.k] = (seen[o.k] || 0) + 1;
+  if (tired && o.k !== ld.node && opts.every(x => (seen[x.k] || 0) >= 1)) seen[ld.node] = 0;
+  o.go(); return o.tag;
 }
 function __autoBattle(){
   if (!B || B.over || B.busy || !B.cur) return '';
@@ -201,3 +207,4 @@ function __walking(){ return !!walking; }
 function __pos(){ if (!S || !S.pos) return null; let mates = []; try { mates = SQUAD().filter(k => k !== 'sgt' && TPL[k] && !(S.dead && S.dead[k]) && !mateAway(k)).slice(0, 5); } catch(e) {}
   return {x:S.pos.x, y:S.pos.y, trail:(S.trail || []).slice(0, 6), mates, walking:!!walking, sheet:!$('#sheet').hidden}; }
 function __sceneKind(){ return S ? (S.bg || '') : ''; }
+function __sceneSub(){ const e = $('#app .hud .sub'); return e ? (e.textContent || '') : ''; }

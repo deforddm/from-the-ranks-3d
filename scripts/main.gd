@@ -97,6 +97,18 @@ func _boot() -> void:
 	ui.move_child(flash, -1)
 	ui.move_child(fade, -1)
 	loading.queue_free()
+	if OS.get_environment("FTR_WATCH") != "":
+		# a test of the watch mode: start it as the title's button would, photographing it as it goes
+		_to_title()
+		await get_tree().create_timer(1.5).timeout
+		if Game.shots_dir != "":
+			title._watch()
+			await get_tree().create_timer(0.5).timeout
+			await _shot("title")
+		_start_watch(int(OS.get_environment("FTR_WATCH")), "story")
+		if OS.get_environment("FTR_PACE") != "":
+			_watch_pace_i = int(OS.get_environment("FTR_PACE"))
+		return
 	if Game.selftest or Game.autoplay or Game.shots_dir != "":
 		var ch := int(OS.get_environment("FTR_CH")) if OS.get_environment("FTR_CH") != "" else 0
 		if Game.shots_dir != "":
@@ -120,6 +132,7 @@ func _fade_in(t := 1.0) -> void:
 # ---------------------------------------------------------------- the title
 
 func _to_title() -> void:
+	_end_watch()
 	mode = "title"
 	Game.mode = "menu"
 	_close_pause()
@@ -145,6 +158,7 @@ func _to_title() -> void:
 	ui.move_child(fade, -1)
 	title.start_new.connect(_new_game)
 	title.load_slot.connect(_load_game)
+	title.start_watch.connect(_start_watch)
 	_fade_in(1.0)
 
 func _new_game(nm: String, diff: String) -> void:
@@ -194,7 +208,16 @@ func _process(delta: float) -> void:
 		_:
 			_sync_scene(delta)
 	page.refresh()
-	if Game.autoplay or Game.selftest or Game.shots_dir != "":
+	if Game.spectate:
+		_watch(delta, v)
+		if Game.shots_dir != "":
+			_shot_t -= delta
+			if _shot_t <= 0.0:
+				_shot_t = float(OS.get_environment("FTR_EVERY")) if OS.get_environment("FTR_EVERY") != "" else 3.0
+				_shot(v)
+			if _shot_n >= (int(OS.get_environment("FTR_SHOTS")) if OS.get_environment("FTR_SHOTS") != "" else 24):
+				get_tree().quit(0)
+	elif Game.autoplay or Game.selftest or Game.shots_dir != "":
 		_autoplay(delta, v)
 	elif v == "explore":
 		_held_walk(delta)
@@ -1112,6 +1135,21 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_close_pause()
 			get_viewport().set_input_as_handled()
 		return
+	if ev is InputEventKey and Game.spectate:
+		var kw := ev as InputEventKey
+		if kw.pressed and not kw.echo:
+			match kw.keycode:
+				KEY_SPACE, KEY_P:
+					_watch_toggle()
+				KEY_EQUAL, KEY_KP_ADD, KEY_PERIOD:
+					_watch_pace(1)
+				KEY_MINUS, KEY_KP_SUBTRACT, KEY_COMMA:
+					_watch_pace(-1)
+				KEY_T:
+					_watch_take_over()
+		if kw.keycode != KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			return
 	if ev is InputEventKey:
 		var ke := ev as InputEventKey
 		if not ke.pressed or ke.echo:
@@ -1203,6 +1241,167 @@ func _notification(what: int) -> void:
 		st.run("__saveNow")
 
 # ---------------------------------------------------------------- playing itself, for the photos and the self-test
+
+# ---------------------------------------------------------------- watching the AI play
+
+const WATCH_PACES := [0.5, 1.0, 2.0, 4.0, 8.0]
+var _watch_pace_i := 1
+var _watch_paused := false
+var _watch_t := 0.0
+var _watch_line := ""
+var _watch_hud: PanelContainer
+var _watch_status: Label
+var _watch_note: Label
+var _watch_pause_b: Button
+var _watch_pace_l: Label
+
+func _start_watch(ch: int, diff: String) -> void:
+	st.I.B.ls_freeze(true)
+	Game.spectate = true
+	_watch_pace_i = 1
+	_watch_paused = false
+	_watch_t = 3.0
+	_watch_line = "The AI takes up the sergeant's kit."
+	ap.rng.randomize()
+	ap.seen.clear()
+	st.run("__newGame", ["Hask", diff])
+	if ch > 0:
+		st.run("startChapter", [ch])
+	_enter_story()
+	_watch_hud_build()
+
+func _end_watch() -> void:
+	if not Game.spectate:
+		return
+	Game.spectate = false
+	if st:
+		st.I.B.ls_freeze(false)
+	if _watch_hud:
+		_watch_hud.queue_free()
+		_watch_hud = null
+	if page:
+		page.reserve_bottom = 0.0
+
+## the AI's pace: a beat to read each page before it chooses, quick steps on the map, a breath between blows
+func _watch(delta: float, v: String) -> void:
+	_watch_hud_sync()
+	if _watch_paused or (pause and pause.visible):
+		return
+	_watch_t -= delta * float(WATCH_PACES[_watch_pace_i])
+	if _watch_t > 0.0:
+		return
+	var p = st.plain(st.run("__pos"))
+	if p is Dictionary and bool(p.get("walking")):
+		_watch_t = 0.1
+		return
+	var did := ap.act(v)
+	_watch_t = _watch_delay(v, did)
+	var t := _watch_say(did)
+	if t != "":
+		_watch_line = t
+
+func _watch_delay(v: String, did: String) -> float:
+	for ov in ["#cardfx", "#mg", "#chars", "#modal"]:
+		if st.shown(ov):
+			return 3.5
+	if st.shown("#sheet"):
+		if st.el("#dice") != null:
+			return 2.2
+		# about as long as it takes to read the page, so the choice doesn't come before the words do
+		var n := st.dom.text_of(st.el("#sheet")).strip_edges().length()
+		return clampf(1.6 + n / 24.0, 2.5, 16.0)
+	if v == "explore":
+		return 0.32
+	if v == "battle":
+		return 0.35 if did == "battle-wait" else 1.1
+	return 3.0
+
+func _watch_say(did: String) -> String:
+	if did.begins_with("choose:"):
+		return "Chose: " + did.substr(7).strip_edges()
+	if did == "dice":
+		return "Rolled the dice."
+	if did.begins_with("chapter-btn:"):
+		return "Pressed on: " + did.substr(12).strip_edges()
+	if did.begins_with("battle:"):
+		return "Fighting."
+	if did.begins_with("explore:"):
+		return "On the move."
+	return ""
+
+func _watch_hud_build() -> void:
+	if _watch_hud:
+		_watch_hud.queue_free()
+	_watch_hud = PanelContainer.new()
+	_watch_hud.add_theme_stylebox_override("panel", UI.box(UI.BG, UI.BRASS, 1, 4, 14, 0.9))
+	_watch_hud.mouse_filter = Control.MOUSE_FILTER_STOP
+	ui.add_child(_watch_hud)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.custom_minimum_size = Vector2(300, 0)
+	_watch_hud.add_child(v)
+	_watch_status = UI.label("", 20, UI.BRASS, "sc")
+	v.add_child(_watch_status)
+	_watch_note = UI.label("", 17, UI.DIM, "fell_i")
+	_watch_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_watch_note.custom_minimum_size = Vector2(300, 0)
+	_watch_note.max_lines_visible = 2
+	v.add_child(_watch_note)
+	var r1 := HBoxContainer.new()
+	r1.add_theme_constant_override("separation", 6)
+	v.add_child(r1)
+	_watch_pause_b = UI.button("Pause", _watch_toggle, 18)
+	_watch_pause_b.custom_minimum_size = Vector2(92, 0)
+	r1.add_child(_watch_pause_b)
+	r1.add_child(UI.button("Slower", _watch_pace.bind(-1), 18))
+	_watch_pace_l = UI.label("1×", 20, UI.INK, "sans_b")
+	_watch_pace_l.custom_minimum_size = Vector2(36, 0)
+	_watch_pace_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r1.add_child(_watch_pace_l)
+	r1.add_child(UI.button("Faster", _watch_pace.bind(1), 18))
+	var r2 := HBoxContainer.new()
+	r2.add_theme_constant_override("separation", 6)
+	v.add_child(r2)
+	r2.add_child(UI.button("Take over", _watch_take_over, 18))
+	r2.add_child(UI.button("Leave", _watch_leave, 18))
+	ui.move_child(flash, -1)
+	ui.move_child(fade, -1)
+	page.reserve_bottom = 190.0
+	_watch_hud_sync()
+
+func _watch_hud_sync() -> void:
+	if _watch_hud == null:
+		return
+	var vs := ui.size if ui.size.x > 0 else Vector2(1920, 1080)
+	var ms := _watch_hud.get_combined_minimum_size()
+	_watch_hud.size = ms
+	_watch_hud.position = Vector2(vs.x - ms.x - 24, vs.y - ms.y - 20)
+	_watch_status.text = "Watching the AI" + ("  ·  paused" if _watch_paused else "")
+	_watch_note.text = _watch_line
+	_watch_pause_b.text = "Resume" if _watch_paused else "Pause"
+	var pc := float(WATCH_PACES[_watch_pace_i])
+	_watch_pace_l.text = ("½×" if pc < 1.0 else "%d×" % int(pc))
+
+func _watch_toggle() -> void:
+	_watch_paused = not _watch_paused
+	_watch_hud_sync()
+
+func _watch_pace(d: int) -> void:
+	_watch_pace_i = clampi(_watch_pace_i + d, 0, WATCH_PACES.size() - 1)
+	_watch_hud_sync()
+
+## the player takes the sergeant from here; from now on the game saves as any other
+func _watch_take_over() -> void:
+	Game.spectate = false
+	st.I.B.ls_freeze(false)
+	if _watch_hud:
+		_watch_hud.queue_free()
+		_watch_hud = null
+	page.reserve_bottom = 0.0
+	st.run("__saveNow")
+
+func _watch_leave() -> void:
+	st.run("showTitle")
 
 func _autoplay(delta: float, v: String) -> void:
 	_auto_t -= delta

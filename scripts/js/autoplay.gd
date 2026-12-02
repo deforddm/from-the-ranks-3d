@@ -61,6 +61,15 @@ func act(v: String) -> String:
 		if ch.is_empty():
 			st.click(sh)
 			return "sheet-click"
+		# Leaning forward: a choice that backs out ("Not yet.", "Leave him.") is taken only now and then when
+		# something else is on offer, so a watched run keeps moving instead of pacing at the same door.
+		var fwd := []
+		for b in ch:
+			var tl: String = st.dom.text_of(b).strip_edges().to_lower()
+			if not (tl.begins_with("not yet") or tl.begins_with("leave")):
+				fwd.append(b)
+		if fwd.size() and fwd.size() < ch.size() and rng.randf() < 0.9:
+			ch = fwd
 		var b2 = ch[rng.randi() % ch.size()]
 		st.click(b2)
 		return "choose:" + st.dom.text_of(b2).strip_edges().left(40)
