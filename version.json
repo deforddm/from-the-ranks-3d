@@ -1,6 +1,6 @@
 {
-  "version": "0.62",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/070078597234b05c7e032dee85d31d81a957ef74/FromTheRanks-windows.zip",
-  "zip_sha256": "c7ed092c385b237dad8e6d1138161376961253a88ee363356fb5437023b3e2be",
-  "notes": "The Rhivi barrow is no longer an empty room: the dead lie on the slab under a hide with bronze laid beside them, ochre spilled round the bier, roots through the walls and dust hanging in the cold air"
+  "version": "0.63",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/e200d69d2a1f9efb11b23460e9fdbbf039b9bd55/FromTheRanks-windows.zip",
+  "zip_sha256": "1129ce4482def4db391cd7fc8fbbfd0b7a4ce6001688747c1133eeb6fd18d036",
+  "notes": "Cart roads now fray softly into the grass instead of ending in a hard edge, and no longer look spiky at night"
 }
