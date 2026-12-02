@@ -498,6 +498,9 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3.ONE * 0.4
 			m.roughness = 1.0
+		"tuft_night":
+			m.albedo_color = Color("#6a705a")
+			m.roughness = 1.0
 		"rut":
 			m.albedo_color = Color(0.13, 0.1, 0.07, 0.55)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -547,6 +550,38 @@ func _meadow(sd: int, cols: Array) -> NoiseTexture2D:
 
 ## setts, eight courses to the texture, each course offset, the stones a little uneven in size and colour;
 ## returns [albedo, normal]
+static var _road_mat: ShaderMaterial
+## the cart road's bed: packed earth whose two edges fray into the grass, the fray wandering along its length
+static func _road_soft() -> ShaderMaterial:
+	if _road_mat != null:
+		return _road_mat
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 q = wp.xz * 0.4;
+	ALBEDO = texture(tex, q).rgb;
+	NORMAL_MAP = texture(nrm, q).rgb;
+	NORMAL_MAP_DEPTH = 1.2;
+	ROUGHNESS = 1.0;
+	float wob = texture(tex, wp.xz * 0.09 + vec2(0.31, 0.7)).r * 3.0 - 0.75;
+	float wob2 = texture(tex, wp.xz * 0.09 + vec2(0.77, 0.12)).r * 3.0 - 0.75;
+	float v = UV.y;
+	float lo = clamp(0.2 + wob * 0.18, 0.04, 0.42);
+	float hi = clamp(0.2 + wob2 * 0.18, 0.04, 0.42);
+	ALPHA = smoothstep(0.0, lo, v) * smoothstep(1.0, 1.0 - hi, v);
+}
+"""
+	_road_mat = ShaderMaterial.new()
+	_road_mat.shader = sh
+	_road_mat.set_shader_parameter("tex", Build.noise_tex(71, 0.5, Color("#2e2419"), Color("#54412e"), false, 256, 2))
+	_road_mat.set_shader_parameter("nrm", Build.noise_tex(72, 0.6, Color.BLACK, Color.WHITE, true, 256, 2))
+	return _road_mat
+
 static var _setts_cache: Array = []
 static var _gravel_cache: Array = []
 
@@ -2425,15 +2460,18 @@ func _barrow(c: Vector3) -> void:
 func _road(p: Vector3, x: int, y: int) -> void:
 	var along_x := _cell(x - 1, y) in ["_", "<", ">"] or _cell(x + 1, y) in ["_", "<", ">"] or not (_cell(x, y - 1) in ["_", "<", ">"] or _cell(x, y + 1) in ["_", "<", ">"])
 	var rot := Vector3(0, 0 if along_x else PI / 2, 0)
-	var bed := Build.box(props, Vector3(T * 1.02, 0.04, T * 0.82), _m("road"), p + Vector3(0, 0.02, 0), rot)
+	# the bed thins out into the grass at its edges, no hard kerb
+	var bpm := PlaneMesh.new()
+	bpm.size = Vector2(T * 1.02, T * 1.45)
+	var bed := Build.mesh(props, bpm, _road_soft(), p + Vector3(0, 0.025, 0), rot, Vector3.ONE, false)
 	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for side in [-1, 1]:
 		var off := Vector3(0, 0, side * 0.42) if along_x else Vector3(side * 0.42, 0, 0)
 		var rut := Build.box(props, Vector3(T, 0.012, 0.2), _m("rut"), p + off + Vector3(0, 0.045, 0), rot)
 		rut.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in 7:
+	for i in (4 if look["time"] != "night" else 0):
 		var t := rng.randf_range(-T / 2, T / 2)
-		var q := rng.randf_range(-0.12, 0.12) if i < 3 else (rng.randf_range(0.72, 0.9) * (1 if i % 2 else -1))
+		var q := rng.randf_range(-0.1, 0.1) if i < 2 else (rng.randf_range(0.8, 0.95) * (1 if i % 2 else -1))
 		_tuft(p + (Vector3(t, 0, q) if along_x else Vector3(q, 0, t)) + Vector3(0, 0.04, 0))
 	if rng.randf() < 0.3:
 		var t2 := rng.randf_range(-0.6, 0.6)
@@ -2526,7 +2564,8 @@ func _bank_height(wv: PackedVector3Array, q: Vector3) -> float:
 
 func _tuft(p: Vector3) -> void:
 	for i in 3:
-		Build.cyl(props, 0.0, 0.05, rng.randf_range(0.3, 0.55), _m("dry" if look["time"] != "night" else "leaf"), p + Vector3(rng.randf_range(-0.1, 0.1), 0.2, rng.randf_range(-0.1, 0.1)), Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)), 4)
+		var bl := Build.cyl(props, 0.0, 0.04, rng.randf_range(0.25, 0.5), _m("dry" if look["time"] != "night" else "tuft_night"), p + Vector3(rng.randf_range(-0.1, 0.1), 0.2, rng.randf_range(-0.1, 0.1)), Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)), 4)
+		bl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _tree(p: Vector3, dead: bool, s := 1.0) -> void:
 	var h := rng.randf_range(3.0, 4.2) * s
