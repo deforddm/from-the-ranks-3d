@@ -249,8 +249,13 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_texture = Build.noise_tex(41, 0.06, Color("#4a2e24"), Color("#6a4232"), false, 256, 3)
 			m.uv1_triplanar = true
 			m.uv1_scale = Vector3(0.35, 0.35, 0.35)
-		"leaf":
-			m.albedo_color = Color("#2e3e1e")
+		"leaf", "leaf2":
+			# dappled leaf: a fine noise of darker and lighter green laid to the world, two shades for the masses
+			var two := nm == "leaf2"
+			m.albedo_texture = Build.noise_tex(61 if two else 62, 0.09, Color("#1c2c16") if not two else Color("#22321a"), Color("#3a5026") if not two else Color("#465a2c"), false, 256, 3)
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.6
 			m.roughness = 1.0
 		"hedge", "hedge_top":
 			# small dark leaves, lighter on top where the shears have opened the hedge to the sky
@@ -891,7 +896,9 @@ func _tile(x: int, y: int, c: String) -> void:
 					for k in 2:
 						var a := rng.randf() * TAU
 						var lp := p + j + Vector3(cos(a) * 1.45, 1.9 + k * 0.3, sin(a) * 1.45)
-						Build.box(props, Vector3(0.02, 0.4, 0.02), _m("rope"), lp + Vector3(0, 0.3, 0))
+						# the cord runs up into the crown, so the lantern hangs from a bough and doesn't float
+						var cl := 3.0 - (lp.y - (p + j).y) - 0.1
+						Build.box(props, Vector3(0.02, cl, 0.02), _m("rope"), lp + Vector3(0, 0.1 + cl / 2, 0))
 						Build.lantern(props, lp, 0.9, 5.0, Color(1.0, 0.72, 0.42) if k == 0 else Color(1.0, 0.55, 0.35))
 		"A":
 			if wall == "hedge" or decor.begins_with("estate"):
@@ -1069,7 +1076,7 @@ func _tile(x: int, y: int, c: String) -> void:
 		mo.position = p + Vector3(0, 0.012, 0)
 		mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		props.add_child(mo)
-	if c == "," and look["ground"] in ["grass", "heath", "lawn"] and decor != "estate_storm" and rng.randf() < 0.6:
+	if c == "," and look["ground"] in ["grass", "heath"] and rng.randf() < 0.6:
 		_tuft(p + j)
 
 ## where a roof meets the open air: a stone coping along the edge, and the house's own wall dropping away below it,
@@ -1531,12 +1538,17 @@ func _bush(p: Vector3, s: float) -> void:
 ## the open tiles, thin on the tracks, none in the walls, and on out past the map's edge so the plain doesn't stop
 func _meadow_grass() -> void:
 	var g: String = look["ground"]
-	if g != "grass" and g != "heath":
+	var lawn := g == "lawn" and decor != "estate_storm"
+	if g != "grass" and g != "heath" and not lawn:
 		return
 	var heath := g == "heath"
 	var t: String = look["time"]
 	var lo := Color("#3e4a24") if not heath else Color("#463f25")
 	var hi := Color("#7a7a3c") if not heath else Color("#857246")
+	if lawn:
+		# Simtal's lawn: clipped short and kept green
+		lo = Color("#2e4a22")
+		hi = Color("#56783a")
 	if t == "night":
 		# under the moon the blades catch more light than the earth between them
 		lo = lo.lightened(0.15)
@@ -1571,14 +1583,21 @@ func _meadow_grass() -> void:
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 varying float tipv;
 varying vec3 tint;
-void vertex() { tipv = COLOR.r; tint = INSTANCE_CUSTOM.rgb; NORMAL = vec3(0.0, 1.0, 0.0); }
+void vertex() {
+	tipv = COLOR.r; tint = INSTANCE_CUSTOM.rgb; NORMAL = vec3(0.0, 1.0, 0.0);
+	// the wind goes over the grass in long slow waves, the tips moving and the roots still
+	vec3 wp = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float w = sin(TIME * 1.3 + wp.x * 0.35 + wp.z * 0.2) * 0.5 + sin(TIME * 2.7 + wp.x * 1.1) * 0.15;
+	VERTEX.x += w * 0.18 * COLOR.r * COLOR.r;
+	VERTEX.z += w * 0.06 * COLOR.r * COLOR.r;
+}
 void fragment() { NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); ALBEDO = mix(tint * 0.7, tint, tipv); ROUGHNESS = 1.0; }
 """
 	var smat := ShaderMaterial.new()
 	smat.shader = sh
 	mesh.surface_set_material(0, smat)
 	var pts: Array = []
-	var margin := 7 if not low else 4
+	var margin := 0 if lawn else (7 if not low else 4)
 	for y in range(-margin, H + margin):
 		for x in range(-margin, W + margin):
 			var c := _cell(x, y)
@@ -1602,6 +1621,8 @@ void fragment() { NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xy
 	mm.instance_count = pts.size()
 	for i in pts.size():
 		var s := rng.randf_range(0.4, 0.7) if not low else rng.randf_range(0.5, 0.8)
+		if lawn:
+			s *= 0.45
 		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.3, s, s * 1.3))
 		mm.set_instance_transform(i, Transform3D(b, pts[i]))
 		mm.set_instance_custom_data(i, lo.lerp(hi, rng.randf_range(0.0, 1.0)))
@@ -1622,14 +1643,29 @@ func _tree(p: Vector3, dead: bool, s := 1.0) -> void:
 			var a := rng.randf() * TAU
 			Build.beam(props, p + Vector3(0, h * rng.randf_range(0.55, 0.9), 0), p + Vector3(cos(a) * 1.2, h * rng.randf_range(0.9, 1.2), sin(a) * 1.2), 0.08, _m("wood_dark"))
 	else:
-		var c := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 1.4 * s
-		sm.height = 2.2 * s
-		c.mesh = sm
-		c.material_override = _m("leaf")
-		c.position = p + Vector3(0, h, 0)
-		props.add_child(c)
+		# a crown of several rounded masses of leaf, not one ball: a big one in the middle, smaller ones around
+		# and above it, each a shade different, so the tree has a shape and the light breaks over it
+		var masses := [[Vector3(0, 0, 0), 1.15], [Vector3(0.75, -0.25, 0.3), 0.8], [Vector3(-0.7, -0.15, -0.35), 0.85],
+			[Vector3(0.2, 0.55, -0.5), 0.75], [Vector3(-0.35, 0.5, 0.55), 0.7], [Vector3(0.3, -0.35, -0.75), 0.65]]
+		var tilt := rng.randf() * TAU
+		for mz in masses:
+			var o: Vector3 = (mz[0] as Vector3).rotated(Vector3.UP, tilt)
+			var r: float = mz[1] * s * rng.randf_range(0.9, 1.1)
+			var c := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = r
+			sm.height = r * 1.7
+			sm.radial_segments = 14
+			sm.rings = 8
+			c.mesh = sm
+			c.material_override = _m("leaf" if rng.randf() < 0.6 else "leaf2")
+			c.position = p + Vector3(0, h, 0) + o * s
+			c.rotation.y = rng.randf() * TAU
+			props.add_child(c)
+		# a couple of limbs reaching up into the crown
+		for i in 2:
+			var a := tilt + i * PI + 0.6
+			Build.beam(props, p + Vector3(0, h * 0.62, 0), p + Vector3(cos(a) * 0.7 * s, h * 0.95, sin(a) * 0.7 * s), 0.08 * s, _m("wood_dark"))
 
 func _tent(p: Vector3, big: bool, s := 1.0) -> void:
 	var w := (1.9 if big else 1.5) * s
