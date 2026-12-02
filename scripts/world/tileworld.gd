@@ -454,6 +454,21 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_color = Color(0.13, 0.1, 0.07, 0.55)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.roughness = 0.8
+		"scuff":
+			var gr := Gradient.new()
+			gr.set_color(0, Color(0.17, 0.13, 0.09, 0.7))
+			gr.set_color(1, Color(0.17, 0.13, 0.09, 0.0))
+			gr.add_point(0.55, Color(0.17, 0.13, 0.09, 0.45))
+			var gt := GradientTexture2D.new()
+			gt.gradient = gr
+			gt.fill = GradientTexture2D.FILL_RADIAL
+			gt.fill_from = Vector2(0.5, 0.5)
+			gt.fill_to = Vector2(1.0, 0.5)
+			gt.width = 128
+			gt.height = 128
+			m.albedo_texture = gt
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 1.0
 		"track":
 			m.albedo_color = Color(0.2, 0.16, 0.12, 0.55)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -998,8 +1013,13 @@ func _tile(x: int, y: int, c: String) -> void:
 		"_":
 			_road(p, x, y)
 		":":
-			var tp := Build.box(props, Vector3(T * 0.9, 0.02, T * 0.9), _m("track"), p + Vector3(0, 0.01, 0), Vector3(0, rng.randf(), 0))
-			tp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# trampled ground: a couple of soft overlapping scuffs of bare earth, never a square
+			for k in 2:
+				var pm := PlaneMesh.new()
+				pm.size = Vector2(2.4, 2.4)
+				var tp := Build.mesh(props, pm, _m("scuff"), p + Vector3(rng.randf_range(-0.3, 0.3), 0.012 + k * 0.004, rng.randf_range(-0.3, 0.3)), Vector3(0, rng.randf() * TAU, 0), Vector3(rng.randf_range(0.9, 1.3), 1.0, rng.randf_range(0.6, 0.9)), false)
+			if rng.randf() < 0.6:
+				Build.rock(props, p + j * 0.6 + Vector3(0, 0.02, 0), rng.randf_range(0.08, 0.14), rng.randi() % 9999, _m("stone_dark"), 0.4)
 		"*":
 			for i in 4:
 				_tuft(p + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8)))
