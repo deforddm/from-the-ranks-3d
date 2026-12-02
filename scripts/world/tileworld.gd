@@ -135,10 +135,17 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_texture = Build.noise_tex(33, 0.025, Color("#3a3a24"), Color("#5e5232"))
 			m.uv1_scale = Vector3(8, 8, 1)
 		"cobble":
-			m.albedo_texture = Build.noise_tex(34, 0.09, Color("#3a3632"), Color("#5c5650"), false, 512, 2)
+			# the city's setts: rounded stones in rough courses, each its own shade, dark joints between, laid to the world
+			# so a stone is the same size on every street and every board
+			var st := _setts()
+			m.albedo_texture = st[0]
 			m.normal_enabled = true
-			m.normal_texture = Build.noise_tex(35, 0.12, Color.BLACK, Color.WHITE, true, 512, 2)
-			m.uv1_scale = Vector3(10, 10, 1)
+			m.normal_texture = st[1]
+			m.normal_scale = 0.8
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.22
+			m.roughness = 0.75
 		"roof":
 			m.albedo_texture = Build.noise_tex(36, 0.05, Color("#3a2620"), Color("#5c3a2c"), false, 256, 3)
 			m.uv1_scale = Vector3(1, 1, 1)
@@ -260,6 +267,55 @@ func _m(nm: String) -> StandardMaterial3D:
 			return Build.mat(nm)
 	_mats[nm] = m
 	return m
+
+## setts, eight courses to the texture, each course offset, the stones a little uneven in size and colour;
+## returns [albedo, normal]
+func _setts() -> Array:
+	var N := 256
+	var col := Image.create(N, N, false, Image.FORMAT_RGB8)
+	var bump := Image.create(N, N, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 61
+	var n := FastNoiseLite.new()
+	n.seed = 62
+	n.frequency = 0.08
+	var rows := 8
+	var rh := N / rows
+	for ry in rows:
+		# stones along this course: start offset and widths that wrap exactly
+		var cuts: Array[int] = []
+		var xx := int(r.randi() % 20)
+		var start := xx
+		while xx < start + N - 22:
+			cuts.append(xx)
+			xx += r.randi_range(26, 38)
+		cuts.append(start + N)
+		for k in cuts.size() - 1:
+			var a := cuts[k]
+			var b := cuts[k + 1]
+			var c := Color("#3e3a35").lerp(Color("#6a6259"), r.randf()).lerp(Color("#4a4438"), r.randf() * 0.3)
+			var cx := (a + b) / 2.0
+			var cy := ry * rh + rh / 2.0
+			var hw := (b - a) / 2.0
+			var hh := rh / 2.0
+			for py in range(ry * rh, ry * rh + rh):
+				for px in range(a, b):
+					var u := absf(px - cx) / hw
+					var v := absf(py - cy) / hh
+					var d := maxf(u, v) * 0.6 + sqrt(u * u + v * v) * 0.4
+					var wx := px % N
+					var hgt := clampf((1.0 - d) * 5.0, 0.0, 1.0)
+					var e := n.get_noise_2d(wx, py) * 0.08
+					var cc := c.darkened(0.15 - hgt * 0.15 + e)
+					if hgt <= 0.02:
+						cc = Color("#241f19")
+					col.set_pixel(wx, py, cc)
+					var g := sqrt(hgt) * 0.85 + e
+					bump.set_pixel(wx, py, Color(g, g, g))
+	bump.bump_map_to_normal_map(6.0)
+	bump.generate_mipmaps()
+	col.generate_mipmaps()
+	return [ImageTexture.create_from_image(col), ImageTexture.create_from_image(bump)]
 
 ## the terrace's marble: two by two flags to a texture repeat, half-bond, a joint between each and a faint vein
 func _flags() -> ImageTexture:
