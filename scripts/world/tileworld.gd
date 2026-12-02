@@ -606,7 +606,7 @@ func _ground() -> void:
 			var p := Vector3(rng.randf_range(-w, w), -8.5, rng.randf_range(-h, h))
 			if absf(p.x) < w / 2 + 2 and absf(p.z) < h / 2 + 2:
 				continue
-			Build.box(props, Vector3(rng.randf_range(3, 7), rng.randf_range(4, 12), rng.randf_range(3, 7)), _m("brick"), p + Vector3(0, 3, 0))
+			_far_house(p + Vector3(0, -0.4, 0), rng.randf_range(3, 6), rng.randf_range(3.5, 7.0), rng.randf_range(3, 6))
 			if rng.randf() < 0.5:
 				var l := OmniLight3D.new()
 				l.light_color = Color("#ffb060")
@@ -1220,6 +1220,32 @@ func _house(p: Vector3, h0: float) -> void:
 			var lp := p + out * (T / 2 + 0.35) + Vector3(0, 2.1, 0)
 			Build.box(props, Vector3(0.05, 0.05, 0.4), _m("iron"), p + out * (T / 2 + 0.17) + Vector3(0, 2.35, 0), Vector3(0, a, 0))
 			Build.lantern(props, lp, 1.1 if night else 0.3, 6.5, Color(0.42, 0.62, 1.0))
+
+## a house seen from the roofs: walls, a pitched roof with a chimney, and a few windows lit
+func _far_house(base: Vector3, bw: float, hh: float, bd: float) -> void:
+	var turn := PI / 2 if rng.randf() < 0.5 else 0.0
+	var hn := Node3D.new()
+	hn.position = base
+	hn.rotation.y = turn + rng.randf_range(-0.06, 0.06)
+	props.add_child(hn)
+	Build.box(hn, Vector3(bw, hh, bd), _m("brick" if rng.randf() < 0.65 else "plaster"), Vector3(0, hh / 2, 0))
+	var pr := PrismMesh.new()
+	var rh := rng.randf_range(1.2, 2.0)
+	pr.size = Vector3(bw + 0.5, rh, bd + 0.5)
+	Build.mesh(hn, pr, _m("roof"), Vector3(0, hh + rh / 2, 0))
+	if rng.randf() < 0.7:
+		Build.box(hn, Vector3(0.45, 1.3, 0.45), _m("brick"), Vector3(bw * rng.randf_range(-0.3, 0.3), hh + rh * 0.6, bd * 0.2))
+	for face in 4:
+		var a := face * PI / 2
+		var out := Vector3(sin(a), 0, cos(a))
+		var half := (bd if face % 2 == 0 else bw) / 2.0
+		var span := (bw if face % 2 == 0 else bd) / 2.0 - 0.6
+		for row in int(hh / 2.2):
+			if rng.randf() < 0.55:
+				continue
+			var side := Vector3(cos(a), 0, -sin(a)) * rng.randf_range(-span, span)
+			var win := Build.box(hn, Vector3(0.4, 0.55, 0.05), _m("glow") if rng.randf() < 0.6 else _m("black"), out * (half + 0.03) + side + Vector3(0, hh - 1.0 - row * 2.2, 0), Vector3(0, a, 0))
+			win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # inside a house: lamps on the walls, and one hung low over the room
 func _indoor_lights() -> void:
