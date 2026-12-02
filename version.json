@@ -1,6 +1,6 @@
 {
-  "version": "0.4",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/66ebb7ac6f694397d6f80c43ddce41a30fec94c6/FromTheRanks-windows.zip",
-  "zip_sha256": "45b6ab69359461cb948e74f3318bf6a3efc090a5678fc924f3a45298173a770e",
-  "notes": "Fights that start right after a scene now open square-on instead of at a skewed angle, and the Lakefront quay has lanterns along the water."
+  "version": "0.5",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/ab03cf40eae61f5ff9b27b4304a07951872ddc4d/FromTheRanks-windows.zip",
+  "zip_sha256": "e675350f2e7e4b07f95f71f863f750e16fb582208c491c53ea8afae94672f18e",
+  "notes": "Fight boards blend into the land around them and show faint grid lines, and when every step would draw a free swing the warning shows once under your soldier instead of on every tile."
 }
