@@ -951,6 +951,23 @@ func _frozen(p: Vector3, x: int, y: int) -> void:
 		Build.mesh(fn, Build.rock_mesh(hash(Vector2i(x + 3, y)) % 9999, 0.22, 0.3, 0.7), _m("marble"), Vector3(T * 0.32, 0.12, T * 0.3))
 	_houses.append(fn)
 
+## on a fight in the hills a wall is a grassed mound, the way the original draws it, and in the Gadrobi Hills
+## a mound is a barrow: turf over it, and now and then a kerb-stone standing at its foot or a clump of gorse
+func _mound(p: Vector3, x: int, y: int) -> void:
+	var mn := Node3D.new()
+	mn.position = p
+	props.add_child(mn)
+	var sd := hash(Vector2i(x, y)) % 9999
+	# wide enough that neighbouring mounds run together into one long barrow
+	Build.mesh(mn, Build.rock_mesh(sd, T * 0.8, 0.07, 0.72), _m("heath"), Vector3(0, 0.0, 0), Vector3(0, float(sd % 7), 0))
+	var h := float(hash(Vector2i(y, x)) % 1000) / 1000.0
+	if h < 0.3:
+		var a := h * 20.0
+		Build.box(mn, Vector3(0.32, 1.1, 0.2), _m("stone"), Vector3(cos(a) * T * 0.52, 0.45, sin(a) * T * 0.52), Vector3(0.08, a, -0.06))
+	elif h < 0.55:
+		_bush(p + Vector3(T * 0.3, 0.35, -T * 0.25), 0.55)
+	_houses.append(mn)
+
 func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 	match wall:
 		"rubble":
@@ -968,6 +985,9 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 			if rng.randf() < 0.3:
 				Build.rock(props, p + Vector3(0, 0.3, 0), 0.7, rng.randi() % 9999, _m("stone"), 0.6)
 		"crag":
+			if low and decor.begins_with("hills"):
+				_mound(p, x, y)
+				return
 			Build.rock(props, p + Vector3(0, 0.9, 0), 1.3, rng.randi() % 9999, _m("stone"), rng.randf_range(1.0, 1.8))
 			if rng.randf() < 0.4:
 				_bush(p + Vector3(0.6, 0, 0.6), 0.8)
