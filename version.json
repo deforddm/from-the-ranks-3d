@@ -1,6 +1,6 @@
 {
-  "version": "0.38",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/b3b3c653ddb7f8a8dc39300ac53f9ec972ec62d9/FromTheRanks-windows.zip",
-  "zip_sha256": "f838fff34af8a99e3d7358dc96ed649278ab0fa5e331319ed2a0350d279457fc",
-  "notes": "The long barrow in the Gadrobi Hills is now ringed by weathered standing stones, each its own height and lean, where it used to be a row of green humps. The barrow stones on the quorl hill match."
+  "version": "0.39",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d37aa11568bf7ab44a1c97628c2dca895ed7b7b9/FromTheRanks-windows.zip",
+  "zip_sha256": "7ef5ee5392bdaa93413632e720730cd50d01667919a0665cac3df0b5accac600",
+  "notes": "Bushes are now clumps of leaf instead of single balls, gorse and heather on the hills; the turf banks round the hill maps are rounded hummocks in the land's own colour instead of green blocks; and the hill grass shows up better against the heath."
 }
