@@ -1158,7 +1158,10 @@ func _tile(x: int, y: int, c: String) -> void:
 			# crates set side by side, the third stacked on the first; each with dark corner battens and bands
 			var spots := [Vector3(-0.42, 0, -0.3), Vector3(0.42, 0, 0.25), Vector3(-0.42, 0, -0.3)]
 			var first_s := 0.0
-			for i in rng.randi_range(2, 3):
+			var n_crates := rng.randi_range(2, 3)
+			if decor == "vault" and x == W / 2 - 1:
+				n_crates = 2  # the lantern stands on the first crate: stack nothing on it, or it shines out through the cracks
+			for i in n_crates:
 				var s := rng.randf_range(0.55, 0.75)
 				if i == 0:
 					first_s = s
@@ -1174,6 +1177,11 @@ func _tile(x: int, y: int, c: String) -> void:
 				if decor == "vault" and i == 0 and x == W / 2 - 1:
 					# the one lantern in the middle of the room, standing on a crate
 					Build.lantern(crate, Vector3(0, s / 2 + 0.14, 0), 1.8, 8.0, Color(1.0, 0.72, 0.42))
+					# the crate under the lamp throws no shadow of its own, or it blacks out a square of floor round itself
+					crate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					for part in crate.get_children():
+						if part is GeometryInstance3D:
+							(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				elif decor == "vault":
 					# Moranth munitions: a red wax seal on every lid, and a cord round the crate
 					Build.cyl(crate, 0.12, 0.12, 0.03, _m("seal"), Vector3(0, s / 2 + 0.015, 0), Vector3.ZERO, 12)
