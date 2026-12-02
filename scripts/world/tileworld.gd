@@ -371,7 +371,8 @@ func _m(nm: String) -> StandardMaterial3D:
 		"cloth_blue":
 			m.albedo_color = Color("#2c3e62")
 		"rope":
-			m.albedo_color = Color("#8a7448")
+			m.albedo_color = Color("#6e5a36")
+			m.roughness = 0.95
 		"seal":
 			m.albedo_color = Color("#7a1e16")
 			m.roughness = 0.5
@@ -425,6 +426,19 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3(0.28, 0.28, 0.28)
 			m.roughness = 0.7 if nm == "slates" else 0.85
+		"road":
+			m.albedo_texture = Build.noise_tex(71, 0.5, Color("#2e2419"), Color("#54412e"), false, 256, 2)
+			m.normal_enabled = true
+			m.normal_texture = Build.noise_tex(72, 0.6, Color.BLACK, Color.WHITE, true, 256, 2)
+			m.normal_scale = 1.2
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.4
+			m.roughness = 1.0
+		"rut":
+			m.albedo_color = Color(0.13, 0.1, 0.07, 0.55)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.8
 		"track":
 			m.albedo_color = Color(0.2, 0.16, 0.12, 0.55)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -958,8 +972,7 @@ func _tile(x: int, y: int, c: String) -> void:
 				return
 			_lamp_post(p, c == "l")
 		"_":
-			var tr := Build.box(props, Vector3(T, 0.02, T * 0.6), _m("track"), p + Vector3(0, 0.01, 0))
-			tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_road(p, x, y)
 		":":
 			var tp := Build.box(props, Vector3(T * 0.9, 0.02, T * 0.9), _m("track"), p + Vector3(0, 0.01, 0), Vector3(0, rng.randf(), 0))
 			tp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1011,7 +1024,7 @@ func _tile(x: int, y: int, c: String) -> void:
 			if wall == "void":
 				_barrel(p + j * 0.6)
 			else:
-				Build.box(props, Vector3(0.16, 1.5, 0.16), _m("wood"), p + Vector3(0, 0.75, 0), Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1)))
+				_stake(p + j * 0.4)
 		"M":
 			if _cell(x + 1, y) == "M" and _cell(x, y + 1) == "M" and _cell(x + 1, y + 1) == "M":
 				if _cell(x - 1, y) != "M" and _cell(x, y - 1) != "M":
@@ -1819,6 +1832,58 @@ func _barrow(c: Vector3) -> void:
 	Build.box(props, Vector3(0.5, 0.2, 1.1), _m("pale_stone"), c + Vector3(2.1, 0.68, 0), Vector3(0, 0, 0.35))
 	for sz in [-0.48, 0.48]:
 		Build.box(props, Vector3(0.36, 0.7, 0.2), _m("pale_stone"), c + Vector3(2.28, 0.3, sz), Vector3(0, 0, 0.12))
+
+## a cart road: packed earth a little proud of the grass, two dark wheel ruts and a ridge of grass between them,
+## a stone or two pressed in; it runs along whichever way its neighbours do
+func _road(p: Vector3, x: int, y: int) -> void:
+	var along_x := _cell(x - 1, y) in ["_", "<", ">"] or _cell(x + 1, y) in ["_", "<", ">"] or not (_cell(x, y - 1) in ["_", "<", ">"] or _cell(x, y + 1) in ["_", "<", ">"])
+	var rot := Vector3(0, 0 if along_x else PI / 2, 0)
+	var bed := Build.box(props, Vector3(T * 1.02, 0.04, T * 0.82), _m("road"), p + Vector3(0, 0.02, 0), rot)
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for side in [-1, 1]:
+		var off := Vector3(0, 0, side * 0.42) if along_x else Vector3(side * 0.42, 0, 0)
+		var rut := Build.box(props, Vector3(T, 0.012, 0.2), _m("rut"), p + off + Vector3(0, 0.045, 0), rot)
+		rut.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 7:
+		var t := rng.randf_range(-T / 2, T / 2)
+		var q := rng.randf_range(-0.12, 0.12) if i < 3 else (rng.randf_range(0.72, 0.9) * (1 if i % 2 else -1))
+		_tuft(p + (Vector3(t, 0, q) if along_x else Vector3(q, 0, t)) + Vector3(0, 0.04, 0))
+	if rng.randf() < 0.3:
+		var t2 := rng.randf_range(-0.6, 0.6)
+		var sd := 0.42 * (1 if rng.randf() < 0.5 else -1)
+		var pd := Build.cyl(props, 0.17, 0.17, 0.01, _m("puddle"), p + (Vector3(t2, 0.052, sd) if along_x else Vector3(sd, 0.052, t2)), Vector3.ZERO, 14)
+		pd.scale = Vector3(1.6, 1, 0.75) if along_x else Vector3(0.75, 1, 1.6)
+		pd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if rng.randf() < 0.5:
+		var e := rng.randf_range(-T / 2, T / 2)
+		var q := rng.randf_range(-0.75, 0.75)
+		Build.rock(props, p + (Vector3(e, 0.03, q) if along_x else Vector3(q, 0.03, e)), rng.randf_range(0.08, 0.16), rng.randi() % 9999, _m("stone_dark"), 0.4)
+
+## a tether stake: a stout post, axe-pointed and driven at a lean, a rope bound round its head and a coil
+## of it lying in the grass, with a short peg or two beside it
+func _stake(p: Vector3) -> void:
+	var n := Node3D.new()
+	props.add_child(n)
+	n.position = p
+	n.rotation = Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.12, 0.12))
+	var hh := rng.randf_range(1.1, 1.5)
+	Build.cyl(n, 0.1, 0.12, hh, _m("wood"), Vector3(0, hh / 2, 0), Vector3.ZERO, 7)
+	var tip := Build.cyl(n, 0.0, 0.1, 0.14, _m("wood"), Vector3(0, hh + 0.07, 0), Vector3.ZERO, 7)
+	tip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 2:
+		Build.cyl(n, 0.125, 0.125, 0.05, _m("rope"), Vector3(0, hh - 0.18 - k * 0.07, 0), Vector3.ZERO, 10)
+	for k in 3:
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.17 + k * 0.035
+		tor.outer_radius = tor.inner_radius + 0.045
+		tor.rings = 16
+		tor.ring_segments = 6
+		Build.mesh(n, tor, _m("rope"), Vector3(0.45, 0.025 + (k % 2) * 0.02, 0.15), Vector3(0, 0, 0.05))
+	Build.box(n, Vector3(0.05, 0.05, 0.5), _m("rope"), Vector3(0.12, 0.2, 0.07), Vector3(0.6, 0.9, 0))
+	for k in rng.randi_range(1, 2):
+		var a := rng.randf() * TAU
+		Build.cyl(n, 0.04, 0.05, 0.35, _m("wood"), Vector3(cos(a) * 0.55, 0.15, sin(a) * 0.55), Vector3.ZERO, 6)
+	Build.rock(n, Vector3(0, 0, 0), 0.22, rng.randi() % 9999, _m("turf"), 0.3)
 
 func _tuft(p: Vector3) -> void:
 	for i in 3:
