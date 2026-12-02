@@ -863,7 +863,11 @@ func _light() -> void:
 				sm.sky_top_color = Color("#06080f")
 				sm.sky_horizon_color = Color("#1e2232")
 				sm.ground_horizon_color = Color("#0c0c10")
-				env.ambient_light_energy = 0.42
+				# the night sky is near black, so sky light left every wall turned from the moon a flat black
+				# shape; a moonlit blue ambient keeps the faces of houses and tents readable
+				env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+				env.ambient_light_color = Color("#34405e")
+				env.ambient_light_energy = 0.75
 				env.fog_light_color = Color("#161c2c")
 				env.fog_density = 0.014
 				env.volumetric_fog_albedo = Color("#3a4058")
