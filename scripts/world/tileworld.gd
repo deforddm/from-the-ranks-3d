@@ -78,6 +78,7 @@ var _lamps := 0
 var _area := ""  # the area's id, for the few touches that belong to one place (the Fete's bunting)
 var _posts: Array = []
 var _bank_top := {}
+var _tunnel_lamps := 0
 var _shore := -1  # on the Lakefront: the first row of dry quay below the water, or -1  # the tops of the lantern posts, for the bunting strung between them
 var _houses: Array = []  # each house, so the ones between the camera and the squad can duck out of the way
 
@@ -104,6 +105,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 	_area = seed_key
 	_shore = -1
 	_bank_top = {}
+	_tunnel_lamps = 0
 	if decor.begins_with("lakefront") and H > 0 and str(rows[0]).contains("~"):
 		_shore = 0
 		while _shore < H and str(rows[_shore]).contains("~"):
@@ -1371,6 +1373,8 @@ func _tile(x: int, y: int, c: String) -> void:
 			pd.scale = Vector3(rng.randf_range(0.22, 0.4), 1.0, rng.randf_range(0.14, 0.26))
 			pd.rotation.y = rot + rng.randf_range(-0.5, 0.5)
 			pd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if c == "." and decor == "tunnel":
+		_tunnel_floor(p)
 	if c in [".", ","] and look["ground"] == "cobble" and not low and wall != "void" and rng.randf() < 0.1:
 		# what a street gathers: a scatter of straw off a cart, a lost sett, a rag
 		var sp := p + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
@@ -1566,7 +1570,63 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 		"rock":
 			# on a fight board the rocks inside the grid sit lower, so no one hides behind them from the camera
 			var inside := low and absf(p.x) < W * T / 2.0 and absf(p.z) < H * T / 2.0
+			if inside and decor == "tunnel" and absf(p.x) < W * T / 2.0 - T and absf(p.z) < H * T / 2.0 - T:
+				_tunnel_fall(p)
+				return
 			Build.rock(props, p + Vector3(0, 0.45 if inside else 0.6, 0), 1.25, rng.randi() % 9999, _m("stone_dark" if look["time"] == "dark" else "stone"), rng.randf_range(0.55, 0.75) if inside else rng.randf_range(0.9, 1.3))
+
+## inside a sapper gallery a blocked square is where the roof came down: a heap of spoil and broken rock, and the
+## shoring the sappers put up after, a squared post with a cap board, wedged tight
+func _tunnel_fall(p: Vector3) -> void:
+	var j := Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2))
+	var mound := Build.mesh(props, Build.rock_mesh(rng.randi() % 9999, 1.0, 0.12, 0.45), _m("floor"), p + j + Vector3(0, 0.05, 0), Vector3(0, rng.randf() * TAU, 0))
+	mound.scale = Vector3(0.9, 1.0, 0.9)
+	# and one big slab that came down with it
+	Build.rock(props, p - j * 0.5 + Vector3(0, 0.35, 0), 0.6, rng.randi() % 9999, _m("stone"), 0.6)
+	for k in rng.randi_range(2, 4):
+		var rp := p + j + Vector3(rng.randf_range(-0.55, 0.55), 0.2, rng.randf_range(-0.55, 0.55))
+		Build.rock(props, rp, rng.randf_range(0.22, 0.42), rng.randi() % 9999, _m("stone_dark"), rng.randf_range(0.5, 0.8))
+	# the prop: a post on a sole plate, a cap board over it, a wedge driven in at the top
+	var side := Vector3(1 if rng.randf() < 0.5 else -1, 0, 0) * 0.55
+	var pp := p + side + Vector3(0, 0, rng.randf_range(-0.3, 0.3))
+	Build.box(props, Vector3(0.5, 0.08, 0.3), _m("wood_dark"), pp + Vector3(0, 0.04, 0))
+	Build.box(props, Vector3(0.2, 1.5, 0.2), _m("wood"), pp + Vector3(0, 0.83, 0), Vector3(0, 0, rng.randf_range(-0.05, 0.05)))
+	Build.box(props, Vector3(0.7, 0.1, 0.3), _m("wood_dark"), pp + Vector3(0, 1.63, 0), Vector3(0, rng.randf_range(-0.3, 0.3), 0))
+	Build.box(props, Vector3(0.06, 0.12, 0.22), _m("wood"), pp + Vector3(0.12, 1.52, 0), Vector3(0, 0, 0.4))
+
+## what lies about a gallery floor: spoil, a dropped pick, a sapper's lamp
+func _tunnel_floor(p: Vector3) -> void:
+	var roll := rng.randf()
+	var j := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
+	if roll < 0.12:
+		var sp := Build.mesh(props, Build.rock_mesh(rng.randi() % 9999, 0.4, 0.15, 0.4), _m("floor"), p + j, Vector3(0, rng.randf() * TAU, 0))
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for k in 3:
+			Build.box(props, Vector3(0.1, 0.07, 0.09), _m("stone"), p + j + Vector3(rng.randf_range(-0.45, 0.45), 0.035, rng.randf_range(-0.45, 0.45)), Vector3(0, rng.randf() * TAU, 0))
+	elif roll < 0.18:
+		# a pick left where it was dropped
+		var rot := rng.randf() * TAU
+		var tool := Node3D.new()
+		tool.position = p + j + Vector3(0, 0.04, 0)
+		tool.rotation.y = rot
+		props.add_child(tool)
+		Build.cyl(tool, 0.025, 0.03, 0.9, _m("wood"), Vector3(0, 0, 0), Vector3(PI / 2, 0, 0), 6)
+		Build.box(tool, Vector3(0.6, 0.05, 0.06), _m("iron"), Vector3(0, 0.02, 0.43), Vector3(0, 0, 0.12))
+	elif roll < 0.23 and _tunnel_lamps < 2:
+		# a sapper's lamp set down on the floor, still burning
+		_tunnel_lamps += 1
+		var lp := p + j
+		Build.box(props, Vector3(0.18, 0.03, 0.18), _m("iron"), lp + Vector3(0, 0.015, 0))
+		var gl := Build.box(props, Vector3(0.13, 0.18, 0.13), _m("glow"), lp + Vector3(0, 0.12, 0))
+		gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Build.box(props, Vector3(0.18, 0.03, 0.18), _m("iron"), lp + Vector3(0, 0.225, 0))
+		Build.cyl(props, 0.01, 0.01, 0.12, _m("iron"), lp + Vector3(0, 0.3, 0), Vector3.ZERO, 4)
+		var li := OmniLight3D.new()
+		li.light_color = Color(1.0, 0.7, 0.38)
+		li.light_energy = 1.3
+		li.omni_range = 4.5
+		li.position = lp + Vector3(0, 0.4, 0)
+		props.add_child(li)
 
 func _house(p: Vector3, h0: float) -> void:
 	# low enough that the camera sees over the street: a storey or two, a pitched roof, windows, the city's blue gas

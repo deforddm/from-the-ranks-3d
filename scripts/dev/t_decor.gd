@@ -23,8 +23,9 @@ func _init() -> void:
 		w.add_child(lamp)
 	if OS.get_environment("FTR_FILL") != "":
 		var fill := OmniLight3D.new()
-		fill.light_color = Color(0.75, 0.82, 1.0)
-		fill.light_energy = 1.0
+		var tun := OS.get_environment("FTR_DECOR") == "tunnel"
+		fill.light_color = Color(1.0, 0.82, 0.6) if tun else Color(0.75, 0.82, 1.0)
+		fill.light_energy = 1.6 if tun else 1.0
 		fill.omni_range = maxf(w.W, w.H) * TileWorld.T * 0.95 + 6.0
 		fill.omni_attenuation = 0.6
 		fill.position = Vector3(0, 9.0, 0)
