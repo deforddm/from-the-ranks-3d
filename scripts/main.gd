@@ -593,6 +593,14 @@ func _build_board(bv: Dictionary) -> void:
 	fill.shadow_enabled = false
 	fill.position = Vector3(0, 9.0, 0)
 	world.add_child(fill)
+	if dim:
+		# a soft light from the camera's side, so faces and kit read even on the far rows
+		var key := DirectionalLight3D.new()
+		key.light_color = fill.light_color
+		key.light_energy = 0.42 if decor == "tunnel" else 0.3
+		key.shadow_enabled = false
+		key.rotation_degrees = Vector3(-52, 0, 0)
+		world.add_child(key)
 	_grid_lines()
 	_env(world.env)
 	_ambience(decor)
@@ -746,6 +754,8 @@ func _num(v, d := 0.0) -> float:
 		return 1.0 if v else 0.0
 	return d
 
+var _float_stack := {}
+
 func _spawn_fx(fx: Dictionary) -> void:
 	if _fx == null:
 		return
@@ -761,10 +771,17 @@ func _spawn_fx(fx: Dictionary) -> void:
 			lb.font_size = 40
 			lb.outline_size = 10
 			lb.modulate = Looks.col(fx.get("col"), Color("#f0e0c0"))
-			lb.position = p + Vector3(0, 2.4, 0)
+			# words landing on the same tile together stack instead of printing over each other
+			var now := Time.get_ticks_msec()
+			var sk := "%d,%d" % [int(p.x * 10), int(p.z * 10)]
+			var prev: Array = _float_stack.get(sk, [0, 0])
+			var n := int(prev[1]) + 1 if now - int(prev[0]) < 900 else 0
+			_float_stack[sk] = [now, n]
+			var y0 := 2.4 + 0.5 * n
+			lb.position = p + Vector3(0, y0, 0)
 			_fx.add_child(lb)
 			var tw := create_tween()
-			tw.tween_property(lb, "position:y", 3.6, 1.3)
+			tw.tween_property(lb, "position:y", y0 + 1.2, 1.3)
 			tw.parallel().tween_property(lb, "modulate:a", 0.0, 0.8).set_delay(0.5)
 			tw.tween_callback(lb.queue_free)
 			var t := str(fx.get("txt", ""))
@@ -1097,3 +1114,17 @@ func _shot(nm: String) -> void:
 	var path := Game.shots_dir.path_join("%02d_%s.png" % [n, nm])
 	img.save_png(path)
 	print("shot ", path)
+	if OS.get_environment("FTR_DUMP") != "":
+		_dump_ui(page.main_scroll, 0)
+
+func _dump_ui(n: Node, d: int) -> void:
+	if d > 6:
+		return
+	var extra := ""
+	if n is Control:
+		extra = " min=" + str((n as Control).get_combined_minimum_size()) + " size=" + str((n as Control).size)
+	if n is RichTextLabel:
+		extra += " txt=" + (n as RichTextLabel).get_parsed_text().left(40)
+	print("UI ", "  ".repeat(d), n.get_class(), extra)
+	for c in n.get_children():
+		_dump_ui(c, d + 1)

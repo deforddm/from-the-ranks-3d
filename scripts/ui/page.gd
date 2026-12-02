@@ -34,8 +34,9 @@ func _process(_d: float) -> void:
 		strip.position.y = top_bar.position.y + top_bar.size.y + 8
 		if compact_main:
 			main_panel.position.y = strip.position.y + (strip.size.y + 8 if strip.visible else 0)
-	if _fit_frames > 0:
-		_fit_frames -= 1
+	# keep the panels fitted to their words: a label can reflow a few frames after it is built
+	if _fit_frames > 0 or main_panel.visible or sheet.visible:
+		_fit_frames = maxi(_fit_frames - 1, 0)
 		_fit_main()
 
 func _in_sheet(e) -> bool:
