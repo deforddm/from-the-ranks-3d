@@ -239,8 +239,21 @@ static func lantern(parent: Node, pos: Vector3, energy := 1.4, rng_ := 7.0, col 
 	gm.emission = col
 	gm.emission_energy_multiplier = 3.0
 	gm.albedo_color = col
-	mesh(root, BoxMesh.new(), gm, Vector3.ZERO, Vector3.ZERO, Vector3(0.18, 0.24, 0.18), false)
-	box(root, Vector3(0.22, 0.04, 0.22), mat("iron"), Vector3(0, 0.14, 0))
+	# an iron lantern: the lit glass in a frame of four corner posts, a base plate, a pointed hood and a ring to hang it by
+	mesh(root, BoxMesh.new(), gm, Vector3.ZERO, Vector3.ZERO, Vector3(0.15, 0.2, 0.15), false)
+	var iron := mat("iron")
+	box(root, Vector3(0.21, 0.035, 0.21), iron, Vector3(0, -0.118, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for cx in [-0.088, 0.088]:
+		for cz in [-0.088, 0.088]:
+			box(root, Vector3(0.022, 0.24, 0.022), iron, Vector3(cx, 0, cz)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	box(root, Vector3(0.21, 0.025, 0.21), iron, Vector3(0, 0.115, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cyl(root, 0.0, 0.16, 0.12, iron, Vector3(0, 0.185, 0), Vector3(0, PI / 4, 0), 4).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.025
+	ring.outer_radius = 0.04
+	ring.rings = 8
+	ring.ring_segments = 6
+	mesh(root, ring, iron, Vector3(0, 0.27, 0), Vector3(PI / 2, 0, 0), Vector3.ONE, false)
 	var l := OmniLight3D.new()
 	l.light_color = col
 	l.light_energy = energy
