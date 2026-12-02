@@ -1,6 +1,6 @@
 {
-  "version": "0.78",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/12ab003a43428ecb74f047ba867cf9146dda5260/FromTheRanks-windows.zip",
-  "zip_sha256": "d64e54dec0171e8fa3c8b47ef64669748ebfae2bcbb11ffdeed8e74cb3daedce",
-  "notes": "The docks and the ship's deck are now laid with weathered planks instead of a flat dark floor."
+  "version": "0.79",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1f9b20dee4e579a938b9a8a200347dc01d224ed2/FromTheRanks-windows.zip",
+  "zip_sha256": "0234f43ed9ab31394639f756912864de5d08c0f9bf7e9b265755732496e32a13",
+  "notes": "Tufts of dry grass on the roads and fields are now fine fanned blades instead of stubby spikes."
 }
