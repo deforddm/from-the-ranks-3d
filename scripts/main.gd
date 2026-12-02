@@ -305,6 +305,40 @@ func _build_area(a: Dictionary, over := "") -> void:
 	_draw_ways(a)
 	world.cam_place(10.0)
 
+## a scene's own set: the map, its look, and the squad standing together in it
+func _build_set(set_: Dictionary) -> void:
+	var decor: String = set_["decor"]
+	world.build(set_["map"], decor, "set", false)
+	world.visible = true
+	world.cam.make_current()
+	_env(world.env)
+	_ambience(decor)
+	_ways = Node3D.new()
+	world.add_child(_ways)
+	_hl = null
+	_fx = null
+	var at0: Array = set_["at"]
+	var at := world.tile_pos(at0[0], at0[1])
+	var sgt := world.add_fig("p", "sgt", _sgt_name(), at)
+	sgt.set_meta("noclick", true)
+	# the squad's own lantern, so the faces in the middle of the room are never lost in the dark
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.74, 0.45)
+	lamp.light_energy = 1.8
+	lamp.omni_range = 9.0
+	lamp.omni_attenuation = 0.8
+	lamp.position = Vector3(0.4, 2.4, 0.6)
+	sgt.add_child(lamp)
+	var p = st.plain(st.run("__pos"))
+	var mates: Array = p.get("mates", []) if p is Dictionary else []
+	var spots := [Vector2(1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(0, -1), Vector2(-1, -1), Vector2(2, 1), Vector2(-2, 0)]
+	for i in mini(mates.size(), spots.size()):
+		var sp: Vector2 = spots[i]
+		var f := world.add_fig("m:" + str(mates[i]), str(mates[i]), "", world.tile_pos(at0[0] + sp.x, at0[1] + sp.y))
+		f.set_meta("noclick", true)
+	world.cam_focus = Vector3.ZERO
+	world.cam_place(10.0)
+
 func _sgt_name() -> String:
 	var S = st.S()
 	return str(st.I.prop(S, "name")) if S != null else "Sergeant"
@@ -1071,6 +1105,18 @@ const SCENE_DECOR := {
 	"road_east": "plain_road", "ship": "lakefront",
 }
 const SCENE_CAMP := ["camp_night", "fire", "c1_picket", "c1_picket_empty"]
+## scenes set somewhere the story has no walkable map for get a set of their own, built like any other map
+const SCENE_SETS := {
+	"cellar": {"decor": "vault", "at": [4, 4], "map": [
+		"############",
+		"#88......8.#",
+		"#..........#",
+		"#....8.....#",
+		"#..........#",
+		"#..........#",
+		"#8.......88#",
+		"############"]},
+}
 var tent_set: TentSet
 
 func _hide_sets() -> void:
@@ -1102,6 +1148,9 @@ func _sync_scene(_delta: float) -> void:
 			camp.cam.make_current()
 			_env(camp.env)
 			Sfx.ambience("wind")
+			return
+		if SCENE_SETS.has(kind):
+			_build_set(SCENE_SETS[kind])
 			return
 		if a.is_empty():
 			return

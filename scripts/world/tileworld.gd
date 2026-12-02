@@ -34,6 +34,7 @@ const DECOR := {
 	"hills_dawn": {"ground": "heath", "time": "dawn", "wall": "crag"},
 	"quorl_hill": {"ground": "heath", "time": "day", "wall": "crag"},
 	"tunnel": {"ground": "floor", "time": "under", "wall": "rock"},
+	"vault": {"ground": "flag", "time": "under", "wall": "ashlar"},
 	"dark": {"ground": "floor", "time": "dark", "wall": "rock"},
 }
 
@@ -162,7 +163,13 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.uv1_scale = Vector3(1, 1, 1)
 			m.uv1_triplanar = true
 		"flag":
-			if decor == "estate_terrace":
+			if decor == "vault":
+				# old flags under the city, worn and grimed
+				m.albedo_texture = _flags()
+				m.albedo_color = Color("#7a7062")
+				m.uv1_scale = Vector3(W / 1.5, H / 1.5, 1)
+				m.roughness = 0.85
+			elif decor == "estate_terrace":
 				# the upper terrace: pale marble flags, laid in courses, each a little different, a vein here and there
 				m.albedo_texture = _flags()
 				m.uv1_scale = Vector3(W / 2.0, H / 2.0, 1)
@@ -236,6 +243,23 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_color = Color("#6a5e3a")
 		"bone":
 			m.albedo_color = Color("#cfc6ae")
+		"ashlar":
+			m.albedo_texture = Build.noise_tex(41, 0.05, Color("#4a443c"), Color("#6e665a"), false, 512, 3)
+			m.normal_enabled = true
+			m.normal_texture = Build.noise_tex(42, 0.09, Color.BLACK, Color.WHITE, true)
+			m.normal_scale = 0.6
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(0.35, 0.35, 0.35)
+			m.roughness = 0.9
+		"pipe":
+			m.albedo_color = Color("#5a4a3a")
+			m.metallic = 0.7
+			m.roughness = 0.45
+		"rope":
+			m.albedo_color = Color("#8a7448")
+		"seal":
+			m.albedo_color = Color("#7a1e16")
+			m.roughness = 0.5
 		"coal":
 			m.albedo_color = Color("#1a1412")
 			m.roughness = 0.95
@@ -597,6 +621,9 @@ func _ground() -> void:
 
 func _edges() -> void:
 	var t: String = look["time"]
+	if decor == "vault":
+		_vault_pipes()
+		return
 	if t == "under" or t == "dark":
 		# the tunnel's walls round the board, and the dark beyond them
 		for side in [-1, 1]:
@@ -732,7 +759,14 @@ func _tile(x: int, y: int, c: String) -> void:
 		"8":
 			for i in rng.randi_range(2, 3):
 				var s := rng.randf_range(0.55, 0.8)
-				Build.box(props, Vector3(s, s, s), _m("wood"), p + Vector3(rng.randf_range(-0.5, 0.5), s / 2 + (0.6 if i == 2 else 0.0), rng.randf_range(-0.5, 0.5)), Vector3(0, rng.randf(), 0))
+				var crate := Build.box(props, Vector3(s, s, s), _m("wood"), p + Vector3(rng.randf_range(-0.5, 0.5), s / 2 + (0.6 if i == 2 else 0.0), rng.randf_range(-0.5, 0.5)), Vector3(0, rng.randf(), 0))
+				if decor == "vault" and i == 0 and x == W / 2 - 1:
+					# the one lantern in the middle of the room, standing on a crate
+					Build.lantern(crate, Vector3(0, s / 2 + 0.14, 0), 1.8, 8.0, Color(1.0, 0.72, 0.42))
+				elif decor == "vault":
+					# Moranth munitions: a red wax seal on every lid, and a cord round the crate
+					Build.cyl(crate, 0.12, 0.12, 0.03, _m("seal"), Vector3(0, s / 2 + 0.015, 0), Vector3.ZERO, 12)
+					Build.box(crate, Vector3(s + 0.02, 0.03, 0.04), _m("rope"), Vector3(0, s / 2 - 0.01, 0))
 		"9":
 			for sx in [-0.8, 0.8]:
 				for sz in [-0.6, 0.6]:
@@ -1028,6 +1062,14 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 			_houses.append(hg)
 		"void":
 			pass
+		"ashlar":
+			# cut stone laid in courses, each block a little proud or shy of the next
+			for k in 4:
+				var bh := 0.62
+				var off := (rng.randf_range(-0.06, 0.06))
+				var blk := Build.box(props, Vector3(T + 0.02 - absf(off), bh - 0.03, T + 0.02 - absf(off)), _m("ashlar"), p + Vector3(off, bh * 0.5 + k * bh, -off))
+				blk.rotation.y = rng.randf_range(-0.01, 0.01)
+			_houses.append(props.get_child(props.get_child_count() - 1))
 		"rock":
 			# on a fight board the rocks inside the grid sit lower, so no one hides behind them from the camera
 			var inside := low and absf(p.x) < W * T / 2.0 and absf(p.z) < H * T / 2.0
@@ -1083,6 +1125,44 @@ func _house(p: Vector3, h0: float) -> void:
 			var lp := p + out * (T / 2 + 0.35) + Vector3(0, 2.1, 0)
 			Build.box(props, Vector3(0.05, 0.05, 0.4), _m("iron"), p + out * (T / 2 + 0.17) + Vector3(0, 2.35, 0), Vector3(0, a, 0))
 			Build.lantern(props, lp, 1.1 if night else 0.3, 6.5, Color(0.42, 0.62, 1.0))
+
+# the gas conduits under the intersection: pipes along the walls, hissing, with flanges and a valve-wheel or two
+func _vault_pipes() -> void:
+	var sides := [[Vector3(-1, 0, 0), H], [Vector3(1, 0, 0), H], [Vector3(0, 0, -1), W]]
+	for sd in sides:
+		var n: Vector3 = sd[0]
+		var count: int = sd[1]
+		var along := Vector3(n.z, 0, -n.x).abs()
+		var inner := (W * T / 2.0 - T - 0.0) if n.x != 0 else (H * T / 2.0 - T)
+		for k in 2:
+			var y := 1.5 + k * 0.62
+			var r := 0.13 if k == 0 else 0.09
+			var len := float(count) * T
+			var pipe := Build.cyl(props, r, r, len, _m("pipe"), n * (inner - 0.2 - k * 0.05) + Vector3(0, y, 0), Vector3(0, 0, PI / 2) if n.x == 0 else Vector3(PI / 2, 0, 0), 10)
+			pipe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for f in range(1, count, 2):
+				var fp: Vector3 = n * (inner - 0.2 - k * 0.05) + along * (float(f) * T - len / 2.0) + Vector3(0, y, 0)
+				Build.cyl(props, r + 0.05, r + 0.05, 0.08, _m("iron"), fp, Vector3(0, 0, PI / 2) if n.x == 0 else Vector3(PI / 2, 0, 0), 10).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# a valve-wheel off the lower pipe
+		var wp: Vector3 = n * (inner - 0.42) + along * T * (1.0 if count > 6 else 0.0) + Vector3(0, 1.5, 0)
+		var wheel := TorusMesh.new()
+		wheel.inner_radius = 0.16
+		wheel.outer_radius = 0.2
+		Build.mesh(props, wheel, _m("iron"), wp, Vector3(0, 0, PI / 2) if n.x != 0 else Vector3(PI / 2, 0, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# down here the light is a few lanterns and the faint blue of the gas
+	for i in range(1, H - 1, 2):
+		for sx in [0, W - 1]:
+			var lp := tile_pos(sx, i) + Vector3((T * 0.5 + 0.22) * (1.0 if sx == 0 else -1.0), 2.25, 0)
+			Build.box(props, Vector3(0.4, 0.04, 0.04), _m("iron"), lp + Vector3(0.18 * (-1.0 if sx == 0 else 1.0), 0.18, 0))
+			Build.lantern(props, lp, 1.6, 8.0, Color(1.0, 0.7, 0.4))
+	for i in range(1, W - 1, 3):
+		Build.lantern(props, tile_pos(i, 0) + Vector3(0, 2.25, T * 0.5 + 0.22), 1.6, 8.0, Color(1.0, 0.7, 0.4))
+	var hiss := OmniLight3D.new()
+	hiss.light_color = Color(0.4, 0.6, 1.0)
+	hiss.light_energy = 1.2
+	hiss.omni_range = maxf(W, H) * T
+	hiss.position = Vector3(0, 3.5, -H * T * 0.3)
+	props.add_child(hiss)
 
 # the places in Darujhistan, where the street lamps burn the city's blue gas
 func _daru() -> bool:
