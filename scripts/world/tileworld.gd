@@ -35,6 +35,8 @@ const DECOR := {
 	"quorl_hill": {"ground": "heath", "time": "day", "wall": "crag"},
 	"tunnel": {"ground": "floor", "time": "under", "wall": "rock"},
 	"vault": {"ground": "flag", "time": "under", "wall": "ashlar"},
+	"inn": {"ground": "plank", "time": "under", "wall": "plaster"},
+	"room": {"ground": "plank", "time": "under", "wall": "plaster"},
 	"dark": {"ground": "floor", "time": "dark", "wall": "rock"},
 }
 
@@ -206,8 +208,14 @@ func _m(nm: String) -> StandardMaterial3D:
 				m.albedo_texture = Build.noise_tex(38, 0.03, Color("#24361e"), Color("#3a5230"))
 			m.uv1_scale = Vector3(8, 8, 1)
 		"plank":
-			m.albedo_texture = Build.noise_tex(39, 0.01, Color("#3a2a1c"), Color("#5c4430"), false, 256, 2)
-			m.uv1_scale = Vector3(2, 12, 1)
+			if decor == "inn" or decor == "room":
+				m.albedo_texture = _boards()
+				m.uv1_scale = Vector3(W / 0.9, H / 1.6, 1)
+				m.albedo_color = Color("#c8b8a8")
+				m.roughness = 0.7
+			else:
+				m.albedo_texture = Build.noise_tex(39, 0.01, Color("#3a2a1c"), Color("#5c4430"), false, 256, 2)
+				m.uv1_scale = Vector3(2, 12, 1)
 		"water":
 			if decor == "estate_storm":
 				# frozen solid, pale and cracked-looking under the lightning
@@ -218,6 +226,13 @@ func _m(nm: String) -> StandardMaterial3D:
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				m.roughness = 0.08
 				m.metallic = 0.4
+		"bar_top":
+			m.albedo_color = Color("#8a5e38")
+			m.roughness = 0.35
+		"bottle_g", "bottle_b", "bottle_r":
+			m.albedo_color = {"bottle_g": Color("#2e5a2a"), "bottle_b": Color("#2a3e6a"), "bottle_r": Color("#6a2a24")}[nm]
+			m.roughness = 0.12
+			m.metallic = 0.2
 		"plaster":
 			m.albedo_texture = Build.noise_tex(40, 0.04, Color("#6a5e4c"), Color("#8a7c64"), false, 256, 3)
 			m.uv1_triplanar = true
@@ -255,6 +270,15 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_color = Color("#5a4a3a")
 			m.metallic = 0.7
 			m.roughness = 0.45
+		"plaster":
+			m.albedo_texture = Build.noise_tex(43, 0.04, Color("#a8987a"), Color("#c8b898"), false, 256, 3)
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(0.4, 0.4, 0.4)
+			m.roughness = 0.95
+		"blanket":
+			m.albedo_color = Color("#6a2a22")
+		"linen":
+			m.albedo_color = Color("#cfc4a8")
 		"rope":
 			m.albedo_color = Color("#8a7448")
 		"seal":
@@ -403,6 +427,28 @@ func _flags() -> ImageTexture:
 					if xx < 2 or yy < 2:
 						cc = Color("#1a1c22")
 					img.set_pixel(px, py, cc)
+	return ImageTexture.create_from_image(img)
+
+## floorboards: long boards side by side, each its own shade, with grain along it, dark seams and the odd butt joint
+func _boards() -> ImageTexture:
+	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 61
+	var n := FastNoiseLite.new()
+	n.seed = 62
+	n.frequency = 0.05
+	var bw := 32
+	for b in 256 / bw:
+		var c := Color("#5a3e26").lightened(r.randf_range(-0.12, 0.1))
+		var joint := r.randi_range(20, 236)
+		for xx in bw:
+			for yy in 256:
+				var px := b * bw + xx
+				var g := n.get_noise_2d(px * 3.0, yy * 0.15)
+				var cc := c.darkened(clampf(g * 0.35, -0.1, 0.3))
+				if xx < 2 or absi(yy - joint) < 1:
+					cc = Color("#1c130c")
+				img.set_pixel(px, yy, cc)
 	return ImageTexture.create_from_image(img)
 
 ## the mosaic runner down the terrace: oxblood, a band of blue at each edge with a gold line, and diamonds
@@ -623,6 +669,9 @@ func _edges() -> void:
 	var t: String = look["time"]
 	if decor == "vault":
 		_vault_pipes()
+		return
+	if decor == "inn" or decor == "room":
+		_indoor_lights()
 		return
 	if t == "under" or t == "dark":
 		# the tunnel's walls round the board, and the dark beyond them
@@ -903,6 +952,42 @@ func _tile(x: int, y: int, c: String) -> void:
 			boat.scale = Vector3(1, 1, 1)
 		"k":
 			Build.cyl(props, 0.18, 0.22, 0.8, _m("iron"), p + Vector3(0, 0.4, 0))
+		"Q":
+			# a run of the bar: a solid counter with a dark top, and a mug or two left on it
+			Build.box(props, Vector3(T, 1.05, 0.8), _m("wood_dark"), p + Vector3(0, 0.525, 0.3))
+			Build.box(props, Vector3(T + 0.02, 0.08, 0.95), _m("bar_top"), p + Vector3(0, 1.09, 0.3))
+			for i in rng.randi_range(1, 2):
+				Build.cyl(props, 0.08, 0.07, 0.18, _m("pipe"), p + Vector3(rng.randf_range(-0.7, 0.7), 1.22, 0.3 + rng.randf_range(-0.2, 0.2)), Vector3.ZERO, 8)
+			# the shelf on the wall behind the bar, bottles of every colour on it
+			Build.box(props, Vector3(T, 0.06, 0.32), _m("wood_dark"), p + Vector3(0, 1.75, -T / 2 + 0.16))
+			for i in 5:
+				var bm := _m(["bottle_g", "bottle_b", "bottle_r"][rng.randi() % 3])
+				var bh := rng.randf_range(0.26, 0.38)
+				Build.cyl(props, 0.06, 0.07, bh, bm, p + Vector3(-0.8 + i * 0.4 + rng.randf_range(-0.05, 0.05), 1.78 + bh / 2, -T / 2 + 0.16), Vector3.ZERO, 8).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if x == 3:
+				Build.lantern(props, p + Vector3(0, 2.5, 0.3), 1.6, 6.5, Color(1.0, 0.72, 0.42))
+		"K":
+			# the hearth: built into the wall, a stone surround and mantel, the fire in its mouth
+			_wall(x, y, p, wall)
+			var face := p + Vector3(0, 0, T / 2 + 0.05)
+			Build.box(props, Vector3(T * 0.95, 1.5, 0.5), _m("stone"), face + Vector3(0, 0.75, 0.15))
+			Build.box(props, Vector3(T * 1.1, 0.16, 0.7), _m("stone_dark"), face + Vector3(0, 1.55, 0.2))
+			Build.box(props, Vector3(T * 0.6, 0.95, 0.52), _m("black"), face + Vector3(0, 0.48, 0.17)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for i in 3:
+				Build.box(props, Vector3(0.1, 0.1, 0.7), _m("wood_dark"), face + Vector3(-0.2 + i * 0.2, 0.12, 0.35), Vector3(0, 1.2 + i * 0.5, 0))
+			_flames.append(Build.fire(props, face + Vector3(0, 0.1, 0.55), 0.7, false))
+		"U":
+			for i in rng.randi_range(1, 2):
+				var bp := p + Vector3(rng.randf_range(-0.45, 0.45), 0.5, rng.randf_range(-0.45, 0.45))
+				Build.cyl(props, 0.34, 0.34, 1.0, _m("wood"), bp, Vector3.ZERO, 14)
+				for hy in [-0.32, 0.32]:
+					Build.cyl(props, 0.36, 0.36, 0.06, _m("iron"), bp + Vector3(0, hy, 0), Vector3.ZERO, 14)
+		"Y":
+			# a narrow bed: a frame, a straw mattress, a red blanket half off it
+			Build.box(props, Vector3(1.0, 0.4, 1.9), _m("wood_dark"), p + Vector3(0, 0.2, 0))
+			Build.box(props, Vector3(0.9, 0.16, 1.8), _m("linen"), p + Vector3(0, 0.46, 0))
+			Build.box(props, Vector3(0.94, 0.06, 1.1), _m("blanket"), p + Vector3(0.02, 0.56, 0.3), Vector3(0, 0.05, 0.04))
+			Build.box(props, Vector3(0.6, 0.12, 0.3), _m("linen"), p + Vector3(0, 0.58, -0.7))
 		"<", ">", "^", "v":
 			_exit_mark(p, c)
 	if wall == "void" and c in [".", ",", "<", ">", "*", "x", "4", "&", "8", "C", "S"]:
@@ -1062,6 +1147,16 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 			_houses.append(hg)
 		"void":
 			pass
+		"plaster":
+			# limewashed walls between dark timbers, a beam along the top and a skirting board along the foot
+			var wh := 2.7
+			Build.box(props, Vector3(T, wh, T), _m("plaster"), p + Vector3(0, wh / 2, 0))
+			Build.box(props, Vector3(T + 0.04, 0.22, T + 0.04), _m("wood_dark"), p + Vector3(0, wh - 0.11, 0))
+			Build.box(props, Vector3(T + 0.03, 0.18, T + 0.03), _m("wood_dark"), p + Vector3(0, 0.09, 0))
+			if (x + y) % 2 == 0:
+				Build.box(props, Vector3(0.2, wh, T + 0.05), _m("wood_dark"), p + Vector3(T / 2 - 0.1, wh / 2, 0))
+				Build.box(props, Vector3(T + 0.05, wh, 0.2), _m("wood_dark"), p + Vector3(0, wh / 2, T / 2 - 0.1))
+			_houses.append(props.get_child(props.get_child_count() - 1))
 		"ashlar":
 			# cut stone laid in courses, each block a little proud or shy of the next
 			for k in 4:
@@ -1125,6 +1220,19 @@ func _house(p: Vector3, h0: float) -> void:
 			var lp := p + out * (T / 2 + 0.35) + Vector3(0, 2.1, 0)
 			Build.box(props, Vector3(0.05, 0.05, 0.4), _m("iron"), p + out * (T / 2 + 0.17) + Vector3(0, 2.35, 0), Vector3(0, a, 0))
 			Build.lantern(props, lp, 1.1 if night else 0.3, 6.5, Color(0.42, 0.62, 1.0))
+
+# inside a house: lamps on the walls, and one hung low over the room
+func _indoor_lights() -> void:
+	for i in range(1, H - 1, 2):
+		for sx in [0, W - 1]:
+			var lp := tile_pos(sx, i) + Vector3((T * 0.5 + 0.22) * (1.0 if sx == 0 else -1.0), 2.1, 0)
+			Build.lantern(props, lp, 1.3, 7.0, Color(1.0, 0.7, 0.4))
+	var hang := OmniLight3D.new()
+	hang.light_color = Color(1.0, 0.76, 0.5)
+	hang.light_energy = 1.2
+	hang.omni_range = maxf(W, H) * T * 0.7
+	hang.position = Vector3(0, 3.2, 0)
+	props.add_child(hang)
 
 # the gas conduits under the intersection: pipes along the walls, hissing, with flanges and a valve-wheel or two
 func _vault_pipes() -> void:
