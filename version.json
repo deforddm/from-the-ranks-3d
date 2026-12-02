@@ -1,6 +1,6 @@
 {
-  "version": "0.77",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/11cffcd19c5db1a886ec8958dae7c139f29bb06d/FromTheRanks-windows.zip",
-  "zip_sha256": "cf75c640e0046d70818d7506cb8dc9f672cf85c9e437c951702a4bb02e0380b7",
-  "notes": "The lantern in the cellar under the city now stands in the open and lights the room, where a crate had been stacked over it"
+  "version": "0.78",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/12ab003a43428ecb74f047ba867cf9146dda5260/FromTheRanks-windows.zip",
+  "zip_sha256": "d64e54dec0171e8fa3c8b47ef64669748ebfae2bcbb11ffdeed8e74cb3daedce",
+  "notes": "The docks and the ship's deck are now laid with weathered planks instead of a flat dark floor."
 }
