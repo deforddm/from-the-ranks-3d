@@ -391,6 +391,12 @@ func _m(nm: String) -> StandardMaterial3D:
 		"lime":
 			m.albedo_color = Color("#d8d4c6")
 			m.roughness = 1.0
+		"hay":
+			m.albedo_color = Color("#6e5c36")
+			m.roughness = 1.0
+		"blaze":
+			m.albedo_color = Color("#a49c90")
+			m.roughness = 0.8
 		"straw":
 			m.albedo_color = Color("#b89a52")
 			m.roughness = 1.0
@@ -2596,45 +2602,107 @@ func _wagon(p: Vector3, turn: bool) -> void:
 	sack.scale = Vector3(1.1, 0.9, 0.8)
 
 func _horse(p: Vector3, a: float) -> void:
-	# a picketed horse, head down to the grass or up and looking: a barrel body, a neck that tapers to a long
-	# head, four legs slimmer below the knee, a mane and a tail; bay, chestnut, dun or grey
+	# a picketed horse, head down at a fork of hay or up and looking: a barrel with chest and quarters, a neck
+	# that tapers to a long head with a dark muzzle and pricked ears, straight forelegs, hind legs that break at
+	# the hock, a mane, a full tail, and a lead rope to a peg; bay, chestnut, dun, grey or black
 	var n := Node3D.new()
 	n.position = p
 	n.rotation.y = a
 	props.add_child(n)
-	var coats := [Color("#3a2418"), Color("#4e2c18"), Color("#5e4a32"), Color("#5a5652"), Color("#241a14")]
+	var coats := [Color("#3a2418"), Color("#4e2c18"), Color("#6a5034"), Color("#5e5a56"), Color("#1e1612")]
+	var ci := rng.randi() % coats.size()
 	var m := StandardMaterial3D.new()
-	m.albedo_color = coats[rng.randi() % coats.size()]
-	m.roughness = 0.75
+	m.albedo_color = coats[ci]
+	m.roughness = 0.6
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color("#1a1310")
+	dark.albedo_color = Color("#14100d") if ci != 3 else Color("#3a3634")
 	dark.roughness = 0.9
+	var hoof := StandardMaterial3D.new()
+	hoof.albedo_color = Color("#221c18")
+	hoof.roughness = 0.5
 	var body := CapsuleMesh.new()
 	body.radius = 0.3
-	body.height = 1.45
-	Build.mesh(n, body, m, Vector3(0, 1.08, 0), Vector3(PI / 2, 0, 0), Vector3(1.0, 1.0, 1.1))
+	body.height = 1.4
+	Build.mesh(n, body, m, Vector3(0, 1.06, 0), Vector3(PI / 2, 0, 0), Vector3(0.95, 1.05, 1.0))
+	_blob(n, 0.31, m, Vector3(0, 1.1, 0.48), Vector3(0.88, 1.0, 0.8))
+	_blob(n, 0.33, m, Vector3(0, 1.13, -0.48), Vector3(0.95, 0.98, 0.85))
 	var grazing := rng.randf() < 0.5
-	# the neck runs forward and up from the withers, or forward and down to the grass; the head hangs off its end
-	var neck_rot := Vector3(2.05 if grazing else 0.62, 0, 0)
-	var nb := Basis.from_euler(neck_rot)
-	var neck_dir := nb * Vector3.UP
-	var neck_base := Vector3(0, 1.2, 0.58)
-	Build.cyl(n, 0.12, 0.2, 0.8, m, neck_base + neck_dir * 0.38, neck_rot, 10)
-	var head_at := neck_base + neck_dir * 0.76
-	var head_rot := Vector3(2.95 if grazing else 2.3, 0, 0)
-	var head_dir := Basis.from_euler(head_rot) * Vector3.UP
-	Build.cyl(n, 0.075, 0.12, 0.55, m, head_at + head_dir * 0.24, head_rot, 8)
-	for ex in [-0.06, 0.06]:
-		Build.cyl(n, 0.0, 0.035, 0.13, m, head_at + nb * Vector3(ex, 0.02, -0.1) + Vector3(0, 0.06, 0), neck_rot, 4)
-	# mane along the top of the neck, tail hanging from the croup
-	Build.box(n, Vector3(0.04, 0.7, 0.07), dark, neck_base + neck_dir * 0.4 + nb * Vector3(0, 0, -0.15), neck_rot)
-	Build.cyl(n, 0.035, 0.08, 0.7, dark, Vector3(0, 0.8, -0.88), Vector3(0.1, 0, 0), 6)
-	for sx in [-0.16, 0.16]:
-		for sz in [-0.52, 0.55]:
-			var lean := rng.randf_range(-0.06, 0.06)
-			Build.cyl(n, 0.07, 0.1, 0.5, m, Vector3(sx, 0.72, sz), Vector3(lean, 0, 0), 6)
-			Build.cyl(n, 0.045, 0.05, 0.48, m, Vector3(sx, 0.26, sz + lean * 0.3), Vector3.ZERO, 6)
-			Build.cyl(n, 0.06, 0.065, 0.06, dark, Vector3(sx, 0.03, sz + lean * 0.3), Vector3.ZERO, 6)
+	# the neck runs forward and up from the withers, or forward and down; the head hangs off its end
+	var neck_base := Vector3(0, 1.26, 0.6)
+	var neck_dir := (Vector3(0, -0.5, 0.86) if grazing else Vector3(0, 0.8, 0.6)).normalized()
+	var poll := neck_base + neck_dir * 0.72
+	_limb(n, neck_base, poll, 0.23, 0.12, m, 10)
+	_blob(n, 0.14, m, poll, Vector3(0.75, 1.0, 1.0))
+	var head_dir := (Vector3(0, -0.96, 0.28) if grazing else Vector3(0, -0.55, 0.84)).normalized()
+	var muzzle := poll + head_dir * 0.5
+	_limb(n, poll, muzzle, 0.11, 0.075, m, 8)
+	_blob(n, 0.08, dark, muzzle, Vector3(0.85, 1.0, 1.0))
+	for ex in [-0.055, 0.055]:
+		_limb(n, poll + Vector3(ex, 0.03, -0.03), poll + Vector3(ex * 1.6, 0.18, -0.08), 0.03, 0.0, m, 4)
+	if rng.randf() < 0.3:
+		# a blaze down the face
+		_limb(n, poll + head_dir * 0.08 + head_dir.cross(Vector3.RIGHT) * 0.085, muzzle + head_dir.cross(Vector3.RIGHT) * 0.06, 0.025, 0.02, _m("blaze"), 4)
+	# mane along the crest, tail falling from the croup
+	_limb(n, neck_base + Vector3(0, 0.17, -0.12), poll + Vector3(0, 0.1, -0.06), 0.045, 0.035, dark, 5)
+	_blob(n, 0.07, dark, Vector3(0, 1.32, -0.86), Vector3.ONE)
+	var swish := rng.randf_range(-0.12, 0.12)
+	_limb(n, Vector3(0, 1.3, -0.88), Vector3(swish, 0.42, -1.0), 0.07, 0.03, dark, 7)
+	var socks := rng.randf() < 0.35
+	for sx in [-0.15, 0.15]:
+		# forelegs: forearm, knee, cannon, fetlock, hoof
+		var fz := 0.5 + rng.randf_range(-0.04, 0.04)
+		_limb(n, Vector3(sx, 0.95, fz), Vector3(sx, 0.5, fz), 0.1, 0.065, m, 7)
+		_blob(n, 0.062, m, Vector3(sx, 0.5, fz), Vector3.ONE)
+		_limb(n, Vector3(sx, 0.5, fz), Vector3(sx, 0.11, fz + 0.03), 0.045, 0.04, _m("blaze") if socks and sx < 0 else m, 6)
+		_blob(n, 0.05, m, Vector3(sx, 0.1, fz + 0.03), Vector3.ONE)
+		Build.cyl(n, 0.055, 0.068, 0.08, hoof, Vector3(sx, 0.04, fz + 0.05), Vector3.ZERO, 8)
+		# hind legs: gaskin down and back to the hock, cannon straight down from it
+		var hz := -0.5 + rng.randf_range(-0.04, 0.04)
+		var hock := Vector3(sx, 0.52, hz - 0.16)
+		_limb(n, Vector3(sx, 1.0, hz), hock, 0.12, 0.06, m, 7)
+		_blob(n, 0.06, m, hock, Vector3(0.9, 1.0, 1.2))
+		_limb(n, hock, Vector3(sx, 0.11, hz - 0.1), 0.045, 0.04, _m("blaze") if socks and sx > 0 else m, 6)
+		_blob(n, 0.05, m, Vector3(sx, 0.1, hz - 0.1), Vector3.ONE)
+		Build.cyl(n, 0.055, 0.068, 0.08, hoof, Vector3(sx, 0.04, hz - 0.08), Vector3.ZERO, 8)
+	if rng.randf() < 0.4:
+		# a saddle blanket left on, dyed wool, hanging down both flanks
+		var wool := StandardMaterial3D.new()
+		wool.albedo_color = [Color("#4a2420"), Color("#283246"), Color("#4a4430")][rng.randi() % 3]
+		wool.roughness = 1.0
+		Build.box(n, Vector3(0.6, 0.025, 0.58), wool, Vector3(0, 1.385, 0.1))
+		for s in [-1.0, 1.0]:
+			Build.box(n, Vector3(0.025, 0.3, 0.58), wool, Vector3(s * 0.305, 1.24, 0.1), Vector3(0, 0, s * 0.14))
+	# a lead rope from the halter to a peg in the ground ahead, and hay under the nose of a grazer
+	var peg := Vector3(rng.randf_range(-0.25, 0.25), 0.12, muzzle.z + 0.55)
+	Build.cyl(n, 0.035, 0.045, 0.3, _m("wood"), Vector3(peg.x, 0.13, peg.z), Vector3(0.2, 0, 0), 6)
+	var sag := (muzzle + peg) / 2.0 + Vector3(0, -0.12 if not grazing else 0.0, 0)
+	sag.y = maxf(sag.y, 0.05)
+	_limb(n, muzzle + Vector3(0, -0.04, 0), sag, 0.015, 0.015, _m("rope"), 4)
+	_limb(n, sag, peg + Vector3(0, 0.12, 0), 0.015, 0.015, _m("rope"), 4)
+	if grazing:
+		for k in 5:
+			var hp := Vector3(muzzle.x + rng.randf_range(-0.2, 0.2), 0.04, muzzle.z + rng.randf_range(-0.12, 0.2))
+			_blob(n, rng.randf_range(0.09, 0.15), _m("hay"), hp, Vector3(1.0, 0.28, 1.0))
+
+## a stretched sphere, for the rounded parts of a creature
+func _blob(parent: Node3D, r: float, mat: Material, at: Vector3, scl: Vector3) -> MeshInstance3D:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	s.radial_segments = 12
+	s.rings = 6
+	return Build.mesh(parent, s, mat, at, Vector3.ZERO, scl)
+
+## a tapered rod from a to b, thicker at a
+func _limb(parent: Node3D, a: Vector3, b: Vector3, ra: float, rb: float, mat: Material, segs := 6) -> MeshInstance3D:
+	var d := b - a
+	var mi := Build.cyl(parent, rb, ra, d.length(), mat, (a + b) / 2.0, Vector3.ZERO, segs)
+	var dn := d.normalized()
+	if absf(dn.dot(Vector3.UP)) < 0.9999:
+		mi.basis = Basis(Quaternion(Vector3.UP, dn))
+	elif dn.y < 0:
+		mi.basis = Basis(Vector3.RIGHT, PI)
+	return mi
 
 func _exit_mark(p: Vector3, c: String) -> void:
 	var dir := {"<": Vector3(-1, 0, 0), ">": Vector3(1, 0, 0), "^": Vector3(0, 0, -1), "v": Vector3(0, 0, 1)}[c] as Vector3
