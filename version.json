@@ -1,6 +1,6 @@
 {
-  "version": "0.21",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/b6048f20938a194d22192696229e2dfe981781d0/FromTheRanks-windows.zip",
-  "zip_sha256": "7c9b0880b1d95d15ec9df0fdc75fbccef07950e0984eee9a65eb99a3a0dd83a4",
-  "notes": "The upper terrace fight is now a marble colonnade: fluted pillars, marble flagstones and a mosaic runner, as in the original."
+  "version": "0.22",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/fa38a816059211ec01115aba284dbb19634dfa0c/FromTheRanks-windows.zip",
+  "zip_sha256": "eba50f6ecc2d1ab570175b4d8ce9b0253819f89123de6cdf1ede673bc04f24f1",
+  "notes": "The tyrant's garden in the storm is frozen now: frosted grass, rimed hedges, iced-over fountains, and blocks of ice and broken statues on the fight board."
 }
