@@ -1,6 +1,6 @@
 {
-  "version": "0.13",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/b8656d3d18336e6bac05de42a0d253e895458835/FromTheRanks-windows.zip",
-  "zip_sha256": "34919975f59813194d4cfb60905cd20f17a2524bb5a9b28dc6698520d823e19a",
-  "notes": "New on the title screen: Watch the AI play. Pick a chapter to start from and sit back while the AI reads, chooses, walks and fights its way through Book One. Pause, slow it down or speed it up (half speed to 8x), take over and carry on yourself, or leave to the title. Watching never touches your saves. On Story it plays to the end. The self-playing squad also stops pacing at doors that say Not yet."
+  "version": "0.14",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f543950c4f9c97ee11e90344072f4ef0ee3116cd/FromTheRanks-windows.zip",
+  "zip_sha256": "3b1b5a46e7ffe56771c9fddfea98eedd09b6422f9f514b16fde465d9803ac9fa",
+  "notes": "Watch the AI now plays its squad's abilities, leads with Mockra Whisper, takes every recruit and uses sharpers before a fight, so it can finish Book One on Soldier. If it loses the same fight twice it carries on on Story. City fights are no longer walled in by big blocks, and the floating damage words sit lower and smaller."
 }
