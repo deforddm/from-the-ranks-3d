@@ -1,6 +1,6 @@
 {
-  "version": "0.31",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/12642bd3976ae9ef175ca32f42dd5f0aa712e48b/FromTheRanks-windows.zip",
-  "zip_sha256": "ab8380fa0ed41647a7db3ebd452c37610ebb8cad5be19c6b1513e26221afe8bb",
-  "notes": "Scenes at the Phoenix Inn and in the room above the dye-shop now take place inside them: the bar, the hearth, the tables, the bed."
+  "version": "0.32",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f412e002606e26c40176e16c915978149ecc075f/FromTheRanks-windows.zip",
+  "zip_sha256": "f48022665097998a30184e4394a86dcc0c672f081575032a62a59f12e68455c3",
+  "notes": "On the rooftops, the city below is now houses with roofs, chimneys and lit windows instead of bare blocks."
 }
