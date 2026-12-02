@@ -269,6 +269,13 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.uv1_scale = Vector3(0.8, 0.8, 0.8)
 		"dry":
 			m.albedo_color = Color("#6a5e3a")
+		"barrow_stone":
+			# old grey stone, lichened in patches
+			m.albedo_texture = Build.noise_tex(73, 0.07, Color("#5a5a52"), Color("#8e8c7c"), false, 256, 4)
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.7
+			m.roughness = 0.95
 		"barrow_earth":
 			# old earth heaped over stone, grey-brown and bare, a few pale stones showing through
 			m.albedo_texture = Build.noise_tex(71, 0.06, Color("#3a3128"), Color("#6a5c4a"), false, 256, 4)
@@ -942,15 +949,14 @@ func _tile(x: int, y: int, c: String) -> void:
 					or (_cell(x, y - 1) == "M" and _cell(x + 1, y - 1) == "M" and _cell(x + 1, y) == "M") \
 					or (_cell(x - 1, y - 1) == "M" and _cell(x, y - 1) == "M" and _cell(x - 1, y) == "M"):
 				return
-			var mound := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 1.3
-			sm.height = 1.4
-			mound.mesh = sm
-			mound.material_override = _m("turf")
-			mound.position = p + Vector3(0, -0.1, 0)
-			props.add_child(mound)
-			Build.box(props, Vector3(0.5, 0.9, 0.18), _m("pale_stone"), p + Vector3(0, 0.9, 0.9), Vector3(0.15, 0, 0))
+			# a barrow stone: a rough grey standing stone, weathered round, each a different height and lean,
+			# a little bank of turf at its foot and lichen on its weather side
+			var sh := rng.randf_range(2.0, 3.2)
+			var rs := Build.rock(props, p + j * 0.3 + Vector3(0, 0.0, 0), rng.randf_range(0.42, 0.55), rng.randi() % 9999, _m("barrow_stone"), 1.0)
+			rs.scale = Vector3(1.0, sh, rng.randf_range(0.55, 0.75))
+			rs.rotation = Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.12, 0.12))
+			var bank := Build.rock(props, p + j * 0.3 + Vector3(0, -0.1, 0), 0.6, rng.randi() % 9999, _m("turf"), 0.35)
+			bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		"D":
 			_wall(x, y, p, wall if wall in ["house", "estate"] else "house")
 			Build.box(props, Vector3(1.0, 1.9, 0.1), _m("wood_dark"), p + Vector3(0, 0.95, T / 2 + 0.02))
