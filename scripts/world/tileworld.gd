@@ -2965,11 +2965,12 @@ func add_fig(key: String, kind: String, nm: String, at: Vector3) -> Node3D:
 			# the barrow dead carry a little of their own cold light, as their eyes do on the page, so they read in the dark
 			var gl := OmniLight3D.new()
 			gl.light_color = Color(0.62, 0.55, 0.95)
-			gl.light_energy = 0.9
-			gl.omni_range = 2.4
+			gl.light_energy = 0.35
+			gl.omni_range = 1.6
 			gl.shadow_enabled = false
-			gl.position = Vector3(0, 1.5, 0.25)
+			gl.position = Vector3(0, 1.7, 0.45)
 			f.add_child(gl)
+			(f as Fig).undead()
 	f.position = at
 	add_child(f)
 	figs[key] = f

@@ -165,6 +165,39 @@ func _joint(parent: Node3D, nm: String, pos: Vector3) -> Node3D:
 	J[nm] = n
 	return n
 
+## the barrow dead: sunken dark sockets with a cold violet light in each, grave rags hanging from the arms
+## and the belt, the hide gone grey and the cloth gone to grave colour
+func undead() -> void:
+	if not J.has("head"):
+		return
+	var s := _scale
+	var head: Node3D = J["head"]
+	var sock := _mat(Color("#0a0809"), 1.0)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(0.72, 0.62, 1.0)
+	for side in [-1, 1]:
+		_sph(head, 0.027 * s, sock, Vector3(0.042 * side * s, 0.022 * s, 0.093 * s), Vector3(1.1, 0.85, 0.6))
+		_sph(head, 0.016 * s, glow, Vector3(0.042 * side * s, 0.022 * s, 0.106 * s))
+	_box(head, Vector3(0.07, 0.012, 0.02) * s, sock, Vector3(0, -0.06 * s, 0.1 * s))
+	var rag := _mat(Color("#3a3830"), 1.0)
+	var rag2 := _mat(Color("#2a2824"), 1.0)
+	for nm in ["sh_l", "sh_r", "el_l", "el_r"]:
+		if not J.has(nm):
+			continue
+		for k in 2:
+			var b := _box(J[nm], Vector3(0.06, 0.22 + k * 0.06, 0.012) * s, rag if k == 0 else rag2, Vector3((k - 0.5) * 0.08 * s, -0.24 * s, -0.08 * s))
+			b.rotation = Vector3(0.15, k * 0.6, (k - 0.5) * 0.3)
+	if J.has("hips"):
+		for i in 7:
+			var a2 := float(i) / 7.0 * TAU
+			var tl := (0.22 + fmod(i * 0.31, 0.16)) * s
+			var b2 := _box(J["hips"], Vector3(0.07 * s, tl, 0.012 * s), rag if i % 2 else rag2, Vector3(sin(a2) * 0.26 * s, -0.08 * s - tl / 2, cos(a2) * 0.26 * s))
+			b2.rotation = Vector3(0, a2, 0)
+			b2.rotate_object_local(Vector3.RIGHT, 0.12)
+	for nd in find_children("*", "MeshInstance3D", true, false):
+		(nd as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
 # ---------------------------------------------------------------- a person
 
 func _build_person() -> void:
