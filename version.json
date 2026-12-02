@@ -1,6 +1,6 @@
 {
-  "version": "0.72",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/30eb793edb556a63f077e24507043a980842c887/FromTheRanks-windows.zip",
-  "zip_sha256": "c43b1a0c892563227d625338c129131a9428aa1987482c71a1fd89f05acffd5b",
-  "notes": "Rooms are furnished: a woven rug on the boards, one before the inn's hearth, and a candle burning on a nightstand by the bed"
+  "version": "0.73",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/9d41b3e8a5df69f130a145c4ae429a88e191a48d/FromTheRanks-windows.zip",
+  "zip_sha256": "d3fe726c0a58459aa114814dd7cff0219db84edfa1bb13cb7cda23feb09f06ce",
+  "notes": "Hits throw droplets instead of little cubes, bolts leave a glowing streak, tents are pegged down with proper guy lines, and wagon covers are open at the ends"
 }
