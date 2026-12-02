@@ -1,6 +1,6 @@
 {
-  "version": "0.22",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/fa38a816059211ec01115aba284dbb19634dfa0c/FromTheRanks-windows.zip",
-  "zip_sha256": "eba50f6ecc2d1ab570175b4d8ce9b0253819f89123de6cdf1ede673bc04f24f1",
-  "notes": "The tyrant's garden in the storm is frozen now: frosted grass, rimed hedges, iced-over fountains, and blocks of ice and broken statues on the fight board."
+  "version": "0.23",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/187c6f24796c5550d56f3520d6f5bc57f7b833c8/FromTheRanks-windows.zip",
+  "zip_sha256": "6f1cb848b3b47c7c77a3a3effa4e787eab92151a57200f661340e49b264e2905",
+  "notes": "Exit names near the left or right edge of the screen now slide in so the whole name shows."
 }
