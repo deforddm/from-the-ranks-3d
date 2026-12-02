@@ -334,7 +334,7 @@ func _ground() -> void:
 		var out := Build.box(props, Vector3(w + 160, 0.2, h + 160), gm, Vector3(0, -0.14, 0))
 		out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
-		var out2 := Build.box(props, Vector3(w + 40, 0.2, h + 40), _m("stone_dark"), Vector3(0, -0.14, 0))
+		var out2 := Build.box(props, Vector3(w + 160, 0.2, h + 160), _m("stone_dark"), Vector3(0, -0.14, 0))
 		out2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _edges() -> void:

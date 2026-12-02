@@ -42,6 +42,7 @@ var _shot_n := 0
 var _run_t := 0.0
 var _last_hover := Vector2i(-1, -1)
 var _walk_held := 0.0
+var _board_off := 0.0
 
 func _ready() -> void:
 	camp = Camp.new()
@@ -518,7 +519,8 @@ func _sync_battle(delta: float) -> void:
 			_units.erase(k)
 	if cur_pos != null:
 		# keep the whole board in view; drift only a little toward whoever is acting
-		world.cam_focus = world.cam_focus.lerp(cur_pos.lerp(Vector3.ZERO, 0.8) + Vector3(0, 0, 2.5), clampf(delta * 2.5, 0, 1))
+		_fit_board(delta)
+		world.cam_focus = world.cam_focus.lerp(Vector3(cur_pos.x * 0.2, 0, _board_off), clampf(delta * 2.5, 0, 1))
 	var an = bv.get("anim")
 	if an is Dictionary and world.figs.has(str(an["key"])):
 		var ak := "%s>%s,%s@%s" % [an["key"], an["tx"], an["ty"], bv.get("round", 0)]
@@ -564,13 +566,47 @@ func _grid_lines() -> void:
 		m.position = Vector3(0, 0.03, -h / 2.0 + j * T)
 		world.add_child(m)
 
+## keep the whole board, names over the far row included, between the top bars and the turn panel:
+## slide the view toward whichever edge is cut off, and pull back when both are
+func _fit_board(delta: float) -> void:
+	var cam := world.cam
+	var vs := get_viewport().get_visible_rect().size
+	if cam == null or vs.y <= 0.0:
+		return
+	var hz := world.H * TileWorld.T / 2.0
+	var far_pt := Vector3(0, 3.3, -hz)
+	var near_pt := Vector3(0, 0, hz - TileWorld.T * 0.3)
+	if cam.is_position_behind(far_pt) or cam.is_position_behind(near_pt):
+		return
+	var top := cam.unproject_position(far_pt).y / vs.y
+	var bot := cam.unproject_position(near_pt).y / vs.y
+	# the board's near corners are its widest point on screen
+	var wx := world.W * TileWorld.T / 2.0
+	var lx := cam.unproject_position(Vector3(-wx, 0, hz)).x / vs.x
+	var rx := cam.unproject_position(Vector3(wx, 0, hz)).x / vs.x
+	var wide := lx < 0.03 or rx > 0.97
+	var roomy := lx > 0.1 and rx < 0.9
+	var lo := 0.2
+	var hi := 0.82
+	var k := clampf(delta, 0.0, 0.1)
+	if (top < lo and bot > hi) or wide:
+		world.cam_dist = minf(world.cam_dist + 6.0 * k, 46.0)
+	elif top < lo:
+		_board_off -= 3.0 * k
+	elif bot > hi:
+		_board_off += 3.0 * k
+	elif top > lo + 0.06 and bot < hi - 0.06 and roomy and world.cam_dist > 15.0:
+		world.cam_dist = maxf(world.cam_dist - 3.0 * k, 15.0)
+	_board_off = clampf(_board_off, -hz, hz)
+
 func _board_cam() -> void:
 	# the scene before may have left the slow orbit running; the snap below must not turn it
 	world.orbit = false
-	world.cam_pitch = 1.05
+	world.cam_pitch = 1.1
 	# pull back far enough to see the whole board between the top bars and the turn panel
-	world.cam_dist = clampf(world.H * TileWorld.T * 1.3 + 2.0, 19.0, 34.0)
+	world.cam_dist = clampf(world.H * TileWorld.T * 1.36 + 2.0, 19.0, 36.0)
 	world.cam_yaw = 0.0
+	_board_off = 0.0
 
 func _build_board(bv: Dictionary) -> void:
 	var style := str(bv.get("style", ""))
