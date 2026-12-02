@@ -251,6 +251,17 @@ func _build_area(a: Dictionary, over := "") -> void:
 		var sgt := world.add_fig("p", "sgt", _sgt_name(), at)
 		world.cam_focus = at
 		sgt.set_meta("noclick", true)
+		# underground or after dark the squad carries its own lantern, so the walk never goes black
+		var tm := str(world.look.get("time", ""))
+		if tm in ["under", "dark", "night"]:
+			var lamp := OmniLight3D.new()
+			lamp.light_color = Color(1.0, 0.74, 0.45)
+			lamp.light_energy = 2.4 if tm != "night" else 1.4
+			lamp.omni_range = 10.0
+			lamp.omni_attenuation = 0.8
+			lamp.shadow_enabled = false
+			lamp.position = Vector3(0.4, 2.3, 0.6)
+			sgt.add_child(lamp)
 		var trail: Array = p.get("trail", [])
 		var i := 0
 		for m in p.get("mates", []):
@@ -615,16 +626,21 @@ func _build_board(bv: Dictionary) -> void:
 	world.add_child(_fx)
 	world.cam_place(10.0)
 
+const BAR_W := 0.042
+const BAR_H := 0.0032
+
 func _bar_quad(parent: Node3D, w: float, col: Color, off: float, nm: String) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = nm
 	var q := QuadMesh.new()
-	q.size = Vector2(w, 0.11)
+	# sized in the same screen-fixed space as the name above it, so the bar stays under the text at any zoom
+	q.size = Vector2(w * BAR_W, BAR_H * (1.35 if nm == "bg" else 1.0))
 	q.center_offset = Vector3(off, 0, 0)
 	m.mesh = q
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.fixed_size = true
 	mat.no_depth_test = true
 	mat.albedo_color = col
 	mat.render_priority = 2 if nm == "fg" else 1
@@ -648,7 +664,8 @@ func _unit_label(f: Node3D, u: Dictionary) -> void:
 		lb.pixel_size = 0.00036
 		lb.font_size = 40
 		lb.outline_size = 10
-		lb.position = Vector3(0, 0.2, 0)
+		lb.position = Vector3.ZERO
+		lb.offset = Vector2(0, 30)
 		lb.fixed_size = true
 		lb.render_priority = 3
 		lb.outline_render_priority = 2
@@ -660,8 +677,8 @@ func _unit_label(f: Node3D, u: Dictionary) -> void:
 	var fr := clampf(hp / mx, 0.0, 1.0)
 	var fg: MeshInstance3D = tag.get_node("fg")
 	var q: QuadMesh = fg.mesh
-	q.size = Vector2(maxf(0.001, fr), 0.08)
-	q.center_offset = Vector3(-(1.0 - fr) / 2.0, 0, 0.001)
+	q.size = Vector2(maxf(0.0001, fr * BAR_W), BAR_H)
+	q.center_offset = Vector3(-(1.0 - fr) * BAR_W / 2.0, 0, 0.0001)
 	var marks := ""
 	for kv in [["burn", "burning"], ["rime", "rimed"], ["veil", "veiled"], ["dazzle", "dazzled"]]:
 		if bool(u.get(kv[0])):

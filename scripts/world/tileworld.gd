@@ -262,7 +262,7 @@ func _light() -> void:
 			sun.rotation_degrees = Vector3(-48, 140, 0)
 		_:
 			sun.light_color = Color("#8a7a6a")
-			sun.light_energy = 0.12
+			sun.light_energy = 0.2
 			sun.rotation_degrees = Vector3(-70, 30, 0)
 			sun.shadow_enabled = false
 	add_child(sun)
