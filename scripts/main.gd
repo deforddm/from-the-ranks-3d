@@ -324,10 +324,17 @@ func _ways_clear(delta: float) -> void:
 		var lb: Label3D = c
 		if cam.is_position_behind(lb.global_position):
 			continue
-		var y0 := cam.unproject_position(lb.global_position).y
+		var sp := cam.unproject_position(lb.global_position)
+		var y0 := sp.y
 		# a name far above the screen stays there: only one just under or behind the bar slides down
 		var need := maxf(bar + 34.0 - y0, 0.0) if y0 > bar - 240.0 else 0.0
 		lb.offset.y = lerpf(lb.offset.y, -need / (lb.pixel_size * f), clampf(delta * 8.0, 0.0, 1.0))
+		# and one cut off at the side of the screen slides in until the whole name shows
+		var half := ThemeDB.fallback_font.get_string_size(lb.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lb.font_size).x * lb.pixel_size * f * 0.5 + 18.0
+		var dx := 0.0
+		if sp.x > -260.0 and sp.x < vs.x + 260.0:
+			dx = clampf(sp.x, half, vs.x - half) - sp.x
+		lb.offset.x = lerpf(lb.offset.x, dx / (lb.pixel_size * f), clampf(delta * 8.0, 0.0, 1.0))
 
 func _draw_ways(a: Dictionary) -> void:
 	for c in _ways.get_children():
