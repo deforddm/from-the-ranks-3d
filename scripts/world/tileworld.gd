@@ -877,8 +877,7 @@ func _tile(x: int, y: int, c: String) -> void:
 			_tent(p, c == "6")
 		"C":
 			if wall == "void":
-				Build.box(props, Vector3(0.9, 2.2, 0.9), _m("brick"), p + Vector3(0, 1.1, 0))
-				Build.box(props, Vector3(1.1, 0.2, 1.1), _m("stone_dark"), p + Vector3(0, 2.25, 0))
+				_chimney(p)
 			else:
 				_tent(p, true, 1.35)
 		"7", "W":
@@ -976,7 +975,10 @@ func _tile(x: int, y: int, c: String) -> void:
 				cr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				Build.rock(props, p + j + Vector3(0, 0.1, 0), 0.5, rng.randi() % 9999, _m("stone_dark"), 0.3)
 		"x":
-			Build.box(props, Vector3(0.16, 1.5, 0.16), _m("wood"), p + Vector3(0, 0.75, 0), Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1)))
+			if wall == "void":
+				_barrel(p + j * 0.6)
+			else:
+				Build.box(props, Vector3(0.16, 1.5, 0.16), _m("wood"), p + Vector3(0, 0.75, 0), Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1)))
 		"M":
 			if _cell(x + 1, y) == "M" and _cell(x, y + 1) == "M" and _cell(x + 1, y + 1) == "M":
 				if _cell(x - 1, y) != "M" and _cell(x, y - 1) != "M":
@@ -2210,3 +2212,80 @@ func _boat(p: Vector3, yaw: float, long := 1.0) -> void:
 	Build.box(b, Vector3(0.84, 0.05, 0.16), _m("wood"), Vector3(0, 0.19, 0.1))
 	for sx in [-0.18, 0.18]:
 		Build.box(b, Vector3(0.05, 0.04, 1.5), _m("wood"), Vector3(sx, 0.22, -0.1), Vector3(0, sx * 0.3, 0))
+
+# a chimney stack on the roofs: brick, a stone band and cap, clay pots on top, and smoke from some of them
+func _chimney(p: Vector3) -> void:
+	var b := Node3D.new()
+	b.position = p
+	b.rotation.y = (rng.randi() % 4) * PI / 2
+	props.add_child(b)
+	Build.box(b, Vector3(1.0, 2.0, 0.72), _m("brick"), Vector3(0, 1.0, 0))
+	Build.box(b, Vector3(1.1, 0.12, 0.82), _m("stone_dark"), Vector3(0, 1.62, 0))
+	Build.box(b, Vector3(1.12, 0.14, 0.84), _m("stone_dark"), Vector3(0, 2.07, 0))
+	var pots := rng.randi_range(1, 3)
+	for k in pots:
+		var px := (k - (pots - 1) / 2.0) * 0.3
+		Build.cyl(b, 0.1, 0.13, 0.36, _m("clay"), Vector3(px, 2.32, 0), Vector3.ZERO, 8)
+		var mouth := Build.cyl(b, 0.075, 0.075, 0.02, _m("black"), Vector3(px, 2.5, 0), Vector3.ZERO, 8)
+		mouth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if rng.randf() < 0.6:
+		_smoke(b, Vector3(0, 2.55, 0))
+
+# smoke drifting up from a chimney, thinning as it goes
+func _smoke(parent: Node3D, pos: Vector3) -> void:
+	var p := GPUParticles3D.new()
+	p.amount = 14
+	p.lifetime = 5.0
+	p.preprocess = 5.0
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.1
+	pm.direction = Vector3(0.25, 1, 0.1)
+	pm.spread = 10
+	pm.initial_velocity_min = 0.25
+	pm.initial_velocity_max = 0.45
+	pm.gravity = Vector3(0.12, 0.05, 0.04)
+	pm.scale_min = 0.8
+	pm.scale_max = 1.2
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.5))
+	sc.add_point(Vector2(1, 2.4))
+	var st := CurveTexture.new()
+	st.curve = sc
+	pm.scale_curve = st
+	var night: bool = look["time"] in ["night", "dusk", "dark"]
+	var base := Color(0.42, 0.43, 0.5) if night else Color(0.55, 0.55, 0.56)
+	var cr := Gradient.new()
+	cr.set_color(0, Color(base, 0.0))
+	cr.add_point(0.15, Color(base, 0.32))
+	cr.set_color(cr.get_point_count() - 1, Color(base, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = cr
+	pm.color_ramp = gt
+	p.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.7, 0.7)
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	fm.vertex_color_use_as_albedo = true
+	fm.albedo_texture = Fig._soft_dot()
+	qm.material = fm
+	p.draw_pass_1 = qm
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.position = pos
+	parent.add_child(p)
+
+# a rain barrel on the roofs: staves, two iron hoops, a lid half off
+func _barrel(p: Vector3) -> void:
+	var b := Node3D.new()
+	b.position = p
+	b.rotation.y = rng.randf() * TAU
+	props.add_child(b)
+	Build.cyl(b, 0.36, 0.33, 0.9, _m("wood"), Vector3(0, 0.45, 0), Vector3.ZERO, 12)
+	for hy in [0.18, 0.72]:
+		Build.cyl(b, 0.37 if hy > 0.5 else 0.345, 0.37 if hy > 0.5 else 0.345, 0.06, _m("iron"), Vector3(0, hy, 0), Vector3.ZERO, 12)
+	var w := Build.cyl(b, 0.31, 0.31, 0.02, _m("water"), Vector3(0, 0.84, 0), Vector3.ZERO, 12)
+	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Build.cyl(b, 0.37, 0.37, 0.04, _m("wood_dark"), Vector3(0.2, 0.92, 0.05), Vector3(0.0, 0, 0.12), 12)
