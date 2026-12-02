@@ -1469,6 +1469,20 @@ func _tile(x: int, y: int, c: String) -> void:
 			top.rotation.y = rng.randf_range(-0.03, 0.03)
 			if decor == "barrow":
 				_bier(zc + Vector3(0, 0.77, 0), zl * T - 0.25)
+				# a capstone has slipped, and a thin grey shaft of daylight comes down through the gap onto the dead
+				var shaft := SpotLight3D.new()
+				shaft.light_color = Color(0.78, 0.84, 1.0)
+				shaft.light_energy = 3.2
+				shaft.spot_range = 9.0
+				shaft.spot_angle = 16.0
+				shaft.spot_attenuation = 0.6
+				shaft.shadow_enabled = true
+				shaft.shadow_bias = 0.12
+				shaft.shadow_normal_bias = 2.0
+				shaft.position = zc + Vector3(0.3, 6.5, -0.4)
+				props.add_child(shaft)
+				shaft.look_at_from_position(shaft.position, zc + Vector3(0, 0.7, 0), Vector3.FORWARD)
+				_smoke_col(zc + Vector3(0, 1.2, 0), 1.0, 0.02, 0.04, 30, 7.0, Color(0.85, 0.9, 1.0, 0.45))
 		"Q":
 			# a run of the bar: a solid counter with a dark top, and a mug or two left on it
 			Build.box(props, Vector3(T, 1.05, 0.8), _m("wood_dark"), p + Vector3(0, 0.525, 0.3))
