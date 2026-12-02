@@ -1,6 +1,6 @@
 {
-  "version": "0.28",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/e8e409e4bd0d0e0f824ef13a65b9f0bee8fe5eb1/FromTheRanks-windows.zip",
-  "zip_sha256": "35b80895aa1833ba796a4b15a2989a15a698f1b8064ce24d212b32e7cd493a96",
-  "notes": "Braziers are now proper iron fire-baskets on three legs, with glowing coals."
+  "version": "0.29",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/c6734550ec0d36fdcf879ac0adbc6184193a5767/FromTheRanks-windows.zip",
+  "zip_sha256": "f118713ebda436d8e735c11c661f1df56c7bb26466e95cc2f49a9a5aab9d3862",
+  "notes": "Darujhistan's street lamps now burn blue: proper gas lanterns on iron posts, as the story describes them."
 }
