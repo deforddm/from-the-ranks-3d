@@ -124,6 +124,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 		for x in W:
 			_tile(x, y, str(rows[y])[x])
 	_edges()
+	_crater()
 	_meadow_grass()
 	if _area.begins_with("fete"):
 		_bunting()
@@ -366,6 +367,12 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_color = Color("#e8dce0")
 			m.emission_enabled = true
 			m.emission = Color("#3a3438")
+		"shroud":
+			m.albedo_texture = Build.noise_tex(91, 0.08, Color("#7a7264"), Color("#a29a88"), false, 128, 3)
+			m.roughness = 1.0
+		"lime":
+			m.albedo_color = Color("#d8d4c6")
+			m.roughness = 1.0
 		"straw":
 			m.albedo_color = Color("#b89a52")
 			m.roughness = 1.0
@@ -1139,6 +1146,9 @@ func _tile(x: int, y: int, c: String) -> void:
 			if c == "H" and decor.begins_with("city"):
 				_street_hole(p)
 				return
+			if c == "P" and (decor == "pale" or decor == "camp_night"):
+				_burial_pit(p, x, y)
+				return
 			Build.box(props, Vector3(T * 0.86, 0.04, T * 0.86), _m("pit"), p + Vector3(0, 0.02, 0))
 			for k in 4:
 				Build.rock(props, p + Vector3(cos(k * 1.6) * 0.9, 0.15, sin(k * 1.6) * 0.9), 0.45, rng.randi() % 9999, _m("mud" if c != "o" else "stone"), 0.4)
@@ -1148,6 +1158,8 @@ func _tile(x: int, y: int, c: String) -> void:
 			if decor.begins_with("lakefront"):
 				var wa := Build.box(props, Vector3(T, 0.05, T), _m("water"), p + Vector3(0, -0.05, 0))
 				wa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif decor == "pale" or decor == "camp_night":
+				return  # the crater is built whole, over all its tiles
 			else:
 				var cr := Build.box(props, Vector3(T, 0.03, T), _m("pit"), p + Vector3(0, 0.0, 0))
 				cr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1637,6 +1649,128 @@ func _tunnel_floor(p: Vector3) -> void:
 		li.omni_range = 4.5
 		li.position = lp + Vector3(0, 0.4, 0)
 		props.add_child(li)
+
+## the crater at the heart of the Pale, one bowl over all its tiles: a rim of thrown earth, glassed and cracked
+## stone going down into the dark, and shards in it that still hold a sorcery's violet light
+func _crater() -> void:
+	if not (decor == "pale" or decor == "camp_night") or _shore >= 0:
+		return
+	var x0 := 99
+	var y0 := 99
+	var x1 := -1
+	var y1 := -1
+	for y in H:
+		for x in W:
+			if _cell(x, y) == "~":
+				x0 = mini(x0, x)
+				y0 = mini(y0, y)
+				x1 = maxi(x1, x)
+				y1 = maxi(y1, y)
+	if x1 < 0:
+		return
+	var c := (tile_pos(x0, y0) + tile_pos(x1, y1)) / 2.0
+	var rx := (x1 - x0 + 1) * T / 2.0 * 1.04
+	var rz := (y1 - y0 + 1) * T / 2.0 * 1.12
+	var r := RandomNumberGenerator.new()
+	r.seed = 4471
+	# the bowl: dark at the heart, a cold violet in the deepest of it, earth-brown toward the lip
+	var gr := Gradient.new()
+	gr.set_color(0, Color("#1c1430"))
+	gr.set_color(1, Color(0.16, 0.13, 0.1, 0.0))
+	gr.add_point(0.5, Color("#0d0a14"))
+	gr.add_point(0.82, Color("#16120f"))
+	gr.add_point(0.93, Color(0.16, 0.13, 0.1, 0.8))
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 256
+	gt.height = 256
+	var bm := StandardMaterial3D.new()
+	bm.albedo_texture = gt
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.roughness = 0.6
+	var bowl := Build.cyl(props, 1.0, 1.0, 0.02, bm, c + Vector3(0, 0.012, 0), Vector3.ZERO, 40)
+	bowl.scale = Vector3(rx * 1.12, 1.0, rz * 1.12)
+	bowl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# the thrown earth round the lip, heaped higher on the near side
+	for i in 48:
+		var a := i / 48.0 * TAU
+		var rr := 1.0 + r.randf() * 0.28
+		var ep := c + Vector3(cos(a) * rx * rr, 0.05, sin(a) * rz * rr)
+		var big := 0.2 + r.randf() * 0.45
+		Build.rock(props, ep, big, r.randi() % 9999, _m("mud") if i % 3 else _m("stone_dark"), 0.25 + r.randf() * 0.25)
+		# and further out, the smaller stuff the blast threw furthest
+		if r.randf() < 0.6:
+			var fp := c + Vector3(cos(a + 0.05) * rx * (1.35 + r.randf() * 0.35), 0.03, sin(a + 0.05) * rz * (1.35 + r.randf() * 0.35))
+			Build.rock(props, fp, 0.08 + r.randf() * 0.14, r.randi() % 9999, _m("stone_dark"), 0.5)
+	# cracks running out from the heart
+	var crack := _m("pit")
+	for i in 16:
+		var a := i / 16.0 * TAU + r.randf() * 0.4
+		var prev := c
+		for q in range(1, 6):
+			var aa := a + (r.randf() - 0.5) * 0.6
+			var nx := c + Vector3(cos(aa) * rx * q / 5.5, 0, sin(aa) * rz * q / 5.5)
+			var mid := (prev + nx) / 2.0
+			var ln := prev.distance_to(nx)
+			var seg := Build.box(props, Vector3(0.05, 0.01, ln), crack, mid + Vector3(0, 0.026, 0))
+			seg.look_at_from_position(mid + Vector3(0, 0.026, 0), nx + Vector3(0, 0.026, 0), Vector3.UP)
+			seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			prev = nx
+	# glassed shards, catching and holding the warren's light
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.55, 0.45, 0.85, 0.75)
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.emission_enabled = true
+	sm.emission = Color(0.42, 0.3, 0.9)
+	sm.emission_energy_multiplier = 1.4
+	sm.roughness = 0.1
+	for i in 26:
+		var sp := c + Vector3((r.randf() - 0.5) * rx * 1.6, 0.05, (r.randf() - 0.5) * rz * 1.5)
+		var pr := PrismMesh.new()
+		var ss := 0.06 + r.randf() * 0.1
+		pr.size = Vector3(ss, ss * 2.0, ss * 0.5)
+		var sh := Build.mesh(props, pr, sm, sp, Vector3(r.randf_range(-0.6, 0.6), r.randf() * TAU, r.randf_range(-0.6, 0.6)))
+		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(0.55, 0.42, 1.0)
+	glow.light_energy = 0.9
+	glow.omni_range = maxf(rx, rz) * 1.4
+	glow.position = c + Vector3(0, 0.6, 0)
+	props.add_child(glow)
+
+## a burial pit: dark turned earth, a lip of spoil where it meets open ground, lime scattered, and the dead in
+## their shrouds laid in rows
+func _burial_pit(p: Vector3, x: int, y: int) -> void:
+	var fl := Build.box(props, Vector3(T, 0.03, T), _m("pit"), p + Vector3(0, 0.015, 0))
+	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if _cell(x + d.x, y + d.y) != "P":
+			var along: bool = d.y != 0
+			var lp := p + Vector3(d.x * (T / 2.0 - 0.1), 0, d.y * (T / 2.0 - 0.1))
+			for k in 3:
+				var off := (k - 1) * T / 3.0
+				Build.rock(props, lp + (Vector3(off, 0.05, 0) if along else Vector3(0, 0.05, off)) + Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1)), rng.randf_range(0.24, 0.34), rng.randi() % 9999, _m("mud"), 0.3)
+	var shroud := _m("shroud")
+	for i in 2:
+		if rng.randf() < 0.2:
+			continue
+		var bp := p + Vector3(rng.randf_range(-0.2, 0.2), 0.17, -0.42 + i * 0.84)
+		var body := Build.mesh(props, CapsuleMesh.new(), shroud, bp, Vector3(0, 0, PI / 2))
+		body.rotation.y = rng.randf_range(-0.2, 0.2)
+		body.scale = Vector3(0.34, 0.72, 0.4)
+		# the cords that bind the shroud
+		for q in [-0.42, 0.05, 0.45]:
+			var tr := TorusMesh.new()
+			tr.inner_radius = 0.165
+			tr.outer_radius = 0.19
+			var cord := Build.mesh(props, tr, _m("rope"), bp + Vector3(q, 0, 0).rotated(Vector3.UP, body.rotation.y), Vector3(0, body.rotation.y, PI / 2))
+			cord.scale = Vector3(1.04, 1.0, 1.2)
+	for k in 7:
+		var ls := Build.box(props, Vector3(0.08, 0.01, 0.06), _m("lime"), p + Vector3(rng.randf_range(-0.8, 0.8), 0.035, rng.randf_range(-0.8, 0.8)), Vector3(0, rng.randf() * TAU, 0))
+		ls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _house(p: Vector3, h0: float) -> void:
 	# low enough that the camera sees over the street: a storey or two, a pitched roof, windows, the city's blue gas
