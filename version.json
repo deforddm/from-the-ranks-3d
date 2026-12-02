@@ -1,6 +1,6 @@
 {
-  "version": "0.61",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f4c71d1e6ec748738570fd6e882847f4f0e7daf8/FromTheRanks-windows.zip",
-  "zip_sha256": "74023644264df4503a3a117b428f47b39fd39108dfaf80595403c0a4def7e3d3",
-  "notes": "The horses in camp look like horses now: proper heads and ears, legs that bend at the hock, full tails, some with blankets, tied to pegs with hay at their feet"
+  "version": "0.62",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/070078597234b05c7e032dee85d31d81a957ef74/FromTheRanks-windows.zip",
+  "zip_sha256": "c7ed092c385b237dad8e6d1138161376961253a88ee363356fb5437023b3e2be",
+  "notes": "The Rhivi barrow is no longer an empty room: the dead lie on the slab under a hide with bronze laid beside them, ochre spilled round the bier, roots through the walls and dust hanging in the cold air"
 }
