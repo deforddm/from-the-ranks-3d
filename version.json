@@ -1,6 +1,6 @@
 {
-  "version": "0.68",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/4b42bbe9401d02f4a470693437712d6d25593590/FromTheRanks-windows.zip",
-  "zip_sha256": "415c78d4853ab3de58b737cd21910be42187378bfca3052eca4802813e3b746c",
-  "notes": "People are reshaped: a waist that widens to the shoulders, booted feet, and faces with brows, ears and a mouth. Hoods now show the face. Trodden ground shows bare earth in patches instead of dark stains"
+  "version": "0.69",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/a7760da80b2b14d25033ae4665eb4bb95bb8b349/FromTheRanks-windows.zip",
+  "zip_sha256": "5697cf0e51e318eef9fb2604cfd671234cec4281f33c4e5ce8a202d0683edf98",
+  "notes": "Soldiers now hold weapons in the right hand and raise shields face-out on the left arm, and crossbows are carried level instead of upright"
 }
