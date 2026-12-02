@@ -1,6 +1,6 @@
 {
-  "version": "0.59",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1b756647ec057941f063436778c7f4442ba24c8f/FromTheRanks-windows.zip",
-  "zip_sha256": "c9d2035105c674262b01b1d044b6579ec545130799437543aa15c338a51ede2d",
-  "notes": "Smoke now rises over the Pale: dark columns from the city still burning beyond the rubble, a thin smoulder off a wrecked house or two, and the smoke over the city from camp and the dust at the tunnel mouth now show at their proper size"
+  "version": "0.60",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/cbdeed1b6d3cee2f22bc35b8d58e288fa805a5b8/FromTheRanks-windows.zip",
+  "zip_sha256": "920e86777e9515b8714cafb787e2ca0ccc8ff520beaa88c10dff26fc1eefe1b6",
+  "notes": "The camp at night now has dull, churned mud underfoot instead of a glossy sheen, with puddles lying in the low places"
 }
