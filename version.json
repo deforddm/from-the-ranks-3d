@@ -1,6 +1,6 @@
 {
-  "version": "0.50",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1d3077cec1706d5b321b5e306f33c7f811f1bb79/FromTheRanks-windows.zip",
-  "zip_sha256": "e13bddb00edcf95e7c9e4f2ec6b0c4a8f231fb01a64a5b03f4984ae0072668a7",
-  "notes": "The supply wagon is now a proper carter's wagon: spoked wheels, a plank bed, canvas stretched over hoops and a box seat. Crates have dark corner battens and stack neatly instead of melting into each other."
+  "version": "0.51",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/79c0072f0f84f1b87eece4bf0041940bc78e3b16/FromTheRanks-windows.zip",
+  "zip_sha256": "2a906edc3061eca1bd513f603e555262f91e406710f1d62ad7e5839447deb055",
+  "notes": "Horses on the picket lines are real horse shapes now, with a long neck and head, mane, tail and slim lower legs. Some graze with their heads down, and pairs stand side by side instead of overlapping."
 }
