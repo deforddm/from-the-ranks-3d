@@ -1,6 +1,6 @@
 {
-  "version": "0.17",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/de6454a08a468b086c2a2c588662ad1810637d08/FromTheRanks-windows.zip",
-  "zip_sha256": "3b17bc80839612816e4715e8882b7d5c970c133c41a0d9a7c056e67c8a25dbe4",
-  "notes": "The Chapter 4 rooftops are real roofs now: clay tiles and grey slates where the map has them, a stone coping along every edge, and each house's wall dropping away to the street below with a lit window here and there."
+  "version": "0.18",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/e417f1f77ac53ee0257a18b86a35b2e8db942510/FromTheRanks-windows.zip",
+  "zip_sha256": "9160c47809d411edbc191f0df7c7a35505c1d617c2d0d9d4c13680d2bd4588ea",
+  "notes": "Names of the ways on a map no longer hide under the top bar: one near the top of the screen slides down just under it. In a fight the camera keeps the nearest soldiers' names above the turn panel."
 }
