@@ -26,6 +26,11 @@ const DECOR := {
 	"estate_terrace": {"ground": "flag", "time": "night", "wall": "estate"},
 	"estate_night": {"ground": "lawn", "time": "night", "wall": "hedge"},
 	"lakefront": {"ground": "plank", "time": "night", "wall": "house"},
+	"estate_dawn": {"ground": "lawn", "time": "dawn", "wall": "hedge"},
+	"lakefront_dawn": {"ground": "plank", "time": "dawn", "wall": "house"},
+	"city_dawn": {"ground": "cobble", "time": "dawn", "wall": "house"},
+	"plain_dawn": {"ground": "grass", "time": "dawn", "wall": "scrub"},
+	"hills_dawn": {"ground": "heath", "time": "dawn", "wall": "crag"},
 	"tunnel": {"ground": "floor", "time": "under", "wall": "rock"},
 	"dark": {"ground": "floor", "time": "dark", "wall": "rock"},
 }
@@ -76,7 +81,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 	W = str(rows[0]).length() if H else 0
 	decor = decor_key if DECOR.has(decor_key) else "pale"
 	look = DECOR[decor].duplicate()
-	if dark and look["time"] in ["night", "dusk", "day", "grey"]:
+	if dark and look["time"] in ["night", "dusk", "day", "grey", "dawn"]:
 		look["time"] = "night"
 	rng.seed = hash(seed_key)
 	_lamps = 0
@@ -216,6 +221,13 @@ func _light() -> void:
 				sm.sky_horizon_color = Color("#b87050")
 				env.ambient_light_energy = 0.55
 				env.fog_light_color = Color("#56404a")
+			"dawn":
+				sm.sky_top_color = Color("#34405e")
+				sm.sky_horizon_color = Color("#e0a27c")
+				sm.ground_horizon_color = Color("#4a4048")
+				env.ambient_light_energy = 0.62
+				env.fog_light_color = Color("#7a6268")
+				env.fog_density = 0.012
 			"night":
 				sm.sky_top_color = Color("#06080f")
 				sm.sky_horizon_color = Color("#1e2232")
@@ -240,6 +252,10 @@ func _light() -> void:
 			sun.light_color = Color("#ffb488")
 			sun.light_energy = 0.95
 			sun.rotation_degrees = Vector3(-14, -60, 0)
+		"dawn":
+			sun.light_color = Color("#ffc8a0")
+			sun.light_energy = 0.9
+			sun.rotation_degrees = Vector3(-16, 70, 0)
 		"night":
 			sun.light_color = Color("#8aa0d8")
 			sun.light_energy = 0.5
@@ -294,7 +310,7 @@ func _ground() -> void:
 	var fl := Build.box(props, Vector3(w, 0.2, h), gm, Vector3(0, -0.1, 0))
 	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the land goes on past the map's edge
-	if decor == "lakefront":
+	if decor.begins_with("lakefront"):
 		# the quay runs back into the city to the north; the lake takes the rest
 		var quay := Build.box(props, Vector3(w + 160, 0.2, 80), _m("cobble"), Vector3(0, -0.14, -h / 2 - 40))
 		quay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -338,7 +354,7 @@ func _edges() -> void:
 		return
 	if look["wall"] == "house" or look["wall"] == "estate":
 		# the city goes on beyond the street: a ring of roofs
-		var lake := decor == "lakefront"
+		var lake := decor.begins_with("lakefront")
 		if lake:
 			# open water on three sides: the lake, dark and still, a little below the quay
 			var wm := StandardMaterial3D.new()
@@ -489,7 +505,7 @@ func _tile(x: int, y: int, c: String) -> void:
 			for k in 4:
 				Build.rock(props, p + Vector3(cos(k * 1.6) * 0.9, 0.15, sin(k * 1.6) * 0.9), 0.45, rng.randi() % 9999, _m("mud" if c != "o" else "stone"), 0.4)
 		"~":
-			if decor == "lakefront":
+			if decor.begins_with("lakefront"):
 				var wa := Build.box(props, Vector3(T, 0.05, T), _m("water"), p + Vector3(0, -0.05, 0))
 				wa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			else:
@@ -586,7 +602,13 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 		"house", "estate":
 			_house(p, 5.0 + float(hash(Vector2i(x, y)) % 300) / 100.0 if wall == "house" else 3.4)
 		"hedge":
-			Build.box(props, Vector3(T, 2.2, T), _m("hedge"), p + Vector3(0, 1.1, 0))
+			# hedges join the cutaway like houses, and stay low on the camera's side
+			var hh := 1.3 if p.z > H * T / 2.0 - T * 2.6 else 2.2
+			var hg := Node3D.new()
+			hg.position = p
+			props.add_child(hg)
+			Build.box(hg, Vector3(T, hh, T), _m("hedge"), Vector3(0, hh / 2.0, 0))
+			_houses.append(hg)
 		"void":
 			pass
 		"rock":
@@ -626,7 +648,7 @@ func _house(p: Vector3, h0: float) -> void:
 			var lit: bool = night and rng.randf() < 0.3
 			var win := Build.box(hn, Vector3(0.42, 0.55, 0.05), _m("glow") if lit else shade, wp, Vector3(0, a, 0))
 			win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if decor.begins_with("city") or decor == "lakefront":
+	if decor.begins_with("city") or decor.begins_with("lakefront"):
 		if _lamps < 10 and rng.randf() < 0.3:
 			_lamps += 1
 			var a := float(rng.randi() % 4) * PI / 2
@@ -794,6 +816,12 @@ func _cutaway(delta: float) -> void:
 	var fwd := Vector3(sin(cam_yaw), 0, cos(cam_yaw))
 	var side := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
 	var reach := cam_dist * cos(cam_pitch) + 2.0
+	var vs := get_viewport().get_visible_rect().size if cam != null else Vector2.ZERO
+	var fy := -1.0
+	var fd := 0.0
+	if cam != null and vs.y > 0.0 and not cam.is_position_behind(cam_focus):
+		fy = cam.unproject_position(cam_focus + Vector3(0, 1.0, 0)).y
+		fd = cam.global_position.distance_to(cam_focus)
 	for hn in _houses:
 		if not is_instance_valid(hn):
 			continue
@@ -801,6 +829,18 @@ func _cutaway(delta: float) -> void:
 		var along := d.dot(fwd)
 		var lat := absf(d.dot(side))
 		var hide := not orbit and along > 1.2 and along < reach and lat < 4.0 + along * 0.35
+		if not hide and along > 1.2 and cam != null and vs.y > 0.0:
+			# a roof filling the bottom of the screen walls off the near street: sink it too
+			var top: Vector3 = (hn as Node3D).global_position + Vector3(0, 3.0, 0)
+			if not cam.is_position_behind(top):
+				var sp := cam.unproject_position(top)
+				var inx := sp.x > -vs.x * 0.1 and sp.x < vs.x * 1.1
+				hide = inx and sp.y > vs.y * 0.72
+				# nearer the camera than whoever it watches and drawn below them: it's in the way
+				if not hide and fy >= 0.0 and inx:
+					var low_top: Vector3 = (hn as Node3D).global_position + Vector3(0, 1.0, 0)
+					var lsp := cam.unproject_position(low_top)
+					hide = lsp.y > fy + vs.y * 0.06 and cam.global_position.distance_to((hn as Node3D).global_position) < fd - 1.0
 		var want := 0.22 if hide else 1.0
 		var sc: Vector3 = (hn as Node3D).scale
 		sc.y = move_toward(sc.y, want, delta * 3.0)
