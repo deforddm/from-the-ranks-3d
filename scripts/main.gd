@@ -1089,11 +1089,14 @@ func _spawn_parts(pt: Dictionary) -> void:
 	pr.gravity = Vector3(0, -9, 0)
 	pr.scale_amount_min = 0.06
 	pr.scale_amount_max = 0.12
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3.ONE
+	var mesh := SphereMesh.new()  # droplets and chips, not cubes
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 8
+	mesh.rings = 4
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Looks.col(pt.get("col"), Color("#8a2018"))
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.roughness = 0.35
 	mesh.material = mat
 	pr.mesh = mesh
 	pr.position = world.tile_pos(_num(pt.get("x", 0)), _num(pt.get("y", 0))) + Vector3(0, 1.2, 0)

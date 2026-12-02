@@ -1213,6 +1213,26 @@ func _bolt(a: Dictionary, t: Dictionary, col: Color) -> void:
 	l.light_energy = 1.5
 	l.omni_range = 3.0
 	mi.add_child(l)
+	# a fading streak behind it, so the shot reads as flying, not as a bead
+	var tm := StandardMaterial3D.new()
+	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	tm.albedo_color = Color(col, 0.55)
+	tm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tc := CylinderMesh.new()
+	tc.top_radius = 0.0
+	tc.bottom_radius = 0.055
+	tc.height = 0.45
+	tc.radial_segments = 8
+	tc.rings = 1
+	var tail := MeshInstance3D.new()
+	tail.mesh = tc
+	tail.material_override = tm
+	tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tail.rotation.x = PI / 2
+	tail.position = Vector3(0, 0, 0.24)
+	mi.add_child(tail)
 	var tw := create_tween()
 	tw.tween_property(mi, "position", to, clampf(from.distance_to(to) / 28.0, 0.08, 0.3) if not Game.selftest else 0.01)
 	await tw.finished

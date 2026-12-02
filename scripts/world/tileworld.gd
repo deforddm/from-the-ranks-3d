@@ -2704,8 +2704,15 @@ func _tent(p: Vector3, big: bool, s := 1.0) -> void:
 		Build.box(n, Vector3(0.06, 0.18, 0.06), wood, peg + Vector3(0, 0.06, 0))
 	for sx in [-1.0, 1.0]:
 		for sz in [-0.3, 0.3]:
-			var eave := Vector3(sx * w / 2, wall + 0.05, sz * d)
-			Build.beam(n, eave, Vector3(sx * (w / 2 + 0.6 * s), 0.03, sz * d), 0.012, wood)
+			if big:
+				# guy lines from the eaves down to pegs, not sticks poking out
+				var eave := Vector3(sx * w / 2, wall + 0.02, sz * d)
+				var gp := Vector3(sx * (w / 2 + 0.85 * s), 0.03, sz * d * 1.15)
+				Build.beam(n, eave, gp, 0.01, rope)
+				Build.box(n, Vector3(0.05, 0.14, 0.05), wood, gp + Vector3(0, 0.04, 0))
+			else:
+				# the canvas edge pegged down at the corners
+				Build.box(n, Vector3(0.05, 0.12, 0.05), wood, Vector3(sx * (w / 2 + 0.06), 0.04, sz * d * 1.55))
 	if look["time"] == "night" and big:
 		var l := OmniLight3D.new()
 		l.light_color = Color("#ffb070")
@@ -2770,6 +2777,18 @@ func _wagon(p: Vector3, turn: bool) -> void:
 		hoop.ring_segments = 4
 		var hm := Build.mesh(n, hoop, wk, Vector3(0, 1.0, -0.8 + k * 0.5), Vector3(PI / 2, 0, 0))
 		hm.scale = Vector3(1, 1, 0.85)
+	# each end drawn in on its puckering string to a dark round opening
+	for ez in [-0.928, 0.828]:
+		var hole := Build.cyl(n, 0.4, 0.4, 0.012, _m("black"), Vector3(0, 1.02, ez), Vector3(PI / 2, 0, 0), 16)
+		hole.scale = Vector3(1, 1, 0.85)
+		hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var pk := TorusMesh.new()
+		pk.inner_radius = 0.38
+		pk.outer_radius = 0.6
+		pk.rings = 20
+		pk.ring_segments = 6
+		var pm := Build.mesh(n, pk, _m("canvas"), Vector3(0, 1.0, ez), Vector3(PI / 2, 0, 0))
+		pm.scale = Vector3(1, 0.35, 0.85)
 	# the box seat, a footboard, and the tongue
 	Build.box(n, Vector3(1.0, 0.1, 0.35), wd, Vector3(0, 1.12, 1.05))
 	Build.box(n, Vector3(0.06, 0.5, 0.06), wk, Vector3(-0.45, 0.85, 1.12))
