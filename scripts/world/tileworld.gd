@@ -269,6 +269,17 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.uv1_scale = Vector3(0.8, 0.8, 0.8)
 		"dry":
 			m.albedo_color = Color("#6a5e3a")
+		"barrow_earth":
+			# old earth heaped over stone, grey-brown and bare, a few pale stones showing through
+			m.albedo_texture = Build.noise_tex(71, 0.06, Color("#3a3128"), Color("#6a5c4a"), false, 256, 4)
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.5
+			m.roughness = 1.0
+		"void_black":
+			m.albedo_color = Color(0.01, 0.01, 0.012)
+			m.roughness = 1.0
+			m.metallic_specular = 0.0
 		"clay":
 			m.albedo_color = Color("#5e3e2a")
 			m.roughness = 0.95
@@ -923,6 +934,14 @@ func _tile(x: int, y: int, c: String) -> void:
 		"x":
 			Build.box(props, Vector3(0.16, 1.5, 0.16), _m("wood"), p + Vector3(0, 0.75, 0), Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1)))
 		"M":
+			if _cell(x + 1, y) == "M" and _cell(x, y + 1) == "M" and _cell(x + 1, y + 1) == "M":
+				if _cell(x - 1, y) != "M" and _cell(x, y - 1) != "M":
+					_barrow(p + Vector3(T / 2, 0, T / 2))
+				return
+			if (_cell(x - 1, y) == "M" and _cell(x - 1, y + 1) == "M" and _cell(x, y + 1) == "M") \
+					or (_cell(x, y - 1) == "M" and _cell(x + 1, y - 1) == "M" and _cell(x + 1, y) == "M") \
+					or (_cell(x - 1, y - 1) == "M" and _cell(x, y - 1) == "M" and _cell(x - 1, y) == "M"):
+				return
 			var mound := MeshInstance3D.new()
 			var sm := SphereMesh.new()
 			sm.radius = 1.3
@@ -1630,6 +1649,34 @@ void fragment() { NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xy
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	props.add_child(mi)
+
+## the Rhivi barrow: a long low mound of bare earth the grass never took, four waist-high stones leaning together
+## over it, and on the east side the gap where one has fallen, dark inside in a way that has nothing to do with the sun
+func _barrow(c: Vector3) -> void:
+	var mound := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.7
+	sm.height = 2.0
+	sm.radial_segments = 24
+	sm.rings = 12
+	mound.mesh = sm
+	mound.material_override = _m("barrow_earth")
+	mound.position = c + Vector3(0, -0.3, 0)
+	mound.scale = Vector3(1.35, 1.0, 0.95)
+	props.add_child(mound)
+	# three standing, leaning in over the mound
+	for st in [[Vector3(-2.15, 0, 0.1), Vector3(0, 0, -0.32)], [Vector3(-0.3, 0, -1.55), Vector3(0.3, 0, 0)], [Vector3(0.2, 0, 1.55), Vector3(-0.3, 0, 0)]]:
+		var o: Vector3 = st[0]
+		var stone := Build.box(props, Vector3(0.5, 1.25, 0.32) if absf(o.x) < 1.0 else Vector3(0.32, 1.25, 0.55), _m("pale_stone"), c + o + Vector3(0, 0.55, 0), st[1] + Vector3(0, rng.randf_range(-0.15, 0.15), 0))
+		stone.scale = Vector3(1, 1, 1) * rng.randf_range(0.95, 1.1)
+	# the fourth, fallen on its face in the grass on the east side
+	Build.box(props, Vector3(1.25, 0.3, 0.5), _m("pale_stone"), c + Vector3(2.75, 0.14, 0.4), Vector3(0, 0.5, 0.06))
+	# and the gap it left: a black mouth in the mound's flank with a lintel over it
+	var mouth := Build.box(props, Vector3(0.7, 0.62, 0.66), _m("void_black"), c + Vector3(2.05, 0.28, 0), Vector3(0, 0, 0.35))
+	mouth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Build.box(props, Vector3(0.5, 0.2, 1.1), _m("pale_stone"), c + Vector3(2.1, 0.68, 0), Vector3(0, 0, 0.35))
+	for sz in [-0.48, 0.48]:
+		Build.box(props, Vector3(0.36, 0.7, 0.2), _m("pale_stone"), c + Vector3(2.28, 0.3, sz), Vector3(0, 0, 0.12))
 
 func _tuft(p: Vector3) -> void:
 	for i in 3:
