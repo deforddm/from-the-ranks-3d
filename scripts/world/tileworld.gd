@@ -125,6 +125,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 			_tile(x, y, str(rows[y])[x])
 	_edges()
 	_crater()
+	_pale_smoke()
 	_meadow_grass()
 	if _area.begins_with("fete"):
 		_bunting()
@@ -1774,6 +1775,62 @@ func _crater() -> void:
 	glow.omni_range = maxf(rx, rz) * 1.4
 	glow.position = c + Vector3(0, 0.6, 0)
 	props.add_child(glow)
+
+## the city still burning beyond the board: dark columns going up behind the far rubble, and a thin smoulder off
+## one or two of the wrecked houses
+func _pale_smoke() -> void:
+	if decor != "pale":
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = 4480
+	for i in 3:
+		_smoke_col(Vector3(r.randf_range(-W * T * 0.45, W * T * 0.45), 2.0, -H * T / 2.0 - r.randf_range(6.0, 14.0)), 2.5, 5.0, 10.0, 26, 11.0, Color(0.12, 0.1, 0.1, 0.32))
+	var n := 0
+	for y in H:
+		for x in W:
+			if _cell(x, y) == "R" and n < 2 and r.randf() < 0.25:
+				n += 1
+				_smoke_col(tile_pos(x, y) + Vector3(0, 0.6, 0), 0.25, 0.5, 1.4, 14, 5.0, Color(0.3, 0.28, 0.26, 0.25))
+
+func _smoke_col(at: Vector3, radius: float, s0: float, s1: float, amount: int, life: float, col: Color) -> void:
+	var s := GPUParticles3D.new()
+	s.amount = amount
+	s.lifetime = life
+	s.preprocess = life
+	s.visibility_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 60, 40))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = radius
+	pm.direction = Vector3(0.15, 1, 0)
+	pm.spread = 10
+	pm.initial_velocity_min = 0.25 * s1
+	pm.initial_velocity_max = 0.4 * s1
+	pm.gravity = Vector3(0.12, 0, 0)
+	pm.scale_min = s0
+	pm.scale_max = s1
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.15, Color(1, 1, 1, 1))
+	fade.add_point(0.6, Color(1, 1, 1, 0.7))
+	var ft := GradientTexture1D.new()
+	ft.gradient = fade
+	pm.color_ramp = ft
+	pm.color = col
+	s.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(1, 1)
+	var sm := StandardMaterial3D.new()
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.billboard_keep_scale = true
+	sm.vertex_color_use_as_albedo = true
+	sm.albedo_texture = Fig._soft_dot()
+	qm.material = sm
+	s.draw_pass_1 = qm
+	s.position = at
+	props.add_child(s)
 
 ## a burial pit: dark turned earth, a lip of spoil where it meets open ground, lime scattered, and the dead in
 ## their shrouds laid in rows

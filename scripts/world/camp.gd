@@ -401,6 +401,7 @@ func _north_wall() -> void:
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.billboard_keep_scale = true
 	sm.vertex_color_use_as_albedo = true
 	sm.albedo_texture = Fig._soft_dot()
 	qm.material = sm
@@ -453,6 +454,7 @@ func _city() -> void:
 		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		sm.billboard_keep_scale = true
 		sm.vertex_color_use_as_albedo = true
 		sm.albedo_texture = Fig._soft_dot()
 		qm.material = sm
