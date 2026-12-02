@@ -1,6 +1,6 @@
 {
-  "version": "0.40",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/a66b67687b35cec0bfde090ebf6fa8cf02cc2128/FromTheRanks-windows.zip",
-  "zip_sha256": "f663cde7d7e4121cd358c7cab9fb5c6e1803647fdecc7a6e444571b5e1f94553",
-  "notes": "The Fete street is strung with bunting between the lantern posts. Market stalls have striped awnings and goods on the counter. Lantern posts hang their lamps from a braced arm."
+  "version": "0.41",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/28a3bf5b5dd82f67520d423d69440fc1e831aa88/FromTheRanks-windows.zip",
+  "zip_sha256": "445d0b85dae02800164062e6f74765331512c46598df882676bf0f458a4ce624",
+  "notes": "The Lakefront now has open water with ripples, a cobbled quay with a kerb, jetties on piles and a row of moored rowing boats. It's dawn there now, as the story says. Gas lamps no longer throw a dark patch on the street below them."
 }
