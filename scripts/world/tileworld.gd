@@ -2658,9 +2658,19 @@ func _bank_height(wv: PackedVector3Array, q: Vector3) -> float:
 			best = v.y
 	return max(0.0, best - 0.06)
 
+## a clump of thin dry blades fanning out from one root, not fat spikes
 func _tuft(p: Vector3) -> void:
-	for i in 3:
-		var bl := Build.cyl(props, 0.0, 0.04, rng.randf_range(0.25, 0.5), _m("dry" if look["time"] != "night" else "tuft_night"), p + Vector3(rng.randf_range(-0.1, 0.1), 0.2, rng.randf_range(-0.1, 0.1)), Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)), 4)
+	var n := rng.randi_range(5, 7)
+	var a0 := rng.randf() * TAU
+	for i in n:
+		var a := a0 + TAU * i / n + rng.randf_range(-0.3, 0.3)
+		var h := rng.randf_range(0.18, 0.38)
+		var lean := rng.randf_range(0.25, 0.6)
+		var dir := Vector3(cos(a), 0, sin(a))
+		# tilt the blade's tip out along dir, its root staying at the clump's heart
+		var rot := Vector3(dir.z * lean, 0, -dir.x * lean)
+		var mid := p + dir * (sin(lean) * h / 2 + 0.02) + Vector3(0, cos(lean) * h / 2, 0)
+		var bl := Build.cyl(props, 0.0, 0.014, h, _m("dry" if look["time"] != "night" else "tuft_night"), mid, rot, 3)
 		bl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _tree(p: Vector3, dead: bool, s := 1.0) -> void:
