@@ -35,6 +35,7 @@ const DECOR := {
 	"quorl_hill": {"ground": "heath", "time": "day", "wall": "crag"},
 	"tunnel": {"ground": "floor", "time": "under", "wall": "rock"},
 	"vault": {"ground": "flag", "time": "under", "wall": "ashlar"},
+	"barrow": {"ground": "floor", "time": "under", "wall": "drystone"},
 	"inn": {"ground": "plank", "time": "under", "wall": "plaster"},
 	"room": {"ground": "plank", "time": "under", "wall": "plaster"},
 	"dark": {"ground": "floor", "time": "dark", "wall": "rock"},
@@ -262,6 +263,9 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.uv1_scale = Vector3(0.8, 0.8, 0.8)
 		"dry":
 			m.albedo_color = Color("#6a5e3a")
+		"clay":
+			m.albedo_color = Color("#5e3e2a")
+			m.roughness = 0.95
 		"bone":
 			m.albedo_color = Color("#cfc6ae")
 		"ashlar":
@@ -677,6 +681,9 @@ func _edges() -> void:
 	if decor == "vault":
 		_vault_pipes()
 		return
+	if decor == "barrow":
+		_barrow_dress()
+		return
 	if decor == "inn" or decor == "room":
 		_indoor_lights()
 		return
@@ -992,6 +999,17 @@ func _tile(x: int, y: int, c: String) -> void:
 			boat.scale = Vector3(1, 1, 1)
 		"k":
 			Build.cyl(props, 0.18, 0.22, 0.8, _m("iron"), p + Vector3(0, 0.4, 0))
+		"Z":
+			# the barrow's slab: one block of stone, built once from the first tile of the run
+			if _cell(x - 1, y) == "Z":
+				return
+			var zl := 1
+			while _cell(x + zl, y) == "Z":
+				zl += 1
+			var zc := p + Vector3((zl - 1) * T / 2.0, 0, 0)
+			Build.box(props, Vector3(zl * T - 0.5, 0.55, T * 0.62), _m("stone_dark"), zc + Vector3(0, 0.275, 0))
+			var top := Build.box(props, Vector3(zl * T - 0.25, 0.22, T * 0.78), _m("stone"), zc + Vector3(0, 0.66, 0))
+			top.rotation.y = rng.randf_range(-0.03, 0.03)
 		"Q":
 			# a run of the bar: a solid counter with a dark top, and a mug or two left on it
 			Build.box(props, Vector3(T, 1.05, 0.8), _m("wood_dark"), p + Vector3(0, 0.525, 0.3))
@@ -1197,6 +1215,23 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 				Build.box(props, Vector3(0.2, wh, T + 0.05), _m("wood_dark"), p + Vector3(T / 2 - 0.1, wh / 2, 0))
 				Build.box(props, Vector3(T + 0.05, wh, 0.2), _m("wood_dark"), p + Vector3(0, wh / 2, T / 2 - 0.1))
 			_houses.append(props.get_child(props.get_child_count() - 1))
+		"drystone":
+			# flat field stones laid dry, no mortar, each course a little in or out of the one under it
+			var dg := Node3D.new()
+			dg.position = p
+			props.add_child(dg)
+			var yy := 0.0
+			var top_h := 0.9 if p.z > H * T / 2.0 - T * 1.2 else 2.0
+			while yy < top_h:
+				var sh := rng.randf_range(0.16, 0.3)
+				var n := 2 if rng.randf() < 0.6 else 3
+				for k in n:
+					var sw := T / n + rng.randf_range(0.0, 0.12)
+					var sx := -T / 2 + (k + 0.5) * T / n + rng.randf_range(-0.05, 0.05)
+					var s := Build.box(dg, Vector3(sw, sh - 0.025, T + rng.randf_range(-0.08, 0.06)), _m("stone"), Vector3(sx, yy + sh / 2, rng.randf_range(-0.05, 0.05)))
+					s.rotation = Vector3(rng.randf_range(-0.04, 0.04), rng.randf_range(-0.08, 0.08), rng.randf_range(-0.05, 0.05))
+				yy += sh
+			_houses.append(dg)
 		"ashlar":
 			# cut stone laid in courses, each block a little proud or shy of the next
 			for k in 4:
@@ -1301,6 +1336,40 @@ func _indoor_lights() -> void:
 	props.add_child(hang)
 
 # the gas conduits under the intersection: pipes along the walls, hissing, with flanges and a valve-wheel or two
+func _barrow_dress() -> void:
+	# dark earth beyond the dry walls (low on the camera's side), and a grey cold coming down the passage
+	for i in range(-1, W + 1):
+		for j in [-1, H]:
+			var near: bool = j == H
+			if near and _cell(i, H - 1) == ".":
+				continue
+			Build.rock(props, tile_pos(i, j) + Vector3(0, 0.25 if near else 1.0, 0.4 if near else 0.0), 1.9, 7000 + i * 13 + j, _m("stone_dark"), 0.45 if near else 1.2)
+	for j2 in range(0, H):
+		for i2 in [-1, W]:
+			Build.rock(props, tile_pos(i2, j2) + Vector3(0, 1.0, 0), 1.9, 7100 + j2 * 13 + i2, _m("stone_dark"), 1.2)
+	var gap: Array = []
+	for x in W:
+		if _cell(x, H - 1) != "#":
+			gap.append(x)
+	if not gap.is_empty():
+		var gc := (tile_pos(gap[0], H - 1) + tile_pos(gap[gap.size() - 1], H - 1)) / 2.0
+		var cold := OmniLight3D.new()
+		cold.light_color = Color(0.6, 0.7, 0.9)
+		cold.light_energy = 1.3
+		cold.omni_range = 11.0
+		cold.omni_attenuation = 1.4
+		cold.position = gc + Vector3(0, 2.2, 0)
+		props.add_child(cold)
+	# a few things left in the corners: bones gone brown, a cracked pot
+	for c in [Vector2i(1, 1), Vector2i(W - 2, 1), Vector2i(1, H - 2), Vector2i(W - 2, H - 2)]:
+		if _cell(c.x, c.y) != ".":
+			continue
+		var cp := tile_pos(c.x, c.y)
+		for b in 4:
+			var bone := Build.cyl(props, 0.035, 0.03, rng.randf_range(0.35, 0.6), _m("bone"), cp + Vector3(rng.randf_range(-0.5, 0.5), 0.04, rng.randf_range(-0.5, 0.5)), Vector3(PI / 2, rng.randf_range(0, TAU), 0), 5)
+			bone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Build.cyl(props, 0.16, 0.2, 0.34, _m("clay"), cp + Vector3(rng.randf_range(-0.3, 0.3), 0.17, rng.randf_range(-0.3, 0.3)), Vector3(0, 0, 0.12), 8)
+
 func _vault_pipes() -> void:
 	var sides := [[Vector3(-1, 0, 0), H], [Vector3(1, 0, 0), H], [Vector3(0, 0, -1), W]]
 	for sd in sides:

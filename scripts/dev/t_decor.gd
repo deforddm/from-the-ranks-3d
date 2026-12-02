@@ -12,6 +12,15 @@ func _init() -> void:
 	w.cam.make_current()
 	if OS.get_environment("FTR_NOSH") != "":
 		w.sun.shadow_enabled = false
+	if OS.get_environment("FTR_LAMP") != "":
+		var at := OS.get_environment("FTR_LAMP").split(",")
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color(1.0, 0.72, 0.42)
+		lamp.light_energy = 1.8
+		lamp.omni_range = 9.0
+		lamp.shadow_enabled = true
+		lamp.position = w.tile_pos(int(at[0]), int(at[1])) + Vector3(0.4, 2.4, 0.6)
+		w.add_child(lamp)
 	if OS.get_environment("FTR_FILL") != "":
 		var fill := OmniLight3D.new()
 		fill.light_color = Color(0.75, 0.82, 1.0)

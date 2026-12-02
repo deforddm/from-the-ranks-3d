@@ -331,11 +331,20 @@ func _build_set(set_: Dictionary) -> void:
 	sgt.add_child(lamp)
 	var p = st.plain(st.run("__pos"))
 	var mates: Array = p.get("mates", []) if p is Dictionary else []
-	var spots := [Vector2(1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(0, -1), Vector2(-1, -1), Vector2(2, 1), Vector2(-2, 0)]
-	for i in mini(mates.size(), spots.size()):
-		var sp: Vector2 = spots[i]
-		var f := world.add_fig("m:" + str(mates[i]), str(mates[i]), "", world.tile_pos(at0[0] + sp.x, at0[1] + sp.y))
-		f.set_meta("noclick", true)
+	var spots := [Vector2(1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(0, -1), Vector2(-1, -1), Vector2(2, 1), Vector2(-2, 0),
+		Vector2(-1, 0), Vector2(0, 1), Vector2(1, -1), Vector2(2, 0), Vector2(-2, 1), Vector2(2, -1), Vector2(-2, -1)]
+	# the mates stand round the sergeant on open floor, never in a wall or on the furniture
+	var k := 0
+	for i in mates.size():
+		while k < spots.size():
+			var sp: Vector2 = spots[k]
+			k += 1
+			var c := world._cell(int(at0[0] + sp.x), int(at0[1] + sp.y))
+			if c != "." and c != ",":
+				continue
+			var f := world.add_fig("m:" + str(mates[i]), str(mates[i]), "", world.tile_pos(at0[0] + sp.x, at0[1] + sp.y))
+			f.set_meta("noclick", true)
+			break
 	world.cam_focus = Vector3.ZERO
 	world.cam_place(10.0)
 
@@ -1100,22 +1109,26 @@ const SCENE_DECOR := {
 	"city_street": "city_dusk", "city_dusk": "city_dusk", "city_day": "city_dusk",
 	"alley_night": "city_night", "lakefront_dawn": "lakefront_dawn",
 	"roof_night": "roof_night", "roof_andii": "roof_night", "roof": "roof_night", "roof_shapes": "roof_night",
-	"fete_street": "city_night", "fete_hall": "estate_terrace", "fete_garden": "estate_night",
+	"fete_street": "city_night", "fete_street_night": "city_night", "fete_hall": "estate_terrace", "fete_garden": "estate_night",
 	"garden_storm": "estate_storm", "dragon_sky": "plain_dusk", "quorl_hill": "quorl_hill",
 	"road_east": "plain_road", "ship": "lakefront",
+	"alley_crimson": "city_night", "plain_andii": "plain_night", "plain_glass": "plain_night", "plain_grey": "plain_dawn",
+	"hills_kill": "hills_night", "hills_rake": "hills_night", "hills_hounds": "hills_night",
 }
 const SCENE_CAMP := ["camp_night", "fire", "c1_picket", "c1_picket_empty"]
+const CELLAR_MAP := [
+	"############",
+	"#88......8.#",
+	"#..........#",
+	"#....8.....#",
+	"#..........#",
+	"#..........#",
+	"#8.......88#",
+	"############"]
 ## scenes set somewhere the story has no walkable map for get a set of their own, built like any other map
 const SCENE_SETS := {
-	"cellar": {"decor": "vault", "at": [4, 4], "map": [
-		"############",
-		"#88......8.#",
-		"#..........#",
-		"#....8.....#",
-		"#..........#",
-		"#..........#",
-		"#8.......88#",
-		"############"]},
+	"cellar": {"decor": "vault", "at": [4, 4], "map": CELLAR_MAP},
+	"fete_crossing": {"decor": "vault", "at": [4, 4], "map": CELLAR_MAP},
 	"inn": {"decor": "inn", "at": [6, 6], "map": [
 		"##########K###",
 		"#UUQQQQ......#",
@@ -1138,6 +1151,15 @@ const SCENE_SETS := {
 	"fete_hall": {"decor": "estate_terrace", "area": "simtal_terrace"},
 	"fete_garden": {"decor": "estate_night", "area": "simtal_garden"},
 	"garden_storm": {"decor": "estate_storm", "area": "simtal_garden"},
+	"garden_after": {"decor": "estate_storm", "area": "simtal_garden"},
+	# the barrow on the plain: a low dry-stone chamber, a slab with nothing on it, and the way back out
+	"rhivi_barrow": {"decor": "barrow", "at": [4, 4], "map": [
+		"##########",
+		"#........#",
+		"#...ZZ...#",
+		"#........#",
+		"#........#",
+		"####..####"]},
 }
 var tent_set: TentSet
 
