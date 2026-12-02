@@ -1368,6 +1368,8 @@ func _tile(x: int, y: int, c: String) -> void:
 			Build.box(props, Vector3(zl * T - 0.5, 0.55, T * 0.62), _m("stone_dark"), zc + Vector3(0, 0.275, 0))
 			var top := Build.box(props, Vector3(zl * T - 0.25, 0.22, T * 0.78), _m("stone"), zc + Vector3(0, 0.66, 0))
 			top.rotation.y = rng.randf_range(-0.03, 0.03)
+			if decor == "barrow":
+				_bier(zc + Vector3(0, 0.77, 0), zl * T - 0.25)
 		"Q":
 			# a run of the bar: a solid counter with a dark top, and a mug or two left on it
 			Build.box(props, Vector3(T, 1.05, 0.8), _m("wood_dark"), p + Vector3(0, 0.525, 0.3))
@@ -2016,6 +2018,39 @@ func _barrow_dress() -> void:
 		cold.omni_attenuation = 1.4
 		cold.position = gc + Vector3(0, 2.2, 0)
 		props.add_child(cold)
+	# great flat stones set upright against the dry walls, the old way, and roots come through between them
+	var ortho := _m("stone")
+	for x in range(1, W - 1):
+		if _cell(x, 0) != "#" or _cell(x, 1) == "#" or rng.randf() < 0.35:
+			continue
+		var op := tile_pos(x, 0) + Vector3(rng.randf_range(-0.3, 0.3), 0, T / 2 + 0.14)
+		var oh := rng.randf_range(1.5, 2.1)
+		Build.rock(props, op + Vector3(0, oh / 2, 0), 0.55, 7300 + x, ortho, 0.25).scale = Vector3(1.0, oh / 1.1, 0.28)
+	for y in range(1, H - 1):
+		for sx in [0, W - 1]:
+			if _cell(sx, y) != "#" or rng.randf() < 0.4:
+				continue
+			var side: float = 1.0 if sx == 0 else -1.0
+			var sp := tile_pos(sx, y) + Vector3(side * (T / 2 + 0.14), 0, rng.randf_range(-0.3, 0.3))
+			var sh := rng.randf_range(1.4, 1.9)
+			Build.rock(props, sp + Vector3(0, sh / 2, 0), 0.55, 7400 + y * 3 + sx, ortho, 0.25).scale = Vector3(0.28, sh / 1.1, 1.0)
+	var root := StandardMaterial3D.new()
+	root.albedo_color = Color("#2e2218")
+	root.roughness = 1.0
+	for k in 9:
+		var rx := rng.randf_range(-W * T / 2 + T, W * T / 2 - T)
+		var rz := -H * T / 2 + T + 0.2 if k < 6 else rng.randf_range(-H * T / 2 + T, 0.0)
+		if k >= 6:
+			rx = (-W * T / 2 + T + 0.2) * (1.0 if k % 2 == 0 else -1.0)
+		var top := Vector3(rx, 3.0, rz)
+		var mid := top + Vector3(rng.randf_range(-0.15, 0.15), -rng.randf_range(0.5, 0.8), rng.randf_range(0.0, 0.2))
+		var tip := mid + Vector3(rng.randf_range(-0.12, 0.12), -rng.randf_range(0.3, 0.6), rng.randf_range(0.0, 0.15))
+		_limb(props, top, mid, 0.045, 0.025, root, 5).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_limb(props, mid, tip, 0.025, 0.006, root, 4).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not gap.is_empty():
+		# dust hanging in the cold air from the passage
+		var gc2 := (tile_pos(gap[0], H - 1) + tile_pos(gap[gap.size() - 1], H - 1)) / 2.0
+		_smoke_col(gc2 + Vector3(0, 1.4, -1.5), 2.2, 0.025, 0.05, 50, 9.0, Color(0.8, 0.85, 1.0, 0.55))
 	# a few things left in the corners: bones gone brown, a cracked pot
 	for c in [Vector2i(1, 1), Vector2i(W - 2, 1), Vector2i(1, H - 2), Vector2i(W - 2, H - 2)]:
 		if _cell(c.x, c.y) != ".":
@@ -2025,6 +2060,51 @@ func _barrow_dress() -> void:
 			var bone := Build.cyl(props, 0.035, 0.03, rng.randf_range(0.35, 0.6), _m("bone"), cp + Vector3(rng.randf_range(-0.5, 0.5), 0.04, rng.randf_range(-0.5, 0.5)), Vector3(PI / 2, rng.randf_range(0, TAU), 0), 5)
 			bone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		Build.cyl(props, 0.16, 0.2, 0.34, _m("clay"), cp + Vector3(rng.randf_range(-0.3, 0.3), 0.17, rng.randf_range(-0.3, 0.3)), Vector3(0, 0, 0.12), 8)
+
+## the dead on the barrow's slab: a shrouded body under a hide, bronze laid by the hand, ochre spilled round it
+func _bier(top: Vector3, length: float) -> void:
+	var hide := StandardMaterial3D.new()
+	hide.albedo_color = Color("#4a3624")
+	hide.roughness = 1.0
+	var ochre := StandardMaterial3D.new()
+	var og := Gradient.new()
+	og.set_color(0, Color(0.5, 0.2, 0.09, 0.5))
+	og.set_color(1, Color(0.4, 0.16, 0.08, 0.0))
+	og.add_point(0.55, Color(0.46, 0.18, 0.08, 0.28))
+	var ot := GradientTexture2D.new()
+	ot.gradient = og
+	ot.fill = GradientTexture2D.FILL_RADIAL
+	ot.fill_from = Vector2(0.5, 0.5)
+	ot.fill_to = Vector2(1.0, 0.5)
+	ot.width = 128
+	ot.height = 128
+	ochre.albedo_texture = ot
+	ochre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ochre.roughness = 1.0
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(length + 2.4, 3.6)
+	Build.mesh(props, pm, ochre, Vector3(top.x, 0.016, top.z), Vector3.ZERO, Vector3.ONE, false)
+	var body := CapsuleMesh.new()
+	body.radius = 0.26
+	body.height = 1.75
+	Build.mesh(props, body, _m("shroud"), top + Vector3(0, 0.12, 0), Vector3(0, 0, PI / 2), Vector3(1.0, 1.0, 0.85))
+	_blob(props, 0.15, _m("shroud"), top + Vector3(-0.95, 0.15, 0), Vector3(1.0, 0.9, 1.0))
+	# the hide thrown over the legs, a dark heap with its edges hanging off the slab
+	_blob(props, 1.0, hide, top + Vector3(0.4, 0.2, 0), Vector3(0.55, 0.2, 0.44))
+	_blob(props, 1.0, hide, top + Vector3(0.1, 0.16, 0.05), Vector3(0.35, 0.16, 0.4))
+	# a bronze bowl at the head, a spear along the near edge, a knife at the hip, beads and an antler
+	Build.cyl(props, 0.15, 0.09, 0.09, _m("brass"), top + Vector3(-length / 2 + 0.3, 0.05, -0.2), Vector3.ZERO, 12)
+	var shaft := Build.cyl(props, 0.022, 0.022, 1.9, _m("wood_dark"), top + Vector3(0.05, 0.03, 0.62), Vector3(0, 0, PI / 2), 6)
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Build.cyl(props, 0.0, 0.05, 0.28, _m("brass"), top + Vector3(-1.04, 0.03, 0.62), Vector3(0, 0, PI / 2), 4)
+	Build.box(props, Vector3(0.3, 0.015, 0.05), _m("brass"), top + Vector3(0.1, 0.02, -0.4), Vector3(0, 0.3, 0))
+	for b in 9:
+		var ba := float(b) / 9.0 * PI
+		_blob(props, 0.025, _m("bone") if b % 3 else _m("brass"), top + Vector3(-0.72 + cos(ba) * 0.12, 0.02, -0.28 + sin(ba) * 0.08), Vector3.ONE)
+	var an := top + Vector3(length / 2 - 0.35, 0.03, 0.25)
+	_limb(props, an, an + Vector3(-0.35, 0.02, -0.15), 0.035, 0.025, _m("bone"), 5)
+	_limb(props, an + Vector3(-0.15, 0.02, -0.06), an + Vector3(-0.2, 0.18, 0.08), 0.022, 0.008, _m("bone"), 4)
+	_limb(props, an + Vector3(-0.3, 0.02, -0.12), an + Vector3(-0.38, 0.16, 0.0), 0.02, 0.006, _m("bone"), 4)
 
 func _vault_pipes() -> void:
 	var sides := [[Vector3(-1, 0, 0), H], [Vector3(1, 0, 0), H], [Vector3(0, 0, -1), W]]
