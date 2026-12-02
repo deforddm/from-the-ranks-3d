@@ -305,19 +305,36 @@ func _build_shade() -> void:
 	var core := _joint(body, "hips", Vector3(0, 0.85, 0))
 	_cap(core, 0.28, 1.2, m, Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(1, 1, 0.7))
 	_cyl(core, 0.25, 0.5, 0.9, m, Vector3(0, -0.5, 0))
+	# a deep hood, pointed behind, with nothing in it but dark and two pale eyes
 	var head := _joint(core, "head", Vector3(0, 0.75, 0.05))
-	_sph(head, 0.17, m)
+	_sph(head, 0.2, m, Vector3(0, 0.02, -0.02), Vector3(1.0, 1.05, 1.15))
+	_cyl(head, 0.0, 0.12, 0.3, m, Vector3(0, 0.12, -0.2), Vector3(-1.1, 0, 0), 8)
+	var void_m := StandardMaterial3D.new()
+	void_m.albedo_color = Color(0.0, 0.0, 0.01)
+	void_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_sph(head, 0.12, void_m, Vector3(0, -0.01, 0.165), Vector3(0.9, 1.1, 0.45))
 	var em := StandardMaterial3D.new()
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	em.albedo_color = Color(0.75, 0.68, 1.0)
 	for side in [-1, 1]:
-		_sph(head, 0.025, em, Vector3(0.06 * side, 0.02, 0.14))
+		_sph(head, 0.022, em, Vector3(0.045 * side, 0.025, 0.215), Vector3(1.3, 0.7, 0.5))
+	# a ragged hem of tatters stirring off the robe's foot
+	for i in 11:
+		var a := float(i) / 11.0 * TAU + 0.2
+		var tl := 0.22 + fmod(float(i) * 0.37, 0.18)
+		var tat := _box(core, Vector3(0.15, tl + 0.12, 0.02), m, Vector3(sin(a) * 0.47, -0.62 - tl * 0.3, cos(a) * 0.47))
+		tat.rotation = Vector3(0, a, 0)
+		tat.rotate_object_local(Vector3.RIGHT, 0.22)
 	for side in [-1, 1]:
 		var nm := "l" if side < 0 else "r"
 		var sh := _joint(core, "sh_" + nm, Vector3(0.3 * side, 0.45, 0))
-		_cap(sh, 0.06, 0.7, m, Vector3(0, -0.3, 0.05), Vector3(0.2, 0, 0))
+		_cap(sh, 0.07, 0.7, m, Vector3(0, -0.3, 0.05), Vector3(0.2, 0, 0))
 		var el := _joint(sh, "el_" + nm, Vector3(0, -0.6, 0.1))
-		_cap(el, 0.045, 0.5, m, Vector3(0, -0.2, 0.05))
+		# a sleeve that flares and hangs in rags, and long thin fingers out of it
+		_cyl(el, 0.06, 0.13, 0.4, m, Vector3(0, -0.12, 0.04), Vector3.ZERO, 8)
+		_box(el, Vector3(0.1, 0.25, 0.02), m, Vector3(0.05 * side, -0.38, -0.04), Vector3(0.3, 0, 0.2 * side))
+		for k in 3:
+			_cyl(el, 0.0, 0.016, 0.22, m, Vector3((k - 1) * 0.03, -0.42, 0.06), Vector3(0.25, 0, (k - 1) * 0.2), 4)
 		J["hand_" + nm] = el
 	for nd in find_children("*", "MeshInstance3D", true, false):
 		(nd as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
