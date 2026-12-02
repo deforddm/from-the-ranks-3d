@@ -1,6 +1,6 @@
 {
-  "version": "0.23",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/187c6f24796c5550d56f3520d6f5bc57f7b833c8/FromTheRanks-windows.zip",
-  "zip_sha256": "6f1cb848b3b47c7c77a3a3effa4e787eab92151a57200f661340e49b264e2905",
-  "notes": "Exit names near the left or right edge of the screen now slide in so the whole name shows."
+  "version": "0.24",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f981efd0dc591405ecd092faf059ac6bdd7195a3/FromTheRanks-windows.zip",
+  "zip_sha256": "0c4809261ecf1146dfd6dadc541bb280fc1544818406324713e18b730e1f85db",
+  "notes": "Darujhistan's streets and city fights are paved with real cobbles now, instead of a flat ground."
 }
