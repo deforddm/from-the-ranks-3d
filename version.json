@@ -1,6 +1,6 @@
 {
-  "version": "0.32",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f412e002606e26c40176e16c915978149ecc075f/FromTheRanks-windows.zip",
-  "zip_sha256": "f48022665097998a30184e4394a86dcc0c672f081575032a62a59f12e68455c3",
-  "notes": "On the rooftops, the city below is now houses with roofs, chimneys and lit windows instead of bare blocks."
+  "version": "0.33",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/846aebb29c461c906c0a3d184f9957f2035dfec6/FromTheRanks-windows.zip",
+  "zip_sha256": "cf3b322a3ef6f7439c7b9025585d468013bdce62e8060b65af7fe4350e3299c7",
+  "notes": "The Fete's garden and hall scenes now take place in Lady Simtal's garden and hall themselves, with one great fountain, a kerbed pond, lanterns in the trees, and a clearer dawn."
 }
