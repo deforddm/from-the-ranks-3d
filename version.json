@@ -1,6 +1,6 @@
 {
-  "version": "0.73",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/9d41b3e8a5df69f130a145c4ae429a88e191a48d/FromTheRanks-windows.zip",
-  "zip_sha256": "d3fe726c0a58459aa114814dd7cff0219db84edfa1bb13cb7cda23feb09f06ce",
-  "notes": "Hits throw droplets instead of little cubes, bolts leave a glowing streak, tents are pegged down with proper guy lines, and wagon covers are open at the ends"
+  "version": "0.74",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/e4508c56fae466f3ebf7049447ddca989a54d5b2/FromTheRanks-windows.zip",
+  "zip_sha256": "c7245a39721b19e162c96f31c61b08cb016727dfc27197e9c2ae7993444cb8da",
+  "notes": "At night, house fronts, tents and walls turned away from the moon now show their timbers, doors and canvas in a soft moonlit blue instead of flat black shapes"
 }
