@@ -68,6 +68,7 @@ func _init(story: StoryHost) -> void:
 # ---------------------------------------------------------------- building
 
 var low := false  # set for fight boards: keeps walls inside the grid short
+var dock := false  # a fight on the quay: the map's walls are open water, its commas are pier planks
 var _lamps := 0
 var _houses: Array = []  # each house, so the ones between the camera and the squad can duck out of the way
 
@@ -187,6 +188,21 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.uv1_scale = Vector3(0.3, 0.3, 0.3)
 		"horse":
 			m.albedo_color = Color("#4a3424")
+		"quay":
+			# the street's cobbles, blue-grey and wet with lake mist
+			m.albedo_texture = Build.noise_tex(34, 0.09, Color("#262c34"), Color("#46505a"), false, 512, 2)
+			m.normal_enabled = true
+			m.normal_texture = Build.noise_tex(35, 0.12, Color.BLACK, Color.WHITE, true, 512, 2)
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3(1.0, 1.0, 1.0) * (10.0 / (16.0 * T))
+			m.roughness = 0.4
+		"pier":
+			m.albedo_texture = _planks()
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3(0.5, 0.5, 0.5)
+			m.roughness = 0.38
 		"rooftiles", "slates":
 			m.albedo_texture = _courses(nm == "slates")
 			m.uv1_triplanar = true
@@ -200,6 +216,25 @@ func _m(nm: String) -> StandardMaterial3D:
 			return Build.mat(nm)
 	_mats[nm] = m
 	return m
+
+## a pier from above: wet boards side by side, a dark gap between each, the nail-heads at the joists
+func _planks() -> ImageTexture:
+	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 91
+	var boards := 5
+	var bw := 128 / boards
+	for b in boards:
+		var c := Color("#3e2e1e").lightened(r.randf_range(-0.12, 0.12))
+		for xx in bw:
+			for yy in 128:
+				var cc := c.darkened(0.08 * sin(yy * 0.21 + b * 3.0) + 0.05 * r.randf())
+				if xx >= bw - 2:
+					cc = Color("#0a0c10")
+				elif (yy == 10 or yy == 74) and (xx == 3 or xx == bw - 6):
+					cc = Color("#121010")
+				img.set_pixel(b * bw + xx, yy, cc)
+	return ImageTexture.create_from_image(img)
 
 ## a roof seen from above: courses of tiles or slates, each a little different, with a dark seam under each course
 func _courses(slate: bool) -> ImageTexture:
@@ -342,8 +377,9 @@ func _ground() -> void:
 		wm.uv1_world_triplanar = true
 		wm.uv1_scale = Vector3(d, d, d)
 		gm = wm
-	var fl := Build.box(props, Vector3(w, 0.2, h), gm, Vector3(0, -0.1, 0))
-	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not dock:
+		var fl := Build.box(props, Vector3(w, 0.2, h), gm, Vector3(0, -0.1, 0))
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the land goes on past the map's edge
 	if decor.begins_with("lakefront"):
 		# the quay runs back into the city to the north; the lake takes the rest
@@ -466,6 +502,19 @@ func _tile(x: int, y: int, c: String) -> void:
 	var p := tile_pos(x, y)
 	var j := Vector3(rng.randf_range(-0.25, 0.25), 0, rng.randf_range(-0.25, 0.25))
 	var wall: String = look["wall"]
+	if dock:
+		if c == "#":
+			# open water: the lake shows through, with a mooring post now and then at the quay's edge
+			if rng.randf() < 0.3:
+				var mp := p + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(-0.7, 0.7))
+				Build.cyl(props, 0.16, 0.19, 1.3, _m("wood_dark"), mp + Vector3(0, -0.1, 0), Vector3.ZERO, 8)
+			return
+		# the quay: stone set over the lake, or a pier of wet planks where the map has them
+		var q := Build.box(props, Vector3(T, 0.8, T), _m("pier" if c == "," else "quay"), p + Vector3(0, -0.4, 0))
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if c == ",":
+			for sx in [-0.45, 0.45]:
+				Build.cyl(props, 0.12, 0.12, 1.1, _m("wood_dark"), p + Vector3(sx * T, -0.6, T * 0.45), Vector3.ZERO, 6)
 	match c:
 		"#":
 			_wall(x, y, p, wall)

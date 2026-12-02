@@ -695,7 +695,7 @@ func _declutter_tags(delta: float) -> void:
 		var lb2: Label3D = it[3]
 		var want := float(lift) * row / (0.00036 * f / 1.3)
 		var cur := float(tag.get_meta("lift", 0.0))
-		cur = lerpf(cur, want, clampf(delta * 10.0, 0.0, 1.0))
+		cur = lerpf(cur, want, clampf(delta * 16.0, 0.0, 1.0))
 		tag.set_meta("lift", cur)
 		lb2.offset.y = 30.0 + cur
 		for nm in ["bg", "fg"]:
@@ -733,8 +733,10 @@ func _build_board(bv: Dictionary) -> void:
 	if dark and decor in ["plain", "plain_road", "hills", "pale", "city_dusk"]:
 		decor = {"plain": "plain_night", "plain_road": "plain_night", "hills": "hills_night", "pale": "camp_night", "city_dusk": "city_night"}[decor]
 	world.low = true
+	world.dock = style == "dock"
 	world.build(bv.get("map", []), decor, str(bv.get("title", "")), dark)
 	world.low = false
+	world.dock = false
 	world.visible = true
 	_board_cam()
 	world.cam.make_current()

@@ -6,6 +6,8 @@ func _init() -> void:
 	w = TileWorld.new(StoryHost.new())
 	root.add_child(w)
 	var rows: Array = OS.get_environment("FTR_ROWS").split("|")
+	w.low = OS.get_environment("FTR_LOW") != ""
+	w.dock = OS.get_environment("FTR_DOCK") != ""
 	w.build(rows, OS.get_environment("FTR_DECOR"), "t")
 	w.cam.make_current()
 func _process(_d: float) -> bool:
