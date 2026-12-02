@@ -378,6 +378,16 @@ func _m(nm: String) -> StandardMaterial3D:
 			# the inside of a hole in the ground: no light reaches it, whatever burns at its mouth
 			m.albedo_color = Color("#050404")
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"mud":
+			# trodden camp mud, laid to the world: dull, churned, a little wet in the low places
+			m.albedo_texture = Build.noise_tex(5, 0.02, Color("#1f1a15"), Color("#3a3026"), false, 256, 4)
+			m.normal_enabled = true
+			m.normal_texture = Build.noise_tex(6, 0.06, Color.BLACK, Color.WHITE, true, 256, 4)
+			m.normal_scale = 0.45
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE / 6.0
+			m.roughness = 0.85
 		"lime":
 			m.albedo_color = Color("#d8d4c6")
 			m.roughness = 1.0
@@ -1420,7 +1430,7 @@ func _tile(x: int, y: int, c: String) -> void:
 				var along: bool = d.y != 0
 				var ed := Build.box(props, Vector3(T if along else 0.1, 0.07, 0.1 if along else T), _m("stone_dark"), p + Vector3(d.x * (T / 2.0 - 0.05), 0.035, d.y * (T / 2.0 - 0.05)))
 				ed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if c == "," and look["ground"] == "cobble" and not low and rng.randf() < 0.6:
+	if c == "," and look["ground"] in ["cobble", "mud"] and not low and rng.randf() < 0.6:
 		# a puddle between the setts: still, dark water that takes the lamps' light, in two or three lobes so it lies
 		# the way rain lies, not as a coin
 		var rot := rng.randf() * TAU
