@@ -167,9 +167,12 @@ func _m(nm: String) -> StandardMaterial3D:
 		"leaf":
 			m.albedo_color = Color("#2e3e1e")
 			m.roughness = 1.0
-		"hedge":
-			m.albedo_texture = Build.noise_tex(42, 0.15, Color("#1c2c16"), Color("#2e4424"), false, 256, 3)
+		"hedge", "hedge_top":
+			# small dark leaves, lighter on top where the shears have opened the hedge to the sky
+			var top := nm == "hedge_top"
+			m.albedo_texture = Build.noise_tex(42, 0.5, Color("#14241a") if not top else Color("#1e3420"), Color("#36542c") if not top else Color("#4a6c34"), false, 256, 2)
 			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(0.8, 0.8, 0.8)
 		"dry":
 			m.albedo_color = Color("#6a5e3a")
 		"bone":
@@ -657,7 +660,10 @@ func _tile(x: int, y: int, c: String) -> void:
 				for sz in [-0.35, 0.35]:
 					Build.box(props, Vector3(0.08, 0.8, 0.08), _m("wood"), p + Vector3(sx, 0.4, sz))
 		"h":
-			Build.box(props, Vector3(T, 1.4, T * 0.8), _m("hedge"), p + Vector3(0, 0.7, 0))
+			var hn := Node3D.new()
+			hn.position = p
+			props.add_child(hn)
+			_hedge(hn, 1.4, 0.8)
 		"f":
 			Build.cyl(props, 0.95, 1.0, 0.5, _m("flag"), p + Vector3(0, 0.25, 0), Vector3.ZERO, 20)
 			Build.cyl(props, 0.85, 0.85, 0.52, _m("water"), p + Vector3(0, 0.27, 0), Vector3.ZERO, 20)
@@ -713,6 +719,17 @@ func _roof_edges(x: int, y: int, p: Vector3) -> void:
 			var win := Build.box(props, along * 0.5 + Vector3(absf(float(d.x)), 0, absf(float(d.y))) * 0.04 + Vector3(0, 0.7, 0), _m("glow"), p + out * (T / 2) + along * rng.randf_range(-0.4, 0.4) + Vector3(0, wy, 0))
 			win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+## a clipped hedge: a leafy core with a soft, uneven crown of leaf over it and a few lumps along the sides,
+## so it reads as a growing thing and not a block
+func _hedge(hg: Node3D, hh: float, depth: float) -> void:
+	Build.box(hg, Vector3(T * 0.9, hh - 0.2, T * 0.9 * depth), _m("hedge"), Vector3(0, (hh - 0.2) / 2.0, 0))
+	var sd := rng.randi() % 9999
+	var crown := Build.mesh(hg, Build.rock_mesh(sd, T * 0.6, 0.12, 0.42), _m("hedge_top"), Vector3(0, hh - 0.3, 0), Vector3(0, rng.randf() * TAU, 0))
+	crown.scale = Vector3(1, 1, depth)
+	for k in 3:
+		var a := rng.randf() * TAU
+		Build.mesh(hg, Build.rock_mesh(sd + k + 1, T * 0.3, 0.18, 1.0), _m("hedge"), Vector3(cos(a) * T * 0.38, rng.randf_range(0.45, hh - 0.5), sin(a) * T * 0.38 * depth))
+
 func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 	match wall:
 		"rubble":
@@ -741,7 +758,9 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 			var hg := Node3D.new()
 			hg.position = p
 			props.add_child(hg)
-			Build.box(hg, Vector3(T, hh, T), _m("hedge"), Vector3(0, hh / 2.0, 0))
+			# a clipped hedge: a leafy core with a soft, uneven crown of leaf over it and a few lumps along the sides,
+			# so it reads as a growing thing and not a block
+			_hedge(hg, hh, 1.0)
 			_houses.append(hg)
 		"void":
 			pass
