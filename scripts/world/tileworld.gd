@@ -242,8 +242,11 @@ func _m(nm: String) -> StandardMaterial3D:
 				m.albedo_color = Color("#c8b8a8")
 				m.roughness = 0.7
 			else:
-				m.albedo_texture = Build.noise_tex(39, 0.01, Color("#3a2a1c"), Color("#5c4430"), false, 256, 2)
-				m.uv1_scale = Vector3(2, 12, 1)
+				# the dock: the same boards, wider, grey with weather and damp from the lake
+				m.albedo_texture = _boards()
+				m.uv1_scale = Vector3(W / 1.2, H / 2.2, 1)
+				m.albedo_color = Color("#9a958f")
+				m.roughness = 0.5
 		"water":
 			if decor == "estate_storm":
 				# frozen solid, pale and cracked-looking under the lightning
