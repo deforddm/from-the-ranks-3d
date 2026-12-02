@@ -77,6 +77,7 @@ var dock := false  # a fight on the quay: the map's walls are open water, its co
 var _lamps := 0
 var _area := ""  # the area's id, for the few touches that belong to one place (the Fete's bunting)
 var _posts: Array = []
+var _hearth_at := Vector3.INF  # the inn hearth's front, once built, for the rug before it
 var _bank_top := {}
 var _tunnel_lamps := 0
 var _shore := -1  # on the Lakefront: the first row of dry quay below the water, or -1  # the tops of the lantern posts, for the bunting strung between them
@@ -86,6 +87,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 	for c in get_children():
 		c.queue_free()
 	figs.clear()
+	_hearth_at = Vector3.INF
 	blocked.clear()
 	_flames.clear()
 	map = rows
@@ -1452,6 +1454,7 @@ func _tile(x: int, y: int, c: String) -> void:
 			# the hearth: built into the wall, a stone surround and mantel, the fire in its mouth
 			_wall(x, y, p, wall)
 			var face := p + Vector3(0, 0, T / 2 + 0.05)
+			_hearth_at = face
 			# jambs and a lintel round an open mouth, a sooty firebox behind it, logs on the fire-dogs, a
 			# hearthstone on the floor in front; the fire burns inside, not in front of the stone
 			var ow := T * 0.6
@@ -1473,7 +1476,10 @@ func _tile(x: int, y: int, c: String) -> void:
 			coal.emission = Color(1.0, 0.35, 0.08)
 			coal.emission_energy_multiplier = 1.6
 			Build.box(props, Vector3(0.7, 0.05, 0.28), coal, face + Vector3(0, 0.045, 0.15)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_flames.append(Build.fire(props, face + Vector3(0, 0.12, 0.17), 0.72, false))
+			var hl := Build.fire(props, face + Vector3(0, 0.12, 0.17), 0.72, false)
+			for ch in hl.get_parent().get_children():
+				if ch is GPUParticles3D: (ch as GPUParticles3D).lifetime = 0.6  # flames stay under the lintel
+			_flames.append(hl)
 		"U":
 			for i in rng.randi_range(1, 2):
 				var bp := p + Vector3(rng.randf_range(-0.45, 0.45), 0.5, rng.randf_range(-0.45, 0.45))
@@ -1486,6 +1492,11 @@ func _tile(x: int, y: int, c: String) -> void:
 			Build.box(props, Vector3(0.9, 0.16, 1.8), _m("linen"), p + Vector3(0, 0.46, 0))
 			Build.box(props, Vector3(0.94, 0.06, 1.1), _m("blanket"), p + Vector3(0.02, 0.56, 0.3), Vector3(0, 0.05, 0.04))
 			Build.box(props, Vector3(0.6, 0.12, 0.3), _m("linen"), p + Vector3(0, 0.58, -0.7))
+			# a nightstand at the bed's head with a candle burning on it
+			var ns := p + Vector3(0.78, 0, -0.62)
+			Build.box(props, Vector3(0.42, 0.55, 0.4), _m("wood_dark"), ns + Vector3(0, 0.275, 0))
+			Build.box(props, Vector3(0.46, 0.04, 0.44), _m("wood"), ns + Vector3(0, 0.57, 0))
+			_candle(ns + Vector3(0.04, 0.59, 0.02))
 		"<", ">", "^", "v":
 			_exit_mark(p, c)
 	if wall == "void" and c in [".", ",", "<", ">", "*", "x", "4", "&", "8", "C", "S"]:
@@ -2066,6 +2077,11 @@ func _indoor_lights() -> void:
 		for sx in [0, W - 1]:
 			var lp := tile_pos(sx, i) + Vector3((T * 0.5 + 0.22) * (1.0 if sx == 0 else -1.0), 2.1, 0)
 			Build.lantern(props, lp, 1.3, 7.0, Color(1.0, 0.7, 0.4))
+	# a woven rug: in the middle of a bedroom, before the hearth in the common room
+	if decor == "room":
+		_rug(Vector3(0, 0, 0.2), Vector2(3.4, 2.3), 0.04)
+	elif _hearth_at != Vector3.INF:
+		_rug(_hearth_at + Vector3(0, 0, 1.75), Vector2(3.0, 1.8), 0.0)
 	var hang := OmniLight3D.new()
 	hang.light_color = Color(1.0, 0.76, 0.5)
 	hang.light_energy = 1.2
@@ -3397,3 +3413,65 @@ func _spray(fc: Vector3) -> void:
 		p.draw_pass_1 = qm
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		props.add_child(p)
+
+## a woven rug laid on the boards: bands of madder red, ochre and dark wool, a darker border and fringed ends
+func _rug(at: Vector3, size: Vector2, turn: float) -> void:
+	var img := Image.create(64, 96, false, Image.FORMAT_RGBA8)
+	var red := Color("#7a2a1e")
+	var och := Color("#b8863a")
+	var dark := Color("#2e1d16")
+	var cream := Color("#cdbb94")
+	for y in 96:
+		for x in 64:
+			var c := red
+			var bx := mini(x, 63 - x)
+			var by := mini(y, 95 - y)
+			if by < 3:
+				c = cream if (x % 3) != 0 else Color(0, 0, 0, 0)
+			elif bx < 5 or by < 9:
+				c = dark
+			elif bx < 7 or by < 11:
+				c = och
+			else:
+				var band := (y - 11) % 18
+				if band < 2:
+					c = dark
+				elif band < 4:
+					c = och
+				elif absi(x - 32) + absi(band - 11) < 6:
+					c = och.lerp(cream, 0.3)
+			var n := (sin(x * 2.1 + y * 0.7) * 0.5 + 0.5) * 0.08
+			if c.a > 0:
+				c = c.darkened(n)
+			img.set_pixel(x, y, c)
+	var t := ImageTexture.create_from_image(img)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = t
+	m.roughness = 1.0
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(size.x, size.y)
+	var mi := Build.mesh(props, pm, m, at + Vector3(0, 0.014, 0), Vector3(0, turn, 0), Vector3.ONE, false)
+	mi.rotate_object_local(Vector3.UP, PI / 2)
+
+## a tallow candle with a small steady flame and a little light of its own
+func _candle(at: Vector3) -> void:
+	var wax := StandardMaterial3D.new()
+	wax.albedo_color = Color("#e6dcc0")
+	wax.roughness = 0.6
+	Build.cyl(props, 0.035, 0.04, 0.16, wax, at + Vector3(0, 0.08, 0), Vector3.ZERO, 10)
+	Build.cyl(props, 0.07, 0.08, 0.02, _m("pipe"), at + Vector3(0, 0.01, 0), Vector3.ZERO, 12)
+	var fl := StandardMaterial3D.new()
+	fl.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fl.albedo_color = Color(1.0, 0.82, 0.45)
+	var sm := SphereMesh.new()
+	sm.radius = 0.022
+	sm.height = 0.07
+	Build.mesh(props, sm, fl, at + Vector3(0, 0.2, 0), Vector3.ZERO, Vector3.ONE, false)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.72, 0.42)
+	l.light_energy = 0.9
+	l.omni_range = 3.2
+	l.position = at + Vector3(0, 0.3, 0)
+	props.add_child(l)
