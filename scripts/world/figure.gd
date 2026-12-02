@@ -346,46 +346,70 @@ func _build_shade() -> void:
 	body.add_child(smoke)
 
 func _build_stone() -> void:
+	# a thing of piled boulders that walks: lumpy weathered stone, moss on the shoulders, a crack of cold
+	# violet light down the chest and under the brow
 	var body := _joint(self, "body", Vector3.ZERO)
-	var r := RandomNumberGenerator.new()
-	r.seed = 99
-	var rock := _mat(Color("#5d5650"), 0.95)
-	var rock2 := _mat(Color("#48423c"), 0.95)
+	var rock := _mat(Color("#77706a"), 0.95)
+	rock.albedo_texture = Build.noise_tex(7, 0.03, Color("#5a544e"), Color("#8a837a"))
+	var rock2 := _mat(Color("#5a5450"), 0.95)
+	rock2.albedo_texture = Build.noise_tex(9, 0.03, Color("#3e3935"), Color("#6a625a"))
+	var moss := _mat(Color("#4a5236"), 1.0)
 	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(0.2, 0.15, 0.35)
+	glow.albedo_color = Color(0.35, 0.25, 0.6)
 	glow.emission_enabled = true
-	glow.emission = Color(0.55, 0.4, 1.0)
-	glow.emission_energy_multiplier = 2.0
+	glow.emission = Color(0.6, 0.45, 1.0)
+	glow.emission_energy_multiplier = 3.0
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var hips := _joint(body, "hips", Vector3(0, 1.4, 0))
-	for i in range(9):
-		_box(hips, Vector3(r.randf_range(0.5, 0.9), r.randf_range(0.4, 0.8), r.randf_range(0.4, 0.7)), rock if i % 2 == 0 else rock2,
-			Vector3(r.randf_range(-0.4, 0.4), r.randf_range(-0.2, 1.0), r.randf_range(-0.25, 0.25)), Vector3(r.randf(), r.randf(), r.randf()) * 0.6)
-	var head := _joint(hips, "head", Vector3(0, 1.45, 0.15))
-	_box(head, Vector3(0.55, 0.45, 0.5), rock, Vector3.ZERO, Vector3(0.1, 0.2, 0.05))
+	_boulder(hips, 0.6, rock, Vector3(0, 0.68, 0), Vector3(1.25, 1.0, 0.85), 101)
+	_boulder(hips, 0.44, rock2, Vector3(0, 0.08, 0.02), Vector3(1.1, 0.9, 0.9), 102)
+	_boulder(hips, 0.3, rock2, Vector3(0.2, 1.12, -0.25), Vector3(1.2, 0.8, 1.0), 103)
+	# the crack of light down the chest
+	var crack := [Vector3(0.05, 0.98, 0.56), Vector3(-0.07, 0.74, 0.6), Vector3(0.05, 0.5, 0.58), Vector3(-0.03, 0.28, 0.5)]
+	for i in crack.size() - 1:
+		var p0: Vector3 = crack[i]
+		var p1: Vector3 = crack[i + 1]
+		var c := _box(hips, Vector3(0.06, p0.distance_to(p1) + 0.06, 0.05), glow, (p0 + p1) / 2.0)
+		c.rotation.z = atan2(p1.x - p0.x, p0.y - p1.y)
+	var head := _joint(hips, "head", Vector3(0, 1.42, 0.2))
+	_boulder(head, 0.34, rock2, Vector3(0, 0.04, 0), Vector3(1.05, 0.85, 1.0), 104)
+	_boulder(head, 0.2, rock, Vector3(0, 0.16, 0.18), Vector3(1.7, 0.55, 0.9), 105)
 	for side in [-1, 1]:
-		_sph(head, 0.06, glow, Vector3(0.13 * side, 0.03, 0.25))
+		_sph(head, 0.055, glow, Vector3(0.12 * side, 0.01, 0.3), Vector3(1.3, 0.6, 0.6))
 	for side in [-1, 1]:
 		var nm := "l" if side < 0 else "r"
-		var sh := _joint(hips, "sh_" + nm, Vector3(0.75 * side, 0.95, 0))
-		_box(sh, Vector3(0.45, 0.8, 0.45), rock2, Vector3(0, -0.35, 0), Vector3(0, 0, 0.15 * side))
+		var sh := _joint(hips, "sh_" + nm, Vector3(0.78 * side, 0.95, 0))
+		_boulder(sh, 0.38, rock2, Vector3(0, 0.0, 0), Vector3(1.0, 0.9, 1.0), 110 + side)
+		_boulder(sh, 0.26, moss, Vector3(0.04 * side, 0.24, -0.02), Vector3(1.25, 0.4, 1.15), 112 + side)
+		_boulder(sh, 0.27, rock, Vector3(0, -0.42, 0), Vector3(0.95, 1.5, 0.95), 114 + side)
 		var el := _joint(sh, "el_" + nm, Vector3(0, -0.8, 0))
-		_box(el, Vector3(0.42, 0.75, 0.42), rock, Vector3(0, -0.3, 0))
-		_box(el, Vector3(0.55, 0.45, 0.55), rock2, Vector3(0, -0.8, 0))
+		_boulder(el, 0.25, rock2, Vector3(0, -0.28, 0), Vector3(1.0, 1.45, 1.0), 116 + side)
+		_boulder(el, 0.32, rock, Vector3(0, -0.78, 0.04), Vector3(1.0, 0.95, 1.05), 118 + side)
 		J["hand_" + nm] = el
 	for side in [-1, 1]:
 		var nm := "l" if side < 0 else "r"
-		var th := _joint(hips, "thigh_" + nm, Vector3(0.35 * side, -0.1, 0))
-		_box(th, Vector3(0.5, 0.8, 0.5), rock2, Vector3(0, -0.4, 0))
+		var th := _joint(hips, "thigh_" + nm, Vector3(0.36 * side, -0.1, 0))
+		_boulder(th, 0.3, rock2, Vector3(0, -0.38, 0), Vector3(1.0, 1.4, 1.0), 120 + side)
 		var sn := _joint(th, "shin_" + nm, Vector3(0, -0.75, 0))
-		_box(sn, Vector3(0.5, 0.6, 0.6), rock, Vector3(0, -0.3, 0.05))
+		_boulder(sn, 0.28, rock, Vector3(0, -0.25, 0.03), Vector3(1.0, 1.25, 1.05), 122 + side)
+		_boulder(sn, 0.33, rock2, Vector3(0, -0.55, 0.1), Vector3(1.0, 0.45, 1.35), 124 + side)
 	var l := OmniLight3D.new()
 	l.light_color = Color(0.55, 0.4, 1.0)
-	l.light_energy = 1.2
-	l.omni_range = 5.0
-	l.position = Vector3(0, 2.6, 0.6)
+	l.light_energy = 0.7
+	l.omni_range = 3.0
+	l.position = Vector3(0, 2.2, 1.1)
 	body.add_child(l)
 	for nd in find_children("*", "MeshInstance3D", true, false):
 		(nd as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func _boulder(parent: Node3D, r: float, m: Material, pos: Vector3, scl: Vector3, seed_: int) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Build.rock_mesh(seed_, r, 0.2, 1.0)
+	mi.material_override = m
+	mi.position = pos
+	mi.scale = scl
+	parent.add_child(mi)
+	return mi
 
 static var _dot: ImageTexture
 static func _soft_dot() -> ImageTexture:
