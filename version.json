@@ -1,6 +1,6 @@
 {
-  "version": "0.35",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/085e41b1bfbe7b8dfa27c82ed0345452dc7cd8e5/FromTheRanks-windows.zip",
-  "zip_sha256": "de6ff11ba334d055aa9867f9f169044671717b9433143bd47690623a982336da",
-  "notes": "The Rhivi Plain and the hills now have real grass growing over them: thousands of blades, thick on open ground, thin on the tracks, running on past the edge of the map, and catching the moon at night. The fights in tall grass finally have some."
+  "version": "0.36",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/6f95dd31a78e53089d00e504acde8d6ab39d17c2/FromTheRanks-windows.zip",
+  "zip_sha256": "447df1ad74ae0efdd0775244fd517d232b762883b250d0f13be3eae62af7a7ea",
+  "notes": "The grass now moves in long slow waves of wind. Lady Simtal's lawn has a short clipped sward of its own, the trees have proper leafy crowns instead of single green balls, and the Fete's lanterns hang on cords from the boughs."
 }
