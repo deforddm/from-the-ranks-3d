@@ -309,6 +309,26 @@ func _sgt_name() -> String:
 	var S = st.S()
 	return str(st.I.prop(S, "name")) if S != null else "Sergeant"
 
+## a way out on the far edge of the map can put its name up under the top bar: slide that name down the screen
+## until it sits just under the bar, and back up when the camera moves on
+func _ways_clear(delta: float) -> void:
+	var cam := world.cam
+	if cam == null or page == null or page.top_bar == null:
+		return
+	var vs := get_viewport().get_visible_rect().size
+	var bar := page.top_bar.position.y + page.top_bar.size.y if page.top_bar.visible else 0.0
+	var f := vs.y / (2.0 * tan(deg_to_rad(cam.fov) / 2.0))
+	for c in _ways.get_children():
+		if not (c is Label3D):
+			continue
+		var lb: Label3D = c
+		if cam.is_position_behind(lb.global_position):
+			continue
+		var y0 := cam.unproject_position(lb.global_position).y
+		# a name far above the screen stays there: only one just under or behind the bar slides down
+		var need := maxf(bar + 34.0 - y0, 0.0) if y0 > bar - 240.0 else 0.0
+		lb.offset.y = lerpf(lb.offset.y, -need / (lb.pixel_size * f), clampf(delta * 8.0, 0.0, 1.0))
+
 func _draw_ways(a: Dictionary) -> void:
 	for c in _ways.get_children():
 		c.queue_free()
@@ -365,6 +385,7 @@ func _sync_explore(delta: float) -> void:
 		world_key = key
 		_build_area(_area)
 	world.orbit = false
+	_ways_clear(delta)
 	var p = st.plain(st.run("__pos"))
 	if not (p is Dictionary):
 		return
@@ -614,6 +635,9 @@ func _fit_board(delta: float) -> void:
 	var roomy := lx > 0.1 and rx < 0.9
 	var lo := 0.2
 	var hi := 0.82
+	# the turn panel sits over the bottom of the screen: keep the near row's names clear of its top
+	if page != null and page.bottom != null and page.bottom.visible and page.bottom.size.y > 0.0:
+		hi = clampf(page.bottom.position.y / vs.y - 0.05, 0.62, 0.82)
 	var k := clampf(delta, 0.0, 0.1)
 	if (top < lo and bot > hi) or wide:
 		world.cam_dist = minf(world.cam_dist + 6.0 * k, 46.0)
