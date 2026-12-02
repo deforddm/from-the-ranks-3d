@@ -1,6 +1,6 @@
 {
-  "version": "0.74",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/e4508c56fae466f3ebf7049447ddca989a54d5b2/FromTheRanks-windows.zip",
-  "zip_sha256": "c7245a39721b19e162c96f31c61b08cb016727dfc27197e9c2ae7993444cb8da",
-  "notes": "At night, house fronts, tents and walls turned away from the moon now show their timbers, doors and canvas in a soft moonlit blue instead of flat black shapes"
+  "version": "0.75",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d5df0b6328537d486145e7f2166cb06882a4016e/FromTheRanks-windows.zip",
+  "zip_sha256": "b646ea20be079576447cbffdb360c09a623033fa7f9190924eec7d62a12fec4c",
+  "notes": "The estate terrace and the old vaults are paved in long flagstones laid in staggered courses, so the floor no longer looks like a grid of squares"
 }
