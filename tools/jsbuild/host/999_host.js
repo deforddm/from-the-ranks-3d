@@ -92,10 +92,66 @@ function __autoExplore(seen){
   if (tired && o.k !== ld.node && opts.every(x => (seen[x.k] || 0) >= 1)) seen[ld.node] = 0;
   o.go(); return o.tag;
 }
+/* The squad as the self-test and Watch the AI play fight it. Before the old charge-and-swing (ai()), each soldier looks at its own
+   kit the way a player would: mend or salve the badly hurt, pick up the fallen, rally a hurt squad, throw a sharper where it
+   catches two or more and none of ours, blind the worst foe in reach, bash what is next to it, and mark a target for free. */
+function __autoAb(u){
+  const ok = k => u.ab && u.ab.includes(k) && abOk(u, k), sq = party().filter(p => !p.ally), fo = foes();
+  const frac = p => p.hp / (p.maxhp || p.hp || 1), strainOk = c => (u.strain || 0) + c <= strMax();
+  const lowest = list => list.slice().sort((a, b) => frac(a) - frac(b))[0];
+  if (ok('argument') && strainOk(3)) { const t = AB.argument.tiles(u)[0]; if (t) return ['argument', t.x, t.y]; }
+  for (const k of ['mend', 'salve']) if (ok(k) && (k !== 'mend' || strainOk(3))) {
+    const t = lowest(AB[k].tiles(u).filter(p => !p.ally && frac(p) <= .3)); if (t) return [k, t.x, t.y]; }
+  /* Mockra Whisper first (David, Dec 2: "you need to use Mockra's Whisper if you want to win"): the foe that hits hardest and has
+     one of its own within reach spends its turn on them. A boss resists too often to be worth it while anything else will do. */
+  if (ok('mockra') && strainOk(3) && fo.length >= 2) {
+    const hit = f => { const d = f.dmg || [1, 6, 0]; return (d[0] * (d[1] + 1) / 2 + (d[2] || 0)) * (f.attacks || 1) + (f.atk || 0); };
+    const cand = AB.mockra.tiles(u).map(f => { const own = fo.filter(o => o !== f).map(o => cheb(f, o)); const near = own.length ? Math.min(...own) : 99;
+      /* better still (David, Dec 2): one standing next to our people, whose own side is a step or more away, has to walk out of
+         reach to get at them, and every one of ours it leaves takes a free swing */
+      let free = 0; try { if (near >= 2) free = threatsAt(f, f.x, f.y).filter(p => p.side === 'p').length; } catch(e) {}
+      return {f, near, s:hit(f) * 3 + f.hp * .3 - (f.boss ? 40 : 0) - near * 2 + free * 25}; }).filter(c => c.near <= (c.f.mv || 4) + (c.f.rng || 1)).sort((a, b) => b.s - a.s)[0];
+    if (cand) return ['mockra', cand.f.x, cand.f.y]; }
+  for (const k of ['mend', 'salve']) if (ok(k) && (k !== 'mend' || strainOk(3))) {
+    const t = lowest(AB[k].tiles(u).filter(p => !p.ally && frac(p) <= .45)); if (t) return [k, t.x, t.y]; }
+  if (ok('rally') && sq.filter(p => cheb(u, p) <= 4 && frac(p) <= .6).length >= 2) return ['rally', u.x, u.y];
+  for (const k of ['sharper', 'quorl', 'burner']) if (ok(k)) {
+    const rng = AB[k].range || 4; let best = null, bs = 1;
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 8; x++) { if (cheb(u, {x, y}) > rng || wall(x, y)) continue;
+      const near = q => Math.abs(q.x - x) <= 2 && Math.abs(q.y - y) <= 2; // the throw can scatter a step: keep our own two steps clear
+      if (sq.some(near) || party().some(near)) continue;
+      const n = fo.filter(f => Math.abs(f.x - x) <= 1 && Math.abs(f.y - y) <= 1).length;
+      if (n > bs) { bs = n; best = {x, y}; } }
+    if (best) return [k, best.x, best.y]; }
+  if (ok('phantom') && strainOk(2)) { const t = AB.phantom.tiles(u).filter(f => !(f.blindTurns > 0) && sq.some(p => cheb(p, f) <= 2)).sort((a, b) => (b.boss - a.boss) || (b.hp - a.hp))[0]; if (t) return ['phantom', t.x, t.y]; }
+  if (ok('shadowlash') && strainOk(4) && fo.length >= 2) { const t = AB.shadowlash.tiles(u).sort((a, b) => a.hp - b.hp)[0]; if (t) return ['shadowlash', t.x, t.y]; }
+  if (ok('quickshot')) { const t = AB.quickshot.tiles(u).sort((a, b) => (b.boss - a.boss) || (a.hp - b.hp))[0]; if (t) return ['quickshot', t.x, t.y]; }
+  if (ok('bash')) { const t = AB.bash.tiles(u).filter(f => !f.stun).sort((a, b) => (b.boss - a.boss) || (b.hp - a.hp))[0]; if (t) return ['bash', t.x, t.y]; }
+  return null;
+}
+/* Watch the AI play: after the AI has lost the same fight twice on a harder setting, the watched run carries on on Story (the watch's own save only) */
+function __watchEase(){ if (!S || (S.diff || 'soldier') === 'story') return false; S.diff = 'story'; return true; }
+/* the self-playing squad never turns down a recruit (David, Dec 2: "if you are struggling don't turn down a recruit!"), and does not
+   let one walk away when it has another choice */
+const __JOIN = new Set(['c2_ellis_yes', 'c4_vell_join', 'c6_vell_yes', 'c7_ellis_take', 'c7_ellis_join']), __LOSE = new Set(['c5_through_ellis', 'c4_ellis_toc']);
+function __choiceTag(i){ const c = curCh[+i]; const g = c && typeof c.go === 'string' ? c.go : ''; if (__JOIN.has(g)) return 'join'; if (__LOSE.has(g)) return 'lose'; /* spending a sharper or the like to soften a fight first, as a player would */ if (c && c.tag === 'uses 1 sharper') return 'prep'; return ''; }
+/* a line per fight for the self-test log (FTR_FIGHTLOG): who won, in how many rounds, what the squad had left and what it used */
+let __abN = {};
+if (typeof checkEnd === 'function') { const __ce = checkEnd; checkEnd = function(){ const r = __ce.apply(this, arguments);
+  if (B && B.over && !B.__lg && __fightLog) { B.__lg = 1; const sq = B.units.filter(u => u.side === 'p' && !u.ally);
+    console.log('[fight] ' + B.id + ' round ' + B.round + ' ' + (foes().length ? 'LOST' : 'WON') + ' squad ' + sq.map(u => u.id + ':' + Math.max(0, u.hp) + '/' + u.maxhp).join(' ') + ' foes left ' + foes().length + ' used ' + JSON.stringify(__abN)); __abN = {}; }
+  return r; }; }
+let __fightLog = false; function __setFightLog(on){ __fightLog = !!on; }
 function __autoBattle(){
   if (!B || B.over || B.busy || !B.cur) return '';
   const u = B.cur; if (u.side !== 'p' || u.ally) return '';
-  B.busy = true; const t = B.turn; ai(u, t); return 'turn:' + u.id;
+  const t = B.turn;
+  if (B.acted) { if (B.__abTurn === t) { B.__abTurn = -1; endTurn(); return 'end:' + u.id; } }
+  else if (B.__abTried !== t) { B.__abTried = t;
+    try { if (u.ab && u.ab.includes('mark') && abOk(u, 'mark')) { const m = AB.mark.tiles(u).sort((a, b) => a.hp - b.hp)[0]; if (m) { useAb('mark', m.x, m.y); return 'ab:mark:' + u.id; } } } catch(e) {}
+    let pick = null; try { pick = __autoAb(u); } catch(e) { pick = null; }
+    if (pick) { const [k, x, y] = pick; B.__abTurn = t; __abN[k] = (__abN[k] || 0) + 1; useAb(k, x, y); return 'ab:' + k + ':' + u.id; } }
+  B.busy = true; ai(u, t); return 'turn:' + u.id;
 }
 /* canvas helpers (017) and page fitting (024, 990): nothing to draw on */
 function ell(){}

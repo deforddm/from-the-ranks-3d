@@ -903,7 +903,10 @@ func _spawn_fx(fx: Dictionary) -> void:
 			lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			lb.no_depth_test = true
 			lb.fixed_size = true
-			lb.pixel_size = 0.0014 if bool(fx.get("big")) else 0.001
+			# numbers read big; status words ("steady", "posted up") are asides and stay small so they don't bury the name tags
+			var word := str(fx.get("txt", "")).strip_edges()
+			var is_num := word.begins_with("-") or word.begins_with("+") or word.is_valid_int()
+			lb.pixel_size = (0.00115 if bool(fx.get("big")) else 0.00085) if is_num else 0.0007
 			lb.font_size = 40
 			lb.outline_size = 10
 			lb.modulate = Looks.col(fx.get("col"), Color("#f0e0c0"))
@@ -919,12 +922,12 @@ func _spawn_fx(fx: Dictionary) -> void:
 						n = maxi(n, int(rec[2]) + 1)
 			keep.append([now, p, n])
 			_float_stack["recent"] = keep
-			# start at chest height and rise toward the name tag, fading before it gets there
-			var y0 := 1.6 + 0.45 * n
+			# start at the waist and rise to the shoulders, fading well below the name tag so the two never print over each other
+			var y0 := 0.9 + 0.38 * n
 			lb.position = p + Vector3(0, y0, 0)
 			_fx.add_child(lb)
 			var tw := create_tween()
-			tw.tween_property(lb, "position:y", y0 + 1.0, 1.3)
+			tw.tween_property(lb, "position:y", y0 + 0.55, 1.3)
 			tw.parallel().tween_property(lb, "modulate:a", 0.0, 0.8).set_delay(0.5)
 			tw.tween_callback(lb.queue_free)
 			var t := str(fx.get("txt", ""))
@@ -1248,6 +1251,8 @@ const WATCH_PACES := [0.5, 1.0, 2.0, 4.0, 8.0]
 var _watch_pace_i := 1
 var _watch_paused := false
 var _watch_t := 0.0
+var _watch_losses := 0
+var _watch_last_v := ""
 var _watch_line := ""
 var _watch_hud: PanelContainer
 var _watch_status: Label
@@ -1258,6 +1263,8 @@ var _watch_pace_l: Label
 func _start_watch(ch: int, diff: String) -> void:
 	st.I.B.ls_freeze(true)
 	Game.spectate = true
+	_watch_losses = 0
+	_watch_last_v = ""
 	_watch_pace_i = 1
 	_watch_paused = false
 	_watch_t = 3.0
@@ -1294,9 +1301,21 @@ func _watch(delta: float, v: String) -> void:
 	if p is Dictionary and bool(p.get("walking")):
 		_watch_t = 0.1
 		return
+	# a fight lost twice on a harder setting goes on on Story, so a watched run always reaches the end
+	var eased := false
+	if _watch_last_v == "battle" and v != "battle" and not (st.shown("#sheet") and st.el("#bRetry") != null):
+		_watch_losses = 0
+	_watch_last_v = v
+	if st.shown("#sheet") and st.el("#bRetry") != null:
+		_watch_losses += 1
+		if _watch_losses >= 2 and bool(st.run("__watchEase")):
+			eased = true
 	var did := ap.act(v)
 	_watch_t = _watch_delay(v, did)
 	var t := _watch_say(did)
+	if eased:
+		t = "Lost this fight twice, so it tries again on Story."
+		_watch_t = maxf(_watch_t, 3.0)
 	if t != "":
 		_watch_line = t
 

@@ -190,7 +190,7 @@ var _watch_box: VBoxContainer
 func _watch() -> void:
 	_open("Watch the AI play")
 	_diff = "story"
-	var t := UI.label("Sit back while the AI plays Book One as Sergeant Hask: it reads, chooses, walks and fights on its own. Pause or change its pace at any time, or take over and carry on yourself. Watching never touches your saves.\n\nOn Story it plays all the way to the end. On the harder settings it can lose a fight and have to try it again, sometimes for a long while.", 24, UI.INK, "fell")
+	var t := UI.label("Sit back while the AI plays Book One as Sergeant Hask: it reads, chooses, walks and fights on its own. Pause or change its pace at any time, or take over and carry on yourself. Watching never touches your saves.\n\nOn the harder settings it plays its squad's abilities as you would, and if it loses the same fight twice it carries on on Story, so it always reaches the end.", 24, UI.INK, "fell")
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(720, 0)
 	_body.add_child(t)

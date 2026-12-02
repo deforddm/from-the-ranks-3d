@@ -367,12 +367,18 @@ func _edges() -> void:
 			var a := float(i) / 22.0 * TAU
 			if lake and sin(a) > -0.35:
 				continue
-			var p := Vector3(cos(a) * (W * T / 2 + 9 + rng.randf_range(0, 6)), 0, sin(a) * (H * T / 2 + 9 + rng.randf_range(0, 6)))
-			var hh := rng.randf_range(6, 14)
-			if sin(a) > 0.25:
-				# the side nearest the camera: low roofs, so they never wall off the street
-				hh = rng.randf_range(2.0, 3.5)
-			Build.box(props, Vector3(rng.randf_range(5, 9), hh, rng.randf_range(5, 9)), _m("brick" if i % 3 else "plaster"), p + Vector3(0, hh / 2, 0))
+			if sin(a) > 0.25 or low:
+				# the side nearest the camera stays open, so nothing walls off the street; a fight board has its own houses round it
+				continue
+			var p := Vector3(cos(a) * (W * T / 2 + 11 + rng.randf_range(0, 6)), 0, sin(a) * (H * T / 2 + 11 + rng.randf_range(0, 6)))
+			var hh := rng.randf_range(3.5, 7.0)
+			var bw := rng.randf_range(4, 6.5)
+			var bd := rng.randf_range(4, 6.5)
+			Build.box(props, Vector3(bw, hh, bd), _m("brick" if i % 3 else "plaster"), p + Vector3(0, hh / 2, 0))
+			# a pitched roof, so the city around reads as houses and not as blocks
+			var pr := PrismMesh.new()
+			pr.size = Vector3(bw + 0.4, 1.6, bd + 0.4)
+			Build.mesh(props, pr, _m("roof"), p + Vector3(0, hh + 0.8, 0), Vector3(0, PI / 2 if i % 2 else 0.0, 0))
 	elif look["ground"] in ["grass", "heath"]:
 		for i in 40:
 			var a := rng.randf() * TAU
@@ -624,7 +630,15 @@ func _house(p: Vector3, h0: float) -> void:
 		h = minf(h, 2.2)
 	if low:
 		# on a fight board the houses inside the grid stay a storey high so they never hide anyone
-		h = clampf(h0 * 0.35, 1.7, 2.3) if absf(p.x) < W * T / 2.0 + 0.1 and absf(p.z) < H * T / 2.0 + 0.1 else h
+		var ox := absf(p.x) - W * T / 2.0
+		var oz := absf(p.z) - H * T / 2.0
+		if ox < 0.1 and oz < 0.1:
+			h = clampf(h0 * 0.35, 1.7, 2.3)
+		else:
+			# and the ones round the edge stay low and thin out, so the board isn't walled in by roofs
+			if maxf(ox, oz) > T * 1.5 and rng.randf() < 0.4:
+				return
+			h = minf(h, 3.0)
 	var hn := Node3D.new()
 	hn.position = p
 	props.add_child(hn)

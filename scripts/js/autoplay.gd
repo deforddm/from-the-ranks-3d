@@ -70,6 +70,25 @@ func act(v: String) -> String:
 				fwd.append(b)
 		if fwd.size() and fwd.size() < ch.size() and rng.randf() < 0.9:
 			ch = fwd
+		# never turn down a recruit, and keep the squad together when there's another way
+		var join := []
+		var prep := []
+		var keep := []
+		for b in ch:
+			var tag := str(st.run("__choiceTag", [b.attrs.get("data-i", "-1")])) if b.attrs.has("data-i") else ""
+			if tag == "join":
+				join.append(b)
+			elif tag == "prep":
+				prep.append(b)
+				keep.append(b)
+			elif tag != "lose":
+				keep.append(b)
+		if join.size():
+			ch = join
+		elif prep.size():
+			ch = prep
+		elif keep.size() and keep.size() < ch.size():
+			ch = keep
 		var b2 = ch[rng.randi() % ch.size()]
 		st.click(b2)
 		return "choose:" + st.dom.text_of(b2).strip_edges().left(40)

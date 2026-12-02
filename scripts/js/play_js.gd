@@ -14,6 +14,7 @@ func _init() -> void:
 	st = StoryHost.new()
 	print("loaded in ", st.load_ms, " ms")
 	ap = AutoPlay.new(st, rng.seed)
+	st.run("__setFightLog", [true])
 	st.run("__newGame", ["Hask", OS.get_environment("FTR_DIFF") if OS.get_environment("FTR_DIFF") != "" else "soldier"])
 	if from > 0:
 		st.run("startChapter", [from])
