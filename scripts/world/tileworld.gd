@@ -339,6 +339,22 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.roughness = 0.04
 			m.specular = 1.0
+		"brass":
+			m.albedo_color = Color("#a8823a")
+			m.metallic = 0.75
+			m.roughness = 0.35
+		"candle":
+			m.albedo_color = Color("#e8dcc0")
+			m.roughness = 0.6
+		"flame":
+			m.albedo_color = Color(1.0, 0.8, 0.45)
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.7, 0.35)
+			m.emission_energy_multiplier = 4.0
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"wine":
+			m.albedo_color = Color("#4a0e14")
+			m.roughness = 0.2
 		"cloth_cream":
 			m.albedo_color = Color("#b4a27e")
 		"cloth_blue":
@@ -1017,16 +1033,23 @@ func _tile(x: int, y: int, c: String) -> void:
 			Build.box(props, Vector3(0.1, 0.45, 0.4), _m("iron"), p + Vector3(-0.6, 0.22, 0))
 			Build.box(props, Vector3(0.1, 0.45, 0.4), _m("iron"), p + Vector3(0.6, 0.22, 0))
 		"s":
-			Build.box(props, Vector3(0.9, 0.8, 0.9), _m("flag"), p + Vector3(0, 0.4, 0))
+			# a statue of a soldier on a moulded plinth, the whole figure one carved stone
+			var stone := "marble" if decor.begins_with("estate") else "pale_stone"
+			Build.box(props, Vector3(1.0, 0.14, 1.0), _m(stone), p + Vector3(0, 0.07, 0))
+			Build.box(props, Vector3(0.82, 0.56, 0.82), _m(stone), p + Vector3(0, 0.42, 0))
+			Build.box(props, Vector3(0.96, 0.12, 0.96), _m(stone), p + Vector3(0, 0.76, 0))
 			var f := Fig.new().setup({"skin": Color("#a8a49a"), "cloth": Color("#9a968c"), "trim": Color("#8a867c"), "hair": Color("#9a968c"), "armour": Color("#9a968c"), "helm": "full", "weapon": "spear", "build": 1.1}, "")
-			f.position = p + Vector3(0, 0.8, 0)
+			f.position = p + Vector3(0, 0.82, 0)
+			f.rotation.y = PI if y < H / 2 else 0.0
 			props.add_child(f)
 			f.set_process(false)
+			_carve(f, _m(stone))
 		"t":
 			Build.box(props, Vector3(1.5, 0.08, 0.9), _m("wood"), p + Vector3(0, 0.8, 0))
 			for sx in [-0.6, 0.6]:
 				for sz in [-0.35, 0.35]:
 					Build.box(props, Vector3(0.08, 0.8, 0.08), _m("wood"), p + Vector3(sx, 0.4, sz))
+			_table_set(p, decor.begins_with("estate"))
 		"h":
 			var hn := Node3D.new()
 			hn.position = p
@@ -2307,3 +2330,67 @@ func _barrel(p: Vector3) -> void:
 	var w := Build.cyl(b, 0.31, 0.31, 0.02, _m("water"), Vector3(0, 0.84, 0), Vector3.ZERO, 12)
 	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Build.cyl(b, 0.37, 0.37, 0.04, _m("wood_dark"), Vector3(0.2, 0.92, 0.05), Vector3(0.0, 0, 0.12), 12)
+
+# what's set on a table: at Lady Simtal's Fete a white cloth, a lit candelabrum, a platter and goblets;
+# anywhere else a candle stub and a mug or two
+func _table_set(p: Vector3, feast: bool) -> void:
+	var b := Node3D.new()
+	b.position = p + Vector3(0, 0.84, 0)
+	props.add_child(b)
+	var night: bool = look["time"] in ["night", "dusk", "dark", "under"]
+	if feast:
+		Build.box(b, Vector3(1.6, 0.02, 1.0), _m("linen"), Vector3(0, 0.0, 0))
+		for e in [-1.0, 1.0]:
+			Build.box(b, Vector3(1.6, 0.34, 0.02), _m("linen"), Vector3(0, -0.17, e * 0.5))
+			Build.box(b, Vector3(0.02, 0.34, 1.0), _m("linen"), Vector3(e * 0.8, -0.17, 0))
+		# the candelabrum: a stem and three arms, a candle on each
+		Build.cyl(b, 0.09, 0.12, 0.04, _m("brass"), Vector3(0, 0.03, 0), Vector3.ZERO, 10)
+		Build.cyl(b, 0.025, 0.025, 0.42, _m("brass"), Vector3(0, 0.25, 0), Vector3.ZERO, 6)
+		Build.box(b, Vector3(0.44, 0.03, 0.03), _m("brass"), Vector3(0, 0.44, 0))
+		for cx in [-0.22, 0.0, 0.22]:
+			var cy := 0.5 if cx != 0.0 else 0.56
+			Build.cyl(b, 0.025, 0.025, 0.14 if cx != 0.0 else 0.2, _m("candle"), Vector3(cx, cy, 0), Vector3.ZERO, 6)
+			var fl := SphereMesh.new()
+			fl.radius = 0.02
+			fl.height = 0.06
+			Build.mesh(b, fl, _m("flame"), Vector3(cx, cy + (0.1 if cx != 0.0 else 0.13), 0), Vector3.ZERO, Vector3.ONE, false)
+		if night:
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.72, 0.42)
+			l.light_energy = 0.9
+			l.omni_range = 4.0
+			l.position = Vector3(0, 0.75, 0)
+			l.set_script(load("res://scripts/world/flicker.gd"))
+			b.add_child(l)
+		# a platter of fruit and four goblets of wine
+		var px := -0.48 if rng.randf() < 0.5 else 0.48
+		Build.cyl(b, 0.2, 0.17, 0.03, _m("brass"), Vector3(px, 0.025, 0), Vector3.ZERO, 12)
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = [Color("#8a2a3a"), Color("#c08a2a"), Color("#6a7a2a")][rng.randi() % 3]
+		fm.roughness = 0.5
+		for k in 5:
+			var sp := SphereMesh.new()
+			sp.radius = 0.055
+			sp.height = 0.11
+			sp.radial_segments = 8
+			sp.rings = 4
+			var a := k * 1.25
+			Build.mesh(b, sp, fm, Vector3(px + cos(a) * 0.09 * float(k > 0), 0.08 + 0.03 * float(k == 0), sin(a) * 0.09 * float(k > 0)), Vector3.ZERO, Vector3.ONE, false)
+		for g in [Vector3(-0.3, 0, 0.32), Vector3(0.3, 0, 0.32), Vector3(-0.3, 0, -0.32), Vector3(0.3, 0, -0.32)]:
+			if rng.randf() < 0.2:
+				continue
+			Build.cyl(b, 0.035, 0.035, 0.02, _m("brass"), g + Vector3(0, 0.02, 0), Vector3.ZERO, 8).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			Build.cyl(b, 0.008, 0.008, 0.08, _m("brass"), g + Vector3(0, 0.07, 0), Vector3.ZERO, 4).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			Build.cyl(b, 0.04, 0.025, 0.07, _m("brass"), g + Vector3(0, 0.14, 0), Vector3.ZERO, 8).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			Build.cyl(b, 0.034, 0.034, 0.01, _m("wine"), g + Vector3(0, 0.17, 0), Vector3.ZERO, 8).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		Build.cyl(b, 0.04, 0.05, 0.12, _m("candle"), Vector3(rng.randf_range(-0.4, 0.4), 0.06, rng.randf_range(-0.2, 0.2)), Vector3.ZERO, 6)
+		for k in rng.randi_range(1, 2):
+			Build.cyl(b, 0.06, 0.055, 0.15, _m("wood_dark"), Vector3(rng.randf_range(-0.6, 0.6), 0.075, rng.randf_range(-0.3, 0.3)), Vector3.ZERO, 8)
+
+# turn a figure to stone: every part of it takes the one material, so it reads as carved and not as a man in grey
+func _carve(n: Node, m: Material) -> void:
+	for k in n.get_children():
+		if k is GeometryInstance3D:
+			(k as GeometryInstance3D).material_override = m
+		_carve(k, m)
