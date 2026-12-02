@@ -1,6 +1,6 @@
 {
-  "version": "0.69",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/a7760da80b2b14d25033ae4665eb4bb95bb8b349/FromTheRanks-windows.zip",
-  "zip_sha256": "5697cf0e51e318eef9fb2604cfd671234cec4281f33c4e5ce8a202d0683edf98",
-  "notes": "Soldiers now hold weapons in the right hand and raise shields face-out on the left arm, and crossbows are carried level instead of upright"
+  "version": "0.70",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/615c9867f537cb879b4d4af814bd93358bc849e7/FromTheRanks-windows.zip",
+  "zip_sha256": "97c5b12270561b9f62622d672f1649d8183c981796a20886d6ec54845f3339ea",
+  "notes": "Cloaks now wrap the shoulders and flare toward the knee with a soft hem, instead of hanging like a flat board"
 }
