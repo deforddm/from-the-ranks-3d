@@ -721,7 +721,7 @@ func _build_board(bv: Dictionary) -> void:
 	var decor := "pale"
 	var dark := bool(bv.get("dark", false))
 	var by_style := {"city": "city_dusk", "roof": "roof_night", "terrace": "estate_terrace", "garden": "estate_night",
-		"storm": "estate_night", "cellar": "tunnel", "dock": "lakefront", "plain": "plain", "hills": "hills"}
+		"storm": "estate_storm", "cellar": "tunnel", "dock": "lakefront", "plain": "plain", "hills": "hills"}
 	if style.contains("tunnel") or style.contains("cave") or (style == "" and not bool(bv.get("open", false))):
 		decor = "tunnel"
 	elif by_style.has(style):
@@ -1060,7 +1060,7 @@ const SCENE_DECOR := {
 	"alley_night": "city_night", "lakefront_dawn": "lakefront_dawn",
 	"roof_night": "roof_night", "roof_andii": "roof_night", "roof": "roof_night", "roof_shapes": "roof_night",
 	"fete_street": "city_night", "fete_hall": "estate_terrace", "fete_garden": "estate_night",
-	"garden_storm": "estate_night", "dragon_sky": "plain_dusk", "quorl_hill": "quorl_hill",
+	"garden_storm": "estate_storm", "dragon_sky": "plain_dusk", "quorl_hill": "quorl_hill",
 	"road_east": "plain_road", "ship": "lakefront",
 }
 const SCENE_CAMP := ["camp_night", "fire", "c1_picket", "c1_picket_empty"]

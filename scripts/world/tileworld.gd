@@ -25,6 +25,7 @@ const DECOR := {
 	"hills_night": {"ground": "heath", "time": "night", "wall": "crag"},
 	"estate_terrace": {"ground": "flag", "time": "night", "wall": "estate"},
 	"estate_night": {"ground": "lawn", "time": "night", "wall": "hedge"},
+	"estate_storm": {"ground": "lawn", "time": "night", "wall": "hedge"},
 	"lakefront": {"ground": "plank", "time": "night", "wall": "house"},
 	"estate_dawn": {"ground": "lawn", "time": "dawn", "wall": "hedge"},
 	"lakefront_dawn": {"ground": "plank", "time": "dawn", "wall": "house"},
@@ -151,6 +152,18 @@ func _m(nm: String) -> StandardMaterial3D:
 			else:
 				m.albedo_texture = Build.noise_tex(37, 0.06, Color("#6a645a"), Color("#8c857a"), false, 512, 2)
 				m.uv1_scale = Vector3(8, 8, 1)
+		"ice":
+			# solid, so it stands on the ground with its shadow, glassy at the edges
+			m.albedo_texture = Build.noise_tex(48, 0.06, Color("#5e8aa4"), Color("#b4d8ec"), false, 256, 3)
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(0.6, 0.6, 0.6)
+			m.roughness = 0.08
+			m.metallic = 0.2
+			m.rim_enabled = true
+			m.rim = 0.6
+		"rime":
+			m.albedo_color = Color("#d8ecf6")
+			m.roughness = 0.7
 		"marble", "marble_dark":
 			m.albedo_texture = Build.noise_tex(46, 0.05, Color("#8a8e96") if nm == "marble" else Color("#5a5e66"), Color("#b4b8c0") if nm == "marble" else Color("#70747c"), false, 256, 3)
 			m.uv1_triplanar = true
@@ -160,16 +173,26 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_texture = _mosaic()
 			m.roughness = 0.5
 		"lawn":
-			m.albedo_texture = Build.noise_tex(38, 0.03, Color("#24361e"), Color("#3a5230"))
+			if decor == "estate_storm":
+				# the tyrant's garden: grass frozen stiff, grey-blue with hoarfrost
+				m.albedo_texture = Build.noise_tex(38, 0.05, Color("#22303a"), Color("#5a6e7a"))
+				m.roughness = 0.6
+			else:
+				m.albedo_texture = Build.noise_tex(38, 0.03, Color("#24361e"), Color("#3a5230"))
 			m.uv1_scale = Vector3(8, 8, 1)
 		"plank":
 			m.albedo_texture = Build.noise_tex(39, 0.01, Color("#3a2a1c"), Color("#5c4430"), false, 256, 2)
 			m.uv1_scale = Vector3(2, 12, 1)
 		"water":
-			m.albedo_color = Color(0.08, 0.12, 0.16, 0.92)
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.roughness = 0.08
-			m.metallic = 0.4
+			if decor == "estate_storm":
+				# frozen solid, pale and cracked-looking under the lightning
+				m.albedo_texture = Build.noise_tex(47, 0.04, Color("#8aa8b8"), Color("#cfe4f0"))
+				m.roughness = 0.15
+			else:
+				m.albedo_color = Color(0.08, 0.12, 0.16, 0.92)
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				m.roughness = 0.08
+				m.metallic = 0.4
 		"plaster":
 			m.albedo_texture = Build.noise_tex(40, 0.04, Color("#6a5e4c"), Color("#8a7c64"), false, 256, 3)
 			m.uv1_triplanar = true
@@ -184,7 +207,11 @@ func _m(nm: String) -> StandardMaterial3D:
 		"hedge", "hedge_top":
 			# small dark leaves, lighter on top where the shears have opened the hedge to the sky
 			var top := nm == "hedge_top"
-			m.albedo_texture = Build.noise_tex(42, 0.5, Color("#14241a") if not top else Color("#1e3420"), Color("#36542c") if not top else Color("#4a6c34"), false, 256, 2)
+			if decor == "estate_storm":
+				# rimed over, white on the crown
+				m.albedo_texture = Build.noise_tex(42, 0.5, Color("#1a2a2e") if not top else Color("#6a8494"), Color("#3a5058") if not top else Color("#d8ecf6"), false, 256, 2)
+			else:
+				m.albedo_texture = Build.noise_tex(42, 0.5, Color("#14241a") if not top else Color("#1e3420"), Color("#36542c") if not top else Color("#4a6c34"), false, 256, 2)
 			m.uv1_triplanar = true
 			m.uv1_scale = Vector3(0.8, 0.8, 0.8)
 		"dry":
@@ -763,7 +790,7 @@ func _tile(x: int, y: int, c: String) -> void:
 		mo.position = p + Vector3(0, 0.012, 0)
 		mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		props.add_child(mo)
-	if c == "," and look["ground"] in ["grass", "heath", "lawn"] and rng.randf() < 0.6:
+	if c == "," and look["ground"] in ["grass", "heath", "lawn"] and decor != "estate_storm" and rng.randf() < 0.6:
 		_tuft(p + j)
 
 ## where a roof meets the open air: a stone coping along the edge, and the house's own wall dropping away below it,
@@ -813,6 +840,33 @@ func _pillar(p: Vector3) -> void:
 	Build.box(pn, Vector3(T * 0.6, 0.14, T * 0.6), _m("marble"), Vector3(0, 3.04, 0))
 	_houses.append(pn)
 
+## the tyrant's garden in the storm: where the hedges stood there are blocks of ice now, or a broken statue, rimed
+func _frozen(p: Vector3, x: int, y: int) -> void:
+	var fn := Node3D.new()
+	fn.position = p
+	props.add_child(fn)
+	var h := float(hash(Vector2i(x, y)) % 1000) / 1000.0
+	if h > 0.45:
+		var ice := Build.mesh(fn, Build.rock_mesh(hash(Vector2i(y, x)) % 9999, T * 0.42, 0.22, 1.0), _m("ice"), Vector3(0, T * 0.42 * 1.5, 0), Vector3(0, h * TAU, 0))
+		ice.scale = Vector3(1.0, 1.9, 0.9)
+		var cap := Build.mesh(fn, Build.rock_mesh(hash(Vector2i(x + 7, y)) % 9999, T * 0.2, 0.3, 0.5), _m("rime"), Vector3(T * 0.08, T * 0.42 * 3.1, -T * 0.05))
+		cap.scale = Vector3(1.2, 0.5, 1.0)
+	else:
+		Build.box(fn, Vector3(T * 0.76, 0.5, T * 0.76), _m("marble_dark"), Vector3(0, 0.25, 0))
+		Build.box(fn, Vector3(T * 0.78, 0.06, T * 0.78), _m("rime"), Vector3(0, 0.52, 0))
+		# what is left of the figure: legs and a torso snapped off at the chest, leaning
+		var fig := Node3D.new()
+		fig.position = Vector3(0, 0.5, 0)
+		fig.rotation = Vector3(0.12, h * TAU, -0.08)
+		fig.scale = Vector3.ONE * 1.7
+		fn.add_child(fig)
+		Build.box(fig, Vector3(0.22, 0.9, 0.22), _m("marble"), Vector3(-0.15, 0.45, 0))
+		Build.box(fig, Vector3(0.22, 0.9, 0.22), _m("marble"), Vector3(0.15, 0.45, 0))
+		Build.mesh(fig, Build.rock_mesh(hash(Vector2i(x, y + 3)) % 9999, 0.36, 0.25, 1.0), _m("marble"), Vector3(0, 1.25, 0))
+		Build.box(fig, Vector3(0.4, 0.05, 0.3), _m("rime"), Vector3(0, 1.55, 0))
+		Build.mesh(fn, Build.rock_mesh(hash(Vector2i(x + 3, y)) % 9999, 0.22, 0.3, 0.7), _m("marble"), Vector3(T * 0.32, 0.12, T * 0.3))
+	_houses.append(fn)
+
 func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 	match wall:
 		"rubble":
@@ -839,6 +893,9 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 				return
 			_house(p, 5.0 + float(hash(Vector2i(x, y)) % 300) / 100.0 if wall == "house" else 3.4)
 		"hedge":
+			if decor == "estate_storm" and low:
+				_frozen(p, x, y)
+				return
 			# hedges join the cutaway like houses, and stay low on the camera's side
 			var hh := 1.3 if p.z > H * T / 2.0 - T * 2.6 else 2.2
 			var hg := Node3D.new()
