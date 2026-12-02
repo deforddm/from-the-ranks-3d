@@ -50,6 +50,11 @@ func _process(_d: float) -> bool:
 		var z := float(OS.get_environment("FTR_CAMZ")) if OS.get_environment("FTR_CAMZ") != "" else 14.0
 		w.cam.position = Vector3(0, z, z * 0.9)
 		w.cam.look_at(Vector3(0, 0, 0))
+		if OS.get_environment("FTR_CAMPOS") != "":
+			var cp := OS.get_environment("FTR_CAMPOS").split(",")
+			var lk := OS.get_environment("FTR_LOOK").split(",")
+			w.cam.position = Vector3(float(cp[0]), float(cp[1]), float(cp[2]))
+			w.cam.look_at(Vector3(float(lk[0]), float(lk[1]), float(lk[2])))
 	if n == 39:
 		var E: Environment = w.get_viewport().find_world_3d().environment
 		if E: print("ENV tm=", E.tonemap_mode, " ex=", E.tonemap_exposure, " glow=", E.glow_enabled, " amb=", E.ambient_light_source, "/", E.ambient_light_energy, " vf=", E.volumetric_fog_enabled, "/", E.volumetric_fog_density, " ssil=", E.ssil_enabled, " sdfgi=", E.sdfgi_enabled)

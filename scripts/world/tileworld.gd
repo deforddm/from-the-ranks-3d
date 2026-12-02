@@ -77,6 +77,7 @@ var dock := false  # a fight on the quay: the map's walls are open water, its co
 var _lamps := 0
 var _area := ""  # the area's id, for the few touches that belong to one place (the Fete's bunting)
 var _posts: Array = []
+var _bank_top := {}
 var _shore := -1  # on the Lakefront: the first row of dry quay below the water, or -1  # the tops of the lantern posts, for the bunting strung between them
 var _houses: Array = []  # each house, so the ones between the camera and the squad can duck out of the way
 
@@ -102,6 +103,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 	_posts.clear()
 	_area = seed_key
 	_shore = -1
+	_bank_top = {}
 	if decor.begins_with("lakefront") and H > 0 and str(rows[0]).contains("~"):
 		_shore = 0
 		while _shore < H and str(rows[_shore]).contains("~"):
@@ -395,6 +397,19 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		"pit":
 			m.albedo_color = Color("#0a0807")
+		"lichen_stone":
+			m.albedo_texture = Build.noise_tex(81, 0.06, Color("#3e3c2c"), Color("#7a7656"), false, 256, 4)
+			m.normal_enabled = true
+			m.normal_texture = Build.noise_tex(8, 0.05, Color.BLACK, Color.WHITE, true)
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.35
+			m.roughness = 0.95
+		"brown_stone":
+			m.albedo_texture = Build.noise_tex(82, 0.03, Color("#2e2824"), Color("#544a40"))
+			m.normal_enabled = true
+			m.normal_texture = Build.noise_tex(10, 0.05, Color.BLACK, Color.WHITE, true)
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.35
 		"turf":
 			if look.get("ground", "") == "heath":
 				m.albedo_texture = Build.noise_tex(43, 0.05, Color("#3a3824"), Color("#625c38"))
@@ -907,10 +922,19 @@ func _tile(x: int, y: int, c: String) -> void:
 			_wall(x, y, p, wall)
 		"1":
 			# a bank of turf: a rounded hummock of earth and grass, not a block
-			var b := Build.rock(props, p + Vector3(0, 0.15, 0), 1.2, rng.randi() % 9999, _m("turf"), 0.5)
-			b.scale = Vector3(1.0, 1.0, 1.0) * rng.randf_range(0.95, 1.1)
+			var b := Build.mesh(props, Build.rock_mesh(rng.randi() % 9999, 1.2, 0.08, 0.6), _m("turf"), p + Vector3(0, 0.0, 0), Vector3(0, rng.randf() * TAU, 0))
+			b.scale = Vector3(rng.randf_range(1.15, 1.4), rng.randf_range(0.8, 1.15), rng.randf_range(1.15, 1.4))
+			# keep the bank's surface as world points so the meadow grass can stand on it
+			var verts: PackedVector3Array = b.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var wv := PackedVector3Array()
+			for v in verts:
+				wv.append(b.transform * v)
+			_bank_top[Vector2i(x, y)] = wv
+			# the meadow grass grows over the bank (see _meadow_grass), and now and then a grey stone heaving out of it
+			if rng.randf() < 0.3:
+				Build.rock(props, p + Vector3(rng.randf_range(-0.5, 0.5), 0.45, rng.randf_range(-0.5, 0.5)), 0.32, rng.randi() % 9999, _m("lichen_stone"), 0.6)
 			if rng.randf() < 0.5:
-				_bush(p + j + Vector3(0, 0.9, 0), 0.6)
+				_bush(p + j * 0.5 + Vector3(0, 0.55, 0), 0.6)
 		"2":
 			for i in 3:
 				_bush(p + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)), rng.randf_range(0.6, 1.0))
@@ -1342,7 +1366,19 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 			if low and decor.begins_with("hills"):
 				_mound(p, x, y)
 				return
-			Build.rock(props, p + Vector3(0, 0.9, 0), 1.3, rng.randi() % 9999, _m("stone"), rng.randf_range(1.0, 1.8))
+			# crag: weathered outcrops, not a row of matched boulders: some lichened, some dark with damp,
+			# leaning and of all sizes, scree at their feet and heather in the cracks
+			var roll := rng.randf()
+			var cm := "stone" if roll < 0.45 else ("lichen_stone" if roll < 0.75 else "brown_stone")
+			var ck := Build.rock(props, p + Vector3(rng.randf_range(-0.3, 0.3), 0.8, rng.randf_range(-0.3, 0.3)), 1.3, rng.randi() % 9999, _m(cm), rng.randf_range(1.0, 1.8))
+			ck.scale = Vector3(rng.randf_range(0.8, 1.15), rng.randf_range(0.7, 1.3), rng.randf_range(0.8, 1.15))
+			ck.rotation.z = rng.randf_range(-0.15, 0.15)
+			if rng.randf() < 0.35:
+				var cap := Build.rock(props, p + Vector3(rng.randf_range(-0.4, 0.4), 1.9 * ck.scale.y, rng.randf_range(-0.4, 0.4)), rng.randf_range(0.5, 0.8), rng.randi() % 9999, _m("lichen_stone" if cm == "stone" else "stone"), 0.7)
+				cap.rotation.x = rng.randf_range(-0.3, 0.3)
+			for k in rng.randi_range(1, 3):
+				var a := rng.randf() * TAU
+				Build.rock(props, p + Vector3(cos(a) * 1.25, 0.05, sin(a) * 1.25), rng.randf_range(0.14, 0.3), rng.randi() % 9999, _m("stone_dark" if k % 2 else "stone"), 0.55)
 			if rng.randf() < 0.4:
 				_bush(p + Vector3(0.6, 0, 0.6), 0.8)
 		"house", "estate":
@@ -1778,14 +1814,21 @@ void fragment() { NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xy
 			var n := 0
 			if x < 0 or y < 0 or x >= W or y >= H:
 				n = 10
-			elif c == "." or c == "*" or c == "1" or c == "2":
+			elif c == "1":
+				n = 40
+			elif c == "." or c == "*" or c == "2":
 				n = 16
 			elif c == ",":
 				n = 0 if lawn else 5
 			elif c == "_" or c == ":":
 				n = 1
 			for k in n:
-				pts.append(tile_pos(x, y) + Vector3(rng.randf_range(-T / 2, T / 2), 0, rng.randf_range(-T / 2, T / 2)))
+				var gp := Vector3(rng.randf_range(-T / 2, T / 2), 0, rng.randf_range(-T / 2, T / 2))
+				if c == "1":
+					# up over the turf bank's dome, sunk a little so no blade floats
+					gp = Vector3(rng.randf_range(-T * 0.75, T * 0.75), 0, rng.randf_range(-T * 0.75, T * 0.75))
+					gp.y = _bank_height(_bank_top.get(Vector2i(x, y), PackedVector3Array()), tile_pos(x, y) + gp)
+				pts.append(tile_pos(x, y) + gp)
 	if pts.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -1884,6 +1927,14 @@ func _stake(p: Vector3) -> void:
 		var a := rng.randf() * TAU
 		Build.cyl(n, 0.04, 0.05, 0.35, _m("wood"), Vector3(cos(a) * 0.55, 0.15, sin(a) * 0.55), Vector3.ZERO, 6)
 	Build.rock(n, Vector3(0, 0, 0), 0.22, rng.randi() % 9999, _m("turf"), 0.3)
+
+## the height of a turf bank's skin over a ground point: the highest of its vertices near that point, a little sunk
+func _bank_height(wv: PackedVector3Array, q: Vector3) -> float:
+	var best := 0.0
+	for v in wv:
+		if Vector2(v.x - q.x, v.z - q.z).length_squared() < 0.09 and v.y > best:
+			best = v.y
+	return max(0.0, best - 0.06)
 
 func _tuft(p: Vector3) -> void:
 	for i in 3:
