@@ -1,6 +1,6 @@
 {
-  "version": "0.70",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/615c9867f537cb879b4d4af814bd93358bc849e7/FromTheRanks-windows.zip",
-  "zip_sha256": "97c5b12270561b9f62622d672f1649d8183c981796a20886d6ec54845f3339ea",
-  "notes": "Cloaks now wrap the shoulders and flare toward the knee with a soft hem, instead of hanging like a flat board"
+  "version": "0.71",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1c359b28c9b6a174a0a0fde615577caf0b9d6f76/FromTheRanks-windows.zip",
+  "zip_sha256": "3bcf73195d6834263e14123e6b7f344270810040efcde47d0e4a8221d3e5952c",
+  "notes": "Fires burn as soft flames everywhere instead of stacks of glowing squares, the inn's hearth has a real firebox with logs and coals, and robes start under the belt"
 }
