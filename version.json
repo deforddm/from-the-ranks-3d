@@ -1,6 +1,6 @@
 {
-  "version": "0.76",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/281bd7b0ed556119c4a0028169d037456f426cfb/FromTheRanks-windows.zip",
-  "zip_sha256": "cacd32ee509bf7511e207690d8afdd7d2347eaa6a72f61e874f21a9903c69c8c",
-  "notes": "Exits are marked by glowing arrows on the ground pointing the way out, and braziers hold a bed of glowing coals"
+  "version": "0.77",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/11cffcd19c5db1a886ec8958dae7c139f29bb06d/FromTheRanks-windows.zip",
+  "zip_sha256": "cf75c640e0046d70818d7506cb8dc9f672cf85c9e437c951702a4bb02e0380b7",
+  "notes": "The lantern in the cellar under the city now stands in the open and lights the room, where a crate had been stacked over it"
 }
