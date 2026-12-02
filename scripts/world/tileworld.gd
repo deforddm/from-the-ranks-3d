@@ -336,13 +336,15 @@ func _m(nm: String) -> StandardMaterial3D:
 		"linen":
 			m.albedo_color = Color("#cfc4a8")
 		"gravel":
-			m.albedo_texture = Build.noise_tex(63, 0.35, Color("#45413a"), Color("#77705f"), false, 256, 2)
+			# raked gravel: pale pebbles of a few shades over darker grit, combed into shallow furrows
+			var gv := _gravel()
+			m.albedo_texture = gv[0]
 			m.normal_enabled = true
-			m.normal_texture = Build.noise_tex(64, 0.4, Color.BLACK, Color.WHITE, true, 256, 2)
-			m.normal_scale = 0.9
+			m.normal_texture = gv[1]
+			m.normal_scale = 1.0
 			m.uv1_triplanar = true
 			m.uv1_world_triplanar = true
-			m.uv1_scale = Vector3.ONE * 0.5
+			m.uv1_scale = Vector3.ONE * 0.4
 			m.roughness = 1.0
 			if decor == "estate_storm":
 				m.albedo_texture = Build.noise_tex(63, 0.35, Color("#8a9098"), Color("#c8ccd2"), false, 256, 2)
@@ -352,6 +354,16 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.roughness = 0.04
 			m.specular = 1.0
+		"lily":
+			m.albedo_color = Color("#2c4a24")
+			m.roughness = 0.5
+		"reed":
+			m.albedo_color = Color("#5a6236")
+			m.roughness = 0.9
+		"blossom":
+			m.albedo_color = Color("#e8dce0")
+			m.emission_enabled = true
+			m.emission = Color("#3a3438")
 		"straw":
 			m.albedo_color = Color("#b89a52")
 			m.roughness = 1.0
@@ -551,6 +563,40 @@ func _setts() -> Array:
 					var g := sqrt(hgt) * 0.85 + e
 					bump.set_pixel(wx, py, Color(g, g, g))
 	bump.bump_map_to_normal_map(6.0)
+	bump.generate_mipmaps()
+	col.generate_mipmaps()
+	return [ImageTexture.create_from_image(col), ImageTexture.create_from_image(bump)]
+
+## gravel for the garden paths: grit, a few hundred pebbles, and rake lines that wrap with the repeat
+func _gravel() -> Array:
+	var N := 256
+	var col := Image.create(N, N, false, Image.FORMAT_RGB8)
+	var bump := Image.create(N, N, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 71
+	for py in N:
+		for px in N:
+			var g := r.randf()
+			var rake := 0.5 + 0.5 * sin(TAU * py * 12.0 / N)
+			col.set_pixel(px, py, Color("#3a362e").lerp(Color("#5a5448"), g * 0.6 + rake * 0.25))
+			var b := 0.3 + rake * 0.35 + g * 0.1
+			bump.set_pixel(px, py, Color(b, b, b))
+	for k in 900:
+		var cx := r.randi() % N
+		var cy := r.randi() % N
+		var rr := r.randf_range(1.5, 3.6)
+		var c := Color("#6e685c").lerp(Color("#a49c8a"), r.randf()).lerp(Color("#7a6650"), r.randf() * 0.3)
+		for oy in range(-4, 5):
+			for ox in range(-4, 5):
+				var dd := sqrt(ox * ox + oy * oy) / rr
+				if dd > 1.0:
+					continue
+				var wx := (cx + ox + N) % N
+				var wy := (cy + oy + N) % N
+				col.set_pixel(wx, wy, c.darkened(dd * 0.35))
+				var h := 0.6 + (1.0 - dd * dd) * 0.4
+				bump.set_pixel(wx, wy, Color(h, h, h))
+	bump.bump_map_to_normal_map(4.0)
 	bump.generate_mipmaps()
 	col.generate_mipmaps()
 	return [ImageTexture.create_from_image(col), ImageTexture.create_from_image(bump)]
@@ -1190,6 +1236,23 @@ func _tile(x: int, y: int, c: String) -> void:
 					if _cell(x + d.x, y + d.y) != "w":
 						var along: bool = d.y != 0
 						Build.box(props, Vector3(T + 0.3 if along else 0.3, 0.22, 0.3 if along else T + 0.3), _m("flag"), p + Vector3(d.x * (T / 2.0), 0.11, d.y * (T / 2.0)))
+						# reeds standing in the shallows along the kerb
+						if rng.randf() < 0.5:
+							var rb := p + Vector3(d.x * (T / 2.0 - 0.3), 0, d.y * (T / 2.0 - 0.3)) + Vector3(0 if not along else rng.randf_range(-0.5, 0.5), 0, 0 if along else rng.randf_range(-0.5, 0.5))
+							for k in rng.randi_range(5, 8):
+								var rh := rng.randf_range(0.5, 0.95)
+								Build.cyl(props, 0.008, 0.016, rh, _m("reed"), rb + Vector3(rng.randf_range(-0.18, 0.18), rh / 2.0, rng.randf_range(-0.18, 0.18)), Vector3(rng.randf_range(-0.15, 0.15), 0, rng.randf_range(-0.15, 0.15)), 4)
+				# lily pads afloat, now and then a pale flower among them
+				for k in rng.randi_range(2, 5):
+					var lp := p + Vector3(rng.randf_range(-0.75, 0.75), 0.022, rng.randf_range(-0.75, 0.75))
+					var pad := Build.cyl(props, 1.0, 1.0, 0.01, _m("lily"), lp, Vector3(0, rng.randf() * TAU, 0), 12)
+					var r0 := rng.randf_range(0.1, 0.19)
+					pad.scale = Vector3(r0, 1.0, r0)
+					pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					if rng.randf() < 0.25:
+						for q in 5:
+							var a := q * TAU / 5.0
+							Build.box(props, Vector3(0.05, 0.02, 0.025), _m("blossom"), lp + Vector3(cos(a) * 0.03, 0.03, sin(a) * 0.03), Vector3(0.4, -a, 0))
 		"p":
 			if _shore >= 0 and y < _shore:
 				# a jetty out over the lake: planks on a frame, piles going down into the water
