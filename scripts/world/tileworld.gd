@@ -110,6 +110,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 		for x in W:
 			_tile(x, y, str(rows[y])[x])
 	_edges()
+	_meadow_grass()
 	cam_focus = center()
 
 func center() -> Vector3:
@@ -1525,6 +1526,89 @@ func _bush(p: Vector3, s: float) -> void:
 	b.material_override = _m("leaf" if look["ground"] != "heath" else "dry")
 	b.position = p + Vector3(0, 0.35 * s, 0)
 	props.add_child(b)
+
+## open country gets a real sward over its ground: thousands of small clumps of blades, one multimesh, thick on
+## the open tiles, thin on the tracks, none in the walls, and on out past the map's edge so the plain doesn't stop
+func _meadow_grass() -> void:
+	var g: String = look["ground"]
+	if g != "grass" and g != "heath":
+		return
+	var heath := g == "heath"
+	var t: String = look["time"]
+	var lo := Color("#3e4a24") if not heath else Color("#463f25")
+	var hi := Color("#7a7a3c") if not heath else Color("#857246")
+	if t == "night":
+		# under the moon the blades catch more light than the earth between them
+		lo = lo.lightened(0.15)
+		hi = hi.lightened(0.2)
+	# one clump: seven blades leaning out from a point, darker at the root
+	var st_ := SurfaceTool.new()
+	st_.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var crng := RandomNumberGenerator.new()
+	crng.seed = 4242
+	for b in 7:
+		var a := crng.randf() * TAU
+		var lean := crng.randf_range(0.05, 0.22)
+		var h := crng.randf_range(0.55, 1.0)
+		var w := crng.randf_range(0.025, 0.04)
+		var base := Vector3(cos(a) * 0.04, 0, sin(a) * 0.04)
+		var side := Vector3(-sin(a), 0, cos(a)) * w
+		var tip := base + Vector3(cos(a) * lean, h, sin(a) * lean)
+		for v in [[base - side, 0.0], [base + side, 0.0], [tip, 1.0]]:
+			st_.set_color(Color(v[1], v[1], v[1]))
+			st_.set_normal(Vector3.UP)
+			st_.add_vertex(v[0])
+	var mesh := st_.commit()
+	var mat := StandardMaterial3D.new()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 1.0
+	mat.albedo_color = Color.WHITE
+	mesh.surface_set_material(0, mat)
+	# the blade's own shade (dark root, light tip) is folded into the instance colour by a tiny shader instead,
+	# so each clump can carry its own tint
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode cull_disabled, diffuse_lambert, specular_disabled;
+varying float tipv;
+varying vec3 tint;
+void vertex() { tipv = COLOR.r; tint = INSTANCE_CUSTOM.rgb; NORMAL = vec3(0.0, 1.0, 0.0); }
+void fragment() { NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); ALBEDO = mix(tint * 0.7, tint, tipv); ROUGHNESS = 1.0; }
+"""
+	var smat := ShaderMaterial.new()
+	smat.shader = sh
+	mesh.surface_set_material(0, smat)
+	var pts: Array = []
+	var margin := 7 if not low else 4
+	for y in range(-margin, H + margin):
+		for x in range(-margin, W + margin):
+			var c := _cell(x, y)
+			var n := 0
+			if x < 0 or y < 0 or x >= W or y >= H:
+				n = 10
+			elif c == "." or c == "*" or c == "1" or c == "2":
+				n = 16
+			elif c == ",":
+				n = 5
+			elif c == "_" or c == ":":
+				n = 1
+			for k in n:
+				pts.append(tile_pos(x, y) + Vector3(rng.randf_range(-T / 2, T / 2), 0, rng.randf_range(-T / 2, T / 2)))
+	if pts.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = mesh
+	mm.instance_count = pts.size()
+	for i in pts.size():
+		var s := rng.randf_range(0.4, 0.7) if not low else rng.randf_range(0.5, 0.8)
+		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.3, s, s * 1.3))
+		mm.set_instance_transform(i, Transform3D(b, pts[i]))
+		mm.set_instance_custom_data(i, lo.lerp(hi, rng.randf_range(0.0, 1.0)))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	props.add_child(mi)
 
 func _tuft(p: Vector3) -> void:
 	for i in 3:
