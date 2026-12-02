@@ -521,6 +521,7 @@ func _sync_battle(delta: float) -> void:
 		# keep the whole board in view; drift only a little toward whoever is acting
 		_fit_board(delta)
 		world.cam_focus = world.cam_focus.lerp(Vector3(cur_pos.x * 0.2, 0, _board_off), clampf(delta * 2.5, 0, 1))
+	_declutter_tags(delta)
 	var an = bv.get("anim")
 	if an is Dictionary and world.figs.has(str(an["key"])):
 		var ak := "%s>%s,%s@%s" % [an["key"], an["tx"], an["ty"], bv.get("round", 0)]
@@ -598,6 +599,64 @@ func _fit_board(delta: float) -> void:
 	elif top > lo + 0.06 and bot < hi - 0.06 and roomy and world.cam_dist > 15.0:
 		world.cam_dist = maxf(world.cam_dist - 3.0 * k, 15.0)
 	_board_off = clampf(_board_off, -hz, hz)
+
+## names of soldiers standing close print on top of each other: going from the front of the board back,
+## lift any name that would cover one already placed until it sits clear, bar and all
+func _declutter_tags(delta: float) -> void:
+	var cam := world.cam
+	var vs := get_viewport().get_visible_rect().size
+	if cam == null or vs.y <= 0.0:
+		return
+	# the drawn text runs about a third larger than the font's own measure (outline and glyph padding)
+	var f := vs.y / (2.0 * tan(deg_to_rad(cam.fov) / 2.0)) * 1.3
+	var items := []
+	for key in _units.keys():
+		var fig: Node3D = world.figs.get(key)
+		if fig == null or not fig.visible:
+			continue
+		var tag: Node3D = fig.get_node_or_null("tag")
+		if tag == null or not tag.visible:
+			continue
+		var gp := tag.global_position
+		if cam.is_position_behind(gp):
+			continue
+		var lb: Label3D = tag.get_node("name")
+		var fnt: Font = lb.font if lb.font else ThemeDB.fallback_font
+		var w := fnt.get_string_size(lb.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lb.font_size).x * lb.pixel_size * f
+		items.append([cam.unproject_position(gp), w, tag, lb])
+	items.sort_custom(func(a, b): return a[0].y > b[0].y)
+	var row := lb_row() * f
+	var placed: Array[Vector3] = []
+	for it in items:
+		var sp: Vector2 = it[0]
+		var hw: float = it[1] / 2.0 + 4.0
+		var y := sp.y - 30.0 * 0.00036 * f / 1.3
+		var lift := 0
+		while lift < 6:
+			var hit := false
+			for r in placed:
+				if absf(r.x - sp.x) < hw + r.z and absf(r.y - (y - lift * row)) < row * 0.92:
+					hit = true
+					break
+			if not hit:
+				break
+			lift += 1
+		placed.append(Vector3(sp.x, y - lift * row, hw))
+		var tag: Node3D = it[2]
+		var lb2: Label3D = it[3]
+		var want := float(lift) * row / (0.00036 * f / 1.3)
+		var cur := float(tag.get_meta("lift", 0.0))
+		cur = lerpf(cur, want, clampf(delta * 10.0, 0.0, 1.0))
+		tag.set_meta("lift", cur)
+		lb2.offset.y = 30.0 + cur
+		for nm in ["bg", "fg"]:
+			var bar: MeshInstance3D = tag.get_node(nm)
+			var q: QuadMesh = bar.mesh
+			q.center_offset.y = cur * 0.00036
+
+## one line of a name tag, in the tag's own screen-fixed units
+func lb_row() -> float:
+	return 40.0 * 1.2 * 0.00036
 
 func _board_cam() -> void:
 	# the scene before may have left the slow orbit running; the snap below must not turn it
@@ -714,7 +773,7 @@ func _unit_label(f: Node3D, u: Dictionary) -> void:
 	var fg: MeshInstance3D = tag.get_node("fg")
 	var q: QuadMesh = fg.mesh
 	q.size = Vector2(maxf(0.0001, fr * BAR_W), BAR_H)
-	q.center_offset = Vector3(-(1.0 - fr) * BAR_W / 2.0, 0, 0.0001)
+	q.center_offset = Vector3(-(1.0 - fr) * BAR_W / 2.0, float(tag.get_meta("lift", 0.0)) * 0.00036, 0.0001)
 	var marks := ""
 	for kv in [["burn", "burning"], ["rime", "rimed"], ["veil", "veiled"], ["dazzle", "dazzled"]]:
 		if bool(u.get(kv[0])):
@@ -732,8 +791,7 @@ func _unit_label(f: Node3D, u: Dictionary) -> void:
 		lb2.pixel_size = 0.00036
 	tag.get_node("bg").visible = not down
 	fg.visible = not down
-	# side-by-side units would print their names on top of each other: lift every other column
-	tag.position.y = 2.45 + (0.75 if int(round(_num(u.get("x", 0)))) % 2 == 1 else 0.0)
+	tag.position.y = 2.45
 	tag.visible = not bool(u.get("fell")) and not (down and enemy)
 
 func _quad(p: Vector3, col: Color, s := 0.9) -> void:
@@ -1029,9 +1087,9 @@ func _on_fx(kind: String, a, _b) -> void:
 			if Game.settings.get("shake", true) and world:
 				world.shake(1.0)
 		"flash":
-			flash.color = Color(0.8, 0.1, 0.05, 0.26) if str(a) == "red" else Color(1, 0.95, 0.85, 0.45)
+			flash.color = Color(0.8, 0.1, 0.05, 0.16) if str(a) == "red" else Color(1, 0.95, 0.85, 0.45)
 			var tw := create_tween()
-			tw.tween_property(flash, "color:a", 0.0, 0.5)
+			tw.tween_property(flash, "color:a", 0.0, 0.4)
 		"card":
 			Sfx.play("card")
 		"retile":
