@@ -710,7 +710,8 @@ func _gravel() -> Array:
 	_gravel_cache = [ImageTexture.create_from_image(col), ImageTexture.create_from_image(bump)]
 	return _gravel_cache
 
-## the terrace's marble: two by two flags to a texture repeat, half-bond, a joint between each and a faint vein
+## the terrace's marble: long flags laid in courses, each course shifted so no joint runs on with the next,
+## every flag its own shade, a joint between each and a faint vein (one repeat is two tiles a side)
 func _flags() -> ImageTexture:
 	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
 	var r := RandomNumberGenerator.new()
@@ -718,18 +719,35 @@ func _flags() -> ImageTexture:
 	var n := FastNoiseLite.new()
 	n.seed = 56
 	n.frequency = 0.03
-	for fy in 2:
-		for fx in 2:
-			var c := Color("#5a5f6a").lightened(r.randf_range(-0.06, 0.1))
-			for yy in 128:
-				for xx in 128:
-					var px := fx * 128 + xx
-					var py := fy * 128 + yy
-					var v := absf(n.get_noise_2d(px, py * 0.6))
-					var cc := c.lerp(Color("#8a8e9a"), clampf(0.25 - v * 2.0, 0.0, 0.25))
-					if xx < 2 or yy < 2:
-						cc = Color("#1a1c22")
-					img.set_pixel(px, py, cc)
+	var ch := 64
+	for cy in 256 / ch:
+		var off := (cy % 2) * 64 + r.randi_range(-12, 12)
+		var cuts: Array[int] = []
+		var x := off
+		while x < off + 256:
+			cuts.append(x)
+			x += 96 + r.randi_range(0, 2) * 32
+		var shades: Array[Color] = []
+		for k in cuts.size() + 1:
+			shades.append(Color("#5a5f6a").lightened(r.randf_range(-0.07, 0.11)))
+		for xx in 256:
+			# which flag of this course: count the cuts at or left of this column, wrapping round the repeat
+			var k := 0
+			var joint := false
+			for ci in cuts.size():
+				var cx: int = cuts[ci] % 256
+				if posmod(xx - cx, 256) < 2:
+					joint = true
+				if posmod(xx - off, 256) >= posmod(cx - off, 256):
+					k = ci
+			var c: Color = shades[k]
+			for yy in ch:
+				var py := cy * ch + yy
+				var v := absf(n.get_noise_2d(xx, py * 0.6))
+				var cc := c.lerp(Color("#8a8e9a"), clampf(0.25 - v * 2.0, 0.0, 0.25))
+				if joint or yy < 2:
+					cc = Color("#1a1c22")
+				img.set_pixel(xx, py, cc)
 	return ImageTexture.create_from_image(img)
 
 ## floorboards: long boards side by side, each its own shade, with grain along it, dark seams and the odd butt joint
