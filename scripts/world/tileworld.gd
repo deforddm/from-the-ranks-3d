@@ -1069,6 +1069,9 @@ func _tile(x: int, y: int, c: String) -> void:
 			for i in 3:
 				Build.box(props, Vector3(rng.randf_range(0.6, 1.2), rng.randf_range(0.4, 1.0), rng.randf_range(0.5, 0.9)), _m("pale_stone"), p + Vector3(rng.randf_range(-0.5, 0.5), 0.3, rng.randf_range(-0.5, 0.5)), Vector3(rng.randf() * 0.3, rng.randf(), rng.randf() * 0.3))
 		"P", "o", "H":
+			if c == "H" and decor.begins_with("city"):
+				_street_hole(p)
+				return
 			Build.box(props, Vector3(T * 0.86, 0.04, T * 0.86), _m("pit"), p + Vector3(0, 0.02, 0))
 			for k in 4:
 				Build.rock(props, p + Vector3(cos(k * 1.6) * 0.9, 0.15, sin(k * 1.6) * 0.9), 0.45, rng.randi() % 9999, _m("mud" if c != "o" else "stone"), 0.4)
@@ -1085,6 +1088,8 @@ func _tile(x: int, y: int, c: String) -> void:
 		"x":
 			if wall == "void":
 				_barrel(p + j * 0.6)
+			elif decor.begins_with("city") or decor.begins_with("roof"):
+				_cordon_post(p, x, y)
 			else:
 				_stake(p + j * 0.4)
 		"M":
@@ -1943,6 +1948,50 @@ func _road(p: Vector3, x: int, y: int) -> void:
 		var e := rng.randf_range(-T / 2, T / 2)
 		var q := rng.randf_range(-0.75, 0.75)
 		Build.rock(props, p + (Vector3(e, 0.03, q) if along_x else Vector3(q, 0.03, e)), rng.randf_range(0.08, 0.16), rng.randi() % 9999, _m("stone_dark"), 0.4)
+
+## a cordon post in the street: a squared watch post on a stone foot, a rope run to the next post along,
+## sagging between them
+func _cordon_post(p: Vector3, x: int, y: int) -> void:
+	var top := p + Vector3(0, 1.0, 0)
+	Build.box(props, Vector3(0.36, 0.14, 0.36), _m("stone_dark"), p + Vector3(0, 0.07, 0))
+	Build.box(props, Vector3(0.14, 1.1, 0.14), _m("wood_dark"), p + Vector3(0, 0.6, 0), Vector3(0, rng.randf_range(-0.2, 0.2), 0))
+	Build.box(props, Vector3(0.2, 0.06, 0.2), _m("wood_dark"), p + Vector3(0, 1.16, 0))
+	Build.cyl(props, 0.085, 0.085, 0.08, _m("rope"), top, Vector3.ZERO, 8)
+	# only to the very next post: a gap in the line is a way through and stays open
+	for d in [Vector2i(1, 0), Vector2i(0, 1)]:
+		if _cell(x + d.x, y + d.y) != "x":
+			continue
+		var b := tile_pos(x + d.x, y + d.y) + Vector3(0, 1.0, 0)
+		var span := top.distance_to(b)
+		var sag := 0.12 + span * 0.05
+		var prev := top
+		for k in range(1, 11):
+			var t := k / 10.0
+			var q := top.lerp(b, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)
+			var mid := (prev + q) / 2.0
+			var cord := Build.box(props, Vector3(0.035, 0.035, prev.distance_to(q)), _m("rope"), mid)
+			cord.look_at_from_position(mid, q, Vector3.UP)
+			cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			prev = q
+
+## a hole blown in the street: torn cobbles heaved up round a black mouth, broken setts flung about
+func _street_hole(p: Vector3) -> void:
+	var pit := Build.cyl(props, 0.85, 0.85, 0.02, _m("black"), p + Vector3(0, 0.015, 0), Vector3.ZERO, 18)
+	pit.scale = Vector3(1.0, 1.0, rng.randf_range(0.8, 1.0))
+	pit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ring := Build.cyl(props, 1.0, 1.0, 0.012, _m("pit"), p + Vector3(0, 0.01, 0), Vector3.ZERO, 20)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var scorch := Build.cyl(props, 1.6, 1.6, 0.008, _m("scuff"), p + Vector3(0, 0.006, 0), Vector3.ZERO, 20)
+	scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 11:
+		var a := k * TAU / 11.0 + rng.randf_range(-0.2, 0.2)
+		var r := rng.randf_range(0.8, 1.15)
+		var sz := rng.randf_range(0.8, 1.4)
+		Build.box(props, Vector3(0.32, 0.14, 0.24) * sz, _m("stone"), p + Vector3(cos(a) * r, 0.1, sin(a) * r), Vector3(rng.randf_range(-0.7, 0.7), -a, rng.randf_range(0.35, 0.9)))
+	for k in 9:
+		var a2 := rng.randf() * TAU
+		var r2 := rng.randf_range(1.2, 2.6)
+		Build.box(props, Vector3(0.22, 0.1, 0.17), _m("stone"), p + Vector3(cos(a2) * r2, 0.05, sin(a2) * r2), Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3)))
 
 ## a tether stake: a stout post, axe-pointed and driven at a lean, a rope bound round its head and a coil
 ## of it lying in the grass, with a short peg or two beside it
