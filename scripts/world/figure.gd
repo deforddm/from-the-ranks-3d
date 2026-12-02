@@ -280,7 +280,7 @@ func _build_person() -> void:
 	belt.scale = Vector3(1.04, 1, 0.78)
 	_box(hips, Vector3(0.06, 0.055, 0.02) * s, trim, Vector3(0, 0.0, 0.143 * s))
 	if robe:
-		var rb := _cyl(hips, 0.19 * s, 0.33 * s, 0.82 * s, cloth, Vector3(0, -0.36 * s, 0))
+		var rb := _cyl(hips, 0.17 * s, 0.33 * s, 0.82 * s, cloth, Vector3(0, -0.4 * s, 0))
 		rb.scale = Vector3(1, 1, 0.85)
 	else:
 		var sk := _cyl(hips, 0.178 * s, 0.25 * s, 0.32 * s, cloth, Vector3(0, -0.15 * s, 0))
@@ -536,6 +536,21 @@ func _boulder(parent: Node3D, r: float, m: Material, pos: Vector3, scl: Vector3,
 	return mi
 
 static var _dot: ImageTexture
+## the same soft dot with its colour fading with its alpha, for additive glows: the Compatibility renderer
+## adds the whole quad's colour, so a dot that only fades in alpha draws as a lit square
+static var _dot_add: ImageTexture
+static func _soft_dot_add() -> ImageTexture:
+	if _dot_add != null:
+		return _dot_add
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		for x in range(32):
+			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
+			var a := clampf(1.0 - d, 0, 1) ** 2
+			img.set_pixel(x, y, Color(a, a, a, a))
+	_dot_add = ImageTexture.create_from_image(img)
+	return _dot_add
+
 static func _soft_dot() -> ImageTexture:
 	if _dot != null:
 		return _dot

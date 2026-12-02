@@ -1452,12 +1452,28 @@ func _tile(x: int, y: int, c: String) -> void:
 			# the hearth: built into the wall, a stone surround and mantel, the fire in its mouth
 			_wall(x, y, p, wall)
 			var face := p + Vector3(0, 0, T / 2 + 0.05)
-			Build.box(props, Vector3(T * 0.95, 1.5, 0.5), _m("stone"), face + Vector3(0, 0.75, 0.15))
+			# jambs and a lintel round an open mouth, a sooty firebox behind it, logs on the fire-dogs, a
+			# hearthstone on the floor in front; the fire burns inside, not in front of the stone
+			var ow := T * 0.6
+			var jw := (T * 0.95 - ow) / 2.0
+			for side in [-1, 1]:
+				Build.box(props, Vector3(jw, 1.5, 0.5), _m("stone"), face + Vector3(side * (ow + jw) / 2.0, 0.75, 0.15))
+				Build.box(props, Vector3(0.05, 0.95, 0.42), _m("black"), face + Vector3(side * (ow / 2.0 - 0.025), 0.475, 0.12))
+			Build.box(props, Vector3(T * 0.95, 0.55, 0.5), _m("stone"), face + Vector3(0, 1.225, 0.15))
 			Build.box(props, Vector3(T * 1.1, 0.16, 0.7), _m("stone_dark"), face + Vector3(0, 1.55, 0.2))
-			Build.box(props, Vector3(T * 0.6, 0.95, 0.52), _m("black"), face + Vector3(0, 0.48, 0.17)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			Build.box(props, Vector3(ow, 0.95, 0.08), _m("black"), face + Vector3(0, 0.475, -0.06)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			Build.box(props, Vector3(ow, 0.03, 0.42), _m("black"), face + Vector3(0, 0.015, 0.12))
+			Build.box(props, Vector3(T * 1.15, 0.05, 0.62), _m("stone_dark"), face + Vector3(0, 0.025, 0.66))
 			for i in 3:
-				Build.box(props, Vector3(0.1, 0.1, 0.7), _m("wood_dark"), face + Vector3(-0.2 + i * 0.2, 0.12, 0.35), Vector3(0, 1.2 + i * 0.5, 0))
-			_flames.append(Build.fire(props, face + Vector3(0, 0.1, 0.55), 0.7, false))
+				var lg := Build.cyl(props, 0.065, 0.075, 0.95, _m("wood_dark"), face + Vector3(-0.08 + i * 0.08, 0.1 + (0.08 if i == 1 else 0.0), 0.16 + (i - 1) * 0.06), Vector3(0, 0, PI / 2), 8)
+				lg.rotation.y = (i - 1) * 0.35
+			var coal := StandardMaterial3D.new()
+			coal.albedo_color = Color(0.25, 0.08, 0.02)
+			coal.emission_enabled = true
+			coal.emission = Color(1.0, 0.35, 0.08)
+			coal.emission_energy_multiplier = 1.6
+			Build.box(props, Vector3(0.7, 0.05, 0.28), coal, face + Vector3(0, 0.045, 0.15)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_flames.append(Build.fire(props, face + Vector3(0, 0.12, 0.17), 0.72, false))
 		"U":
 			for i in rng.randi_range(1, 2):
 				var bp := p + Vector3(rng.randf_range(-0.45, 0.45), 0.5, rng.randf_range(-0.45, 0.45))

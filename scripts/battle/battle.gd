@@ -1278,7 +1278,7 @@ func _boom(t: Vector2i, col: Color, size: float) -> void:
 	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	fm.vertex_color_use_as_albedo = true
-	fm.albedo_texture = Fig._soft_dot()
+	fm.albedo_texture = Fig._soft_dot_add()
 	qm.material = fm
 	p.draw_pass_1 = qm
 	p.position = at + Vector3(0, 0.4, 0)

@@ -222,7 +222,7 @@ static func fire(parent: Node, pos: Vector3, power := 1.0, with_ring := true) ->
 	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	fm.vertex_color_use_as_albedo = true
-	fm.albedo_texture = Fig._soft_dot()
+	fm.albedo_texture = Fig._soft_dot_add()
 	qm.material = fm
 	p.draw_pass_1 = qm
 	p.position = Vector3(0, 0.15, 0)
