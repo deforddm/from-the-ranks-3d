@@ -31,6 +31,7 @@ const DECOR := {
 	"city_dawn": {"ground": "cobble", "time": "dawn", "wall": "house"},
 	"plain_dawn": {"ground": "grass", "time": "dawn", "wall": "scrub"},
 	"hills_dawn": {"ground": "heath", "time": "dawn", "wall": "crag"},
+	"quorl_hill": {"ground": "heath", "time": "day", "wall": "crag"},
 	"tunnel": {"ground": "floor", "time": "under", "wall": "rock"},
 	"dark": {"ground": "floor", "time": "dark", "wall": "rock"},
 }
@@ -406,6 +407,18 @@ func _edges() -> void:
 			hill.position = p
 			hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			props.add_child(hill)
+	if decor == "quorl_hill":
+		# the Black Moranth's quorls folded down on the brown grass round the hill, long and lacquered, wings like oiled paper
+		var spots := 0
+		for i in 60:
+			if spots >= 11:
+				break
+			var a := rng.randf() * TAU
+			if sin(a) > 0.3:
+				continue
+			var p := Vector3(cos(a) * (W * T / 2.0 + rng.randf_range(2.5, 14.0)), 0, sin(a) * (H * T / 2.0 + rng.randf_range(2.5, 12.0)))
+			_quorl(p, rng.randf() * TAU)
+			spots += 1
 	if decor == "pale" or decor == "camp_night":
 		# the ruined city of Pale up the slope
 		for i in 14:
@@ -677,6 +690,39 @@ func _house(p: Vector3, h0: float) -> void:
 			var lp := p + out * (T / 2 + 0.35) + Vector3(0, 2.1, 0)
 			Build.box(props, Vector3(0.05, 0.05, 0.4), _m("iron"), p + out * (T / 2 + 0.17) + Vector3(0, 2.35, 0), Vector3(0, a, 0))
 			Build.lantern(props, lp, 1.1 if night else 0.3, 6.5, Color(0.42, 0.62, 1.0))
+
+func _quorl(p: Vector3, yaw: float) -> void:
+	var q := Node3D.new()
+	q.position = p
+	q.rotation.y = yaw
+	q.scale = Vector3.ONE * 1.7
+	props.add_child(q)
+	var body := StandardMaterial3D.new()
+	body.albedo_color = Color("#0d0b10")
+	body.metallic = 0.3
+	body.roughness = 0.18
+	var wing := StandardMaterial3D.new()
+	wing.albedo_color = Color(0.9, 0.82, 0.62, 0.3)
+	wing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wing.cull_mode = BaseMaterial3D.CULL_DISABLED
+	wing.roughness = 0.3
+	# the long segmented body, lying low on the grass
+	for k in 4:
+		var seg := CapsuleMesh.new()
+		seg.radius = 0.3 - k * 0.04
+		seg.height = 1.1
+		Build.mesh(q, seg, body, Vector3(0, 0.32, -0.3 + k * 0.85), Vector3(PI / 2, 0, 0))
+	var head := SphereMesh.new()
+	head.radius = 0.3
+	head.height = 0.5
+	Build.mesh(q, head, body, Vector3(0, 0.4, -0.95))
+	# four wings, folded down and out
+	for side in [-1.0, 1.0]:
+		for k in 2:
+			var w := BoxMesh.new()
+			w.size = Vector3(2.0, 0.02, 0.55)
+			var wi := Build.mesh(q, w, wing, Vector3(side * 1.05, 0.38 - k * 0.05, -0.45 + k * 0.6), Vector3(0, side * (0.12 + k * 0.22), side * -0.16))
+			wi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _bush(p: Vector3, s: float) -> void:
 	var b := MeshInstance3D.new()

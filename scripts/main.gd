@@ -226,6 +226,8 @@ func _process(delta: float) -> void:
 
 func _decor_for(a: Dictionary) -> String:
 	var d := str(a.get("decor", ""))
+	if str(a.get("id", "")) == "quorl_hill":
+		return "quorl_hill"
 	if d == "" or not TileWorld.DECOR.has(d):
 		var id := str(a.get("id", ""))
 		if id.begins_with("pale"):
@@ -915,7 +917,7 @@ func _spawn_fx(fx: Dictionary) -> void:
 			var n := 0
 			var keep: Array = []
 			for rec in _float_stack.get("recent", []):
-				if now - int(rec[0]) < 900:
+				if now - int(rec[0]) < 1300:
 					keep.append(rec)
 					# a word near another still in the air goes above it, even a tile or two away
 					if Vector2((rec[1] as Vector3).x - p.x, (rec[1] as Vector3).z - p.z).length() < 4.5:
@@ -1032,7 +1034,7 @@ const SCENE_DECOR := {
 	"alley_night": "city_night", "lakefront_dawn": "lakefront_dawn",
 	"roof_night": "roof_night", "roof_andii": "roof_night", "roof": "roof_night", "roof_shapes": "roof_night",
 	"fete_street": "city_night", "fete_hall": "estate_terrace", "fete_garden": "estate_night",
-	"garden_storm": "estate_night", "dragon_sky": "plain_dusk", "quorl_hill": "hills",
+	"garden_storm": "estate_night", "dragon_sky": "plain_dusk", "quorl_hill": "quorl_hill",
 	"road_east": "plain_road", "ship": "lakefront",
 }
 const SCENE_CAMP := ["camp_night", "fire", "c1_picket", "c1_picket_empty"]
