@@ -1,6 +1,6 @@
 {
-  "version": "0.3",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/36647a5530573687b430d879a15740c6bf000c36/FromTheRanks-windows.zip",
-  "zip_sha256": "6e9e8a613d0096748feecc7b9606528542469f66e9c7b87b61ee57040d70b528",
-  "notes": "A polish pass on Book One: buildings fade out of the way in the city, the Lakefront has its lake, fights keep the whole board in view and are easier to read in the dark, and name tags no longer pile up."
+  "version": "0.4",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/66ebb7ac6f694397d6f80c43ddce41a30fec94c6/FromTheRanks-windows.zip",
+  "zip_sha256": "45b6ab69359461cb948e74f3318bf6a3efc090a5678fc924f3a45298173a770e",
+  "notes": "Fights that start right after a scene now open square-on instead of at a skewed angle, and the Lakefront quay has lanterns along the water."
 }
