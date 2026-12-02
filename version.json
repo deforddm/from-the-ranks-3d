@@ -1,6 +1,6 @@
 {
-  "version": "0.27",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/cc011992fe82ce4b46c890b3a69b563708dab06d/FromTheRanks-windows.zip",
-  "zip_sha256": "ed15209b855a3b402f004e229b5762ba0cca05b09387dad993f2dfcc2b3973b0",
-  "notes": "Clearer daylight: the haze no longer washes daytime maps pale. Places no longer leak their look (frost, ice, marble) into the maps that follow."
+  "version": "0.28",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/e8e409e4bd0d0e0f824ef13a65b9f0bee8fe5eb1/FromTheRanks-windows.zip",
+  "zip_sha256": "35b80895aa1833ba796a4b15a2989a15a698f1b8064ce24d212b32e7cd493a96",
+  "notes": "Braziers are now proper iron fire-baskets on three legs, with glowing coals."
 }
