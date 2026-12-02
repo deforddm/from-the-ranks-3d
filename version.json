@@ -1,6 +1,6 @@
 {
-  "version": "0.24",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f981efd0dc591405ecd092faf059ac6bdd7195a3/FromTheRanks-windows.zip",
-  "zip_sha256": "0c4809261ecf1146dfd6dadc541bb280fc1544818406324713e18b730e1f85db",
-  "notes": "Darujhistan's streets and city fights are paved with real cobbles now, instead of a flat ground."
+  "version": "0.25",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/5351741535cdd6b4f067fde468ddfd87e3287df3/FromTheRanks-windows.zip",
+  "zip_sha256": "7bbeb047a2db674a008671b18c0136d309a4efe3bf846112d27f2fca215aa265",
+  "notes": "The plains and the Gadrobi Hills have real grass and heath now: patches of green and dry grass, worn earth and bracken, instead of flat sand."
 }
