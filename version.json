@@ -1,6 +1,6 @@
 {
-  "version": "0.26",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f08fb63bfb628a9a632a1356575c7eaf5d8b57d6/FromTheRanks-windows.zip",
-  "zip_sha256": "58c316ba81a617d24e68af1686472b53e1f6b950aa5712129bc60dece223a27c",
-  "notes": "Fights in the Gadrobi Hills now take place among grassed barrow mounds instead of boulders."
+  "version": "0.27",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/cc011992fe82ce4b46c890b3a69b563708dab06d/FromTheRanks-windows.zip",
+  "zip_sha256": "ed15209b855a3b402f004e229b5762ba0cca05b09387dad993f2dfcc2b3973b0",
+  "notes": "Clearer daylight: the haze no longer washes daytime maps pale. Places no longer leak their look (frost, ice, marble) into the maps that follow."
 }
