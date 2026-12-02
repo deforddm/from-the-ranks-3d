@@ -1,6 +1,6 @@
 {
-  "version": "0.33",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/846aebb29c461c906c0a3d184f9957f2035dfec6/FromTheRanks-windows.zip",
-  "zip_sha256": "cf3b322a3ef6f7439c7b9025585d468013bdce62e8060b65af7fe4350e3299c7",
-  "notes": "The Fete's garden and hall scenes now take place in Lady Simtal's garden and hall themselves, with one great fountain, a kerbed pond, lanterns in the trees, and a clearer dawn."
+  "version": "0.34",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/3ffef2d47ac996738c93ddc04bc0ba9a2eb27961/FromTheRanks-windows.zip",
+  "zip_sha256": "f4d4f8cbb4dffd72d964b2a33e898ef4bed120e016cc5a2f6d2063f5873f74b7",
+  "notes": "Every scene in Book One now has a setting of its own. The Rhivi barrow is a low dry-stone chamber with its empty slab; the Andii and the glass circle play at night on the plain, the grey morning after at dawn, the hounds on the night hills, and the Fete's streets and the garden after the fight where they happen. The squad also stands on open floor in these scenes, never inside a wall."
 }
