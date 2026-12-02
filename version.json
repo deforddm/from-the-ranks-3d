@@ -1,6 +1,6 @@
 {
-  "version": "0.9",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/2faa092a98b576ef4349631e4c70f4ee00f1303d/FromTheRanks-windows.zip",
-  "zip_sha256": "3d3199907957ce011a8ccd39d48ea0233475e0a98153a9292d26598f9a1606b6",
-  "notes": "Story panels no longer run off the right edge of the screen, fight words landing near each other stack instead of overlapping, night fight boards are a little easier to read, and the fight's side note no longer clips its last line."
+  "version": "0.10",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/3cda5e329ff1e247c1719f464a9b0fdfc7ab0197/FromTheRanks-windows.zip",
+  "zip_sha256": "6aff0d883b63a1bdbfb0263ee2415e16e9c3f54ac81771c554125ad4b6210b37",
+  "notes": "Health bars now sit neatly under each soldier's name. In the tunnels and at night the squad carries a lantern, so the walk is never pitch dark."
 }
