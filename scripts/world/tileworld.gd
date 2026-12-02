@@ -333,6 +333,17 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_color = Color("#6a2a22")
 		"linen":
 			m.albedo_color = Color("#cfc4a8")
+		"gravel":
+			m.albedo_texture = Build.noise_tex(63, 0.35, Color("#45413a"), Color("#77705f"), false, 256, 2)
+			m.normal_enabled = true
+			m.normal_texture = Build.noise_tex(64, 0.4, Color.BLACK, Color.WHITE, true, 256, 2)
+			m.normal_scale = 0.9
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.5
+			m.roughness = 1.0
+			if decor == "estate_storm":
+				m.albedo_texture = Build.noise_tex(63, 0.35, Color("#8a9098"), Color("#c8ccd2"), false, 256, 2)
 		"puddle":
 			# see-through, so the setts show under it, and glassy, so the lamps glint in it
 			m.albedo_color = Color(0.1, 0.13, 0.18, 0.55)
@@ -1069,18 +1080,20 @@ func _tile(x: int, y: int, c: String) -> void:
 			var fr := minf(fw, fh) * T * 0.47
 			if fr < T * 0.6:
 				Build.cyl(props, 0.95, 1.0, 0.5, _m("flag"), p + Vector3(0, 0.25, 0), Vector3.ZERO, 20)
-				Build.cyl(props, 0.85, 0.85, 0.52, _m("water"), p + Vector3(0, 0.27, 0), Vector3.ZERO, 20)
+				Build.cyl(props, 0.85, 0.85, 0.52, _pool_m(), p + Vector3(0, 0.27, 0), Vector3.ZERO, 20)
 				Build.cyl(props, 0.12, 0.16, 1.4, _m("flag"), p + Vector3(0, 0.7, 0), Vector3.ZERO, 10)
 				return
 			# a wide basin with a lip, a stem, an upper bowl, and a little spire the water falls from
 			Build.cyl(props, fr, fr + 0.08, 0.55, _m("flag"), fc + Vector3(0, 0.275, 0), Vector3.ZERO, 32)
-			Build.cyl(props, fr - 0.16, fr - 0.16, 0.57, _m("water"), fc + Vector3(0, 0.29, 0), Vector3.ZERO, 32)
+			Build.cyl(props, fr - 0.16, fr - 0.16, 0.5, _pool_m(), fc + Vector3(0, 0.25, 0), Vector3.ZERO, 32)
 			Build.cyl(props, 0.28, 0.4, 1.3, _m("flag"), fc + Vector3(0, 0.95, 0), Vector3.ZERO, 14)
 			Build.cyl(props, 0.95, 0.35, 0.3, _m("flag"), fc + Vector3(0, 1.7, 0), Vector3.ZERO, 24)
-			Build.cyl(props, 0.82, 0.82, 0.32, _m("water"), fc + Vector3(0, 1.72, 0), Vector3.ZERO, 24)
+			Build.cyl(props, 0.82, 0.82, 0.32, _pool_m(), fc + Vector3(0, 1.72, 0), Vector3.ZERO, 24)
 			Build.cyl(props, 0.06, 0.14, 0.9, _m("flag"), fc + Vector3(0, 2.2, 0), Vector3.ZERO, 10)
+			if decor != "estate_storm":
+				_spray(fc)
 		"w":
-			var po := Build.box(props, Vector3(T, 0.05, T), _m("water"), p + Vector3(0, -0.02, 0))
+			var po := Build.box(props, Vector3(T, 0.05, T), _pool_m() if decor.begins_with("estate") else _m("water"), p + Vector3(0, -0.01, 0))
 			po.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if decor.begins_with("estate"):
 				# an ornamental pond: a dressed stone kerb round its edge
@@ -1186,6 +1199,16 @@ func _tile(x: int, y: int, c: String) -> void:
 		mo.position = p + Vector3(0, 0.012, 0)
 		mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		props.add_child(mo)
+	if c == "," and look["ground"] == "lawn":
+		# a raked gravel path through the lawn
+		var gp := Build.box(props, Vector3(T, 0.03, T), _m("gravel"), p + Vector3(0, 0.012, 0))
+		gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# a low edging of dark stone where the path meets the lawn
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if _cell(x + d.x, y + d.y) in [".", "*", "1", "2", "T", "h", "A", "l"]:
+				var along: bool = d.y != 0
+				var ed := Build.box(props, Vector3(T if along else 0.1, 0.07, 0.1 if along else T), _m("stone_dark"), p + Vector3(d.x * (T / 2.0 - 0.05), 0.035, d.y * (T / 2.0 - 0.05)))
+				ed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if c == "," and look["ground"] == "cobble" and not low and rng.randf() < 0.6:
 		# a puddle between the setts: still, dark water that takes the lamps' light
 		var pd := Build.cyl(props, 1.0, 1.0, 0.012, _m("puddle"), p + j + Vector3(0, 0.008, 0), Vector3.ZERO, 14)
@@ -1745,7 +1768,7 @@ void fragment() { NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xy
 			elif c == "." or c == "*" or c == "1" or c == "2":
 				n = 16
 			elif c == ",":
-				n = 5
+				n = 0 if lawn else 5
 			elif c == "_" or c == ":":
 				n = 1
 			for k in n:
@@ -2206,9 +2229,10 @@ func _bunting() -> void:
 	props.add_child(mi)
 
 # the lake: deep blue-black water with small ripples moving on it, so it reads as water and not as slate
-func _lake() -> ShaderMaterial:
-	if _mats.has("_lake"):
-		return _mats["_lake"]
+func _lake(pool := false) -> ShaderMaterial:
+	var key := "_pool" if pool else "_lake"
+	if _mats.has(key):
+		return _mats[key]
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
@@ -2233,8 +2257,15 @@ void fragment() {
 	m.set_shader_parameter("ripple", Build.noise_tex(61, 0.06, Color.BLACK, Color.WHITE, true, 512, 3))
 	if look["time"] == "dawn":
 		m.set_shader_parameter("deep", Color(0.12, 0.16, 0.22))
-	_mats["_lake"] = m
+	if pool:
+		# a fountain or a garden pond: shallow and clearer, a little green, rippling faster
+		m.set_shader_parameter("deep", Color(0.1, 0.17, 0.19))
+	_mats[key] = m
 	return m
+
+# the water for a basin or a pond: rippling, unless the storm has frozen it
+func _pool_m() -> Material:
+	return _m("water") if decor == "estate_storm" else _lake(true)
 
 # a rowing boat moored at the quay: a hull pointed at both ends, dark inside, a thwart and a pair of oars
 func _boat(p: Vector3, yaw: float, long := 1.0) -> void:
@@ -2394,3 +2425,52 @@ func _carve(n: Node, m: Material) -> void:
 		if k is GeometryInstance3D:
 			(k as GeometryInstance3D).material_override = m
 		_carve(k, m)
+
+# the fountain playing: a jet from the spire falling back into the upper bowl, and water spilling over the bowl's
+# rim into the basin
+func _spray(fc: Vector3) -> void:
+	var drop := StandardMaterial3D.new()
+	drop.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	drop.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	drop.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	drop.vertex_color_use_as_albedo = true
+	drop.albedo_texture = Fig._soft_dot()
+	var night: bool = look["time"] in ["night", "dusk", "dark"]
+	var col := Color(0.7, 0.8, 0.9, 0.5) if night else Color(0.85, 0.92, 1.0, 0.55)
+	for which in 2:
+		var p := GPUParticles3D.new()
+		var pm := ParticleProcessMaterial.new()
+		pm.gravity = Vector3(0, -6.5, 0)
+		pm.color = col
+		pm.scale_min = 0.6
+		pm.scale_max = 1.0
+		if which == 0:
+			p.amount = 60
+			p.lifetime = 0.75
+			pm.direction = Vector3.UP
+			pm.spread = 14
+			pm.initial_velocity_min = 2.0
+			pm.initial_velocity_max = 2.5
+			p.position = fc + Vector3(0, 2.62, 0)
+		else:
+			p.amount = 90
+			p.lifetime = 0.6
+			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+			pm.emission_ring_axis = Vector3.UP
+			pm.emission_ring_radius = 0.93
+			pm.emission_ring_inner_radius = 0.9
+			pm.emission_ring_height = 0.0
+			pm.direction = Vector3(0, -1, 0)
+			pm.spread = 5
+			pm.radial_velocity_min = 0.35
+			pm.radial_velocity_max = 0.5
+			pm.initial_velocity_min = 0.1
+			pm.initial_velocity_max = 0.3
+			p.position = fc + Vector3(0, 1.86, 0)
+		p.process_material = pm
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.07, 0.12)
+		qm.material = drop
+		p.draw_pass_1 = qm
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		props.add_child(p)

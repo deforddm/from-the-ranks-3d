@@ -1,7 +1,7 @@
 extends Node
 ## Autoload: the running game's state, its saves and its settings.
 
-const VERSION := "0.44"
+const VERSION := "0.45"
 const SAVE_DIR := "user://saves"
 const SETTINGS := "user://settings.cfg"
 
