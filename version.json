@@ -1,6 +1,6 @@
 {
-  "version": "0.2",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/8514a2ff4bee7cb3e8a105ecddd91c7d8fdb42a0/FromTheRanks-windows.zip",
-  "zip_sha256": "5b4f839c2cd19f7918b138e5eeabcc236b6879c257892ea520908a60f82166d9",
-  "notes": "All of Book One: the Prologue and Chapters One to Seven, from Pale to Darujhistan and the end of the book."
+  "version": "0.3",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/36647a5530573687b430d879a15740c6bf000c36/FromTheRanks-windows.zip",
+  "zip_sha256": "6e9e8a613d0096748feecc7b9606528542469f66e9c7b87b61ee57040d70b528",
+  "notes": "A polish pass on Book One: buildings fade out of the way in the city, the Lakefront has its lake, fights keep the whole board in view and are easier to read in the dark, and name tags no longer pile up."
 }
