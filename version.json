@@ -1,6 +1,6 @@
 {
-  "version": "0.49",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/05c967a9ca3950b2ba5e210c1e8a4cbcd182c2fd/FromTheRanks-windows.zip",
-  "zip_sha256": "cf5fbfe5e23f4a86298d295ba0377c6a5b4be104013456dac9cbe05dbb90144f",
-  "notes": "Trampled and scuffed ground, like where the horses died on the plain, now shows as soft patches of bare earth instead of hard dark squares."
+  "version": "0.50",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1d3077cec1706d5b321b5e306f33c7f811f1bb79/FromTheRanks-windows.zip",
+  "zip_sha256": "e13bddb00edcf95e7c9e4f2ec6b0c4a8f231fb01a64a5b03f4984ae0072668a7",
+  "notes": "The supply wagon is now a proper carter's wagon: spoked wheels, a plank bed, canvas stretched over hoops and a box seat. Crates have dark corner battens and stack neatly instead of melting into each other."
 }
