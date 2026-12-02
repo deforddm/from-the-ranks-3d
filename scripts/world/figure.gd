@@ -303,14 +303,15 @@ func _build_person() -> void:
 		var back := _box(chest, Vector3(0.46, 1.05, 0.03) * s, cm, Vector3(0, -0.36 * s, -0.17 * s), Vector3(0.08, 0, 0))
 		back.name = "cloak"
 	# kit in the hands
-	_weapon = _gear_weapon(J["hand_r"], str(kit.get("weapon", "none")), iron, leather, trim)
+	_weapon = _gear_weapon(J["hand_l"], str(kit.get("weapon", "none")), iron, leather, trim)
 	if kit.get("shield", false):
 		var sh_n := Node3D.new()
-		J["hand_l"].add_child(sh_n)
-		sh_n.position = Vector3(0.0, -0.05 * s, 0.08 * s)
-		var shield := _cyl(sh_n, 0.3 * s, 0.3 * s, 0.05 * s, _mat(kit.get("trim", Color("#7d6a52")).darkened(0.35), 0.8), Vector3.ZERO, Vector3(PI / 2, 0, 0), 20)
-		_cyl(sh_n, 0.06 * s, 0.07 * s, 0.07 * s, iron, Vector3(0, 0, 0.03 * s), Vector3(PI / 2, 0, 0))
-		_cyl(sh_n, 0.305 * s, 0.305 * s, 0.03 * s, iron, Vector3(0, 0, -0.005), Vector3(PI / 2, 0, 0), 20).scale = Vector3(1, 1, 1)
+		J["hand_r"].add_child(sh_n)
+		# the face of the shield looks the way the hand points (its -y) when the arm is raised to guard
+		sh_n.position = Vector3(0.0, -0.07 * s, 0.05 * s)
+		var shield := _cyl(sh_n, 0.3 * s, 0.3 * s, 0.05 * s, _mat(kit.get("trim", Color("#7d6a52")).darkened(0.35), 0.8), Vector3.ZERO, Vector3.ZERO, 20)
+		_sph(sh_n, 0.07 * s, iron, Vector3(0, -0.02 * s, 0), Vector3(1, 0.6, 1))
+		_cyl(sh_n, 0.305 * s, 0.305 * s, 0.03 * s, iron, Vector3(0, 0.005, 0), Vector3.ZERO, 20)
 		shield.name = "shield"
 	if kit.get("satchel", false):
 		_box(hips, Vector3(0.18, 0.16, 0.08) * s, leather, Vector3(0.2 * s, -0.08 * s, 0.05 * s))
@@ -338,9 +339,18 @@ func _gear_weapon(h: Node3D, w: String, iron: Material, leather: Material, trim:
 			_cyl(g, 0.02 * s, 0.02 * s, 1.3 * s, _mat(Color("#6b4f33"), 0.8), Vector3(0, -0.3 * s, 0), Vector3.ZERO, 8)
 			_box(g, Vector3(0.2, 0.26, 0.02) * s, iron, Vector3(0, -1.0 * s, 0))
 		"crossbow":
-			_box(g, Vector3(0.06, 0.06, 0.6) * s, _mat(Color("#5a4127"), 0.8), Vector3(0, 0.02 * s, 0.2 * s))
-			_box(g, Vector3(0.62, 0.035, 0.05) * s, _mat(Color("#3e2e1e"), 0.7), Vector3(0, 0.03 * s, 0.45 * s))
-			_box(g, Vector3(0.1, 0.07, 0.12) * s, _mat(Color("#8b6a3a"), 0.7, 0.3), Vector3(0, -0.04 * s, 0.32 * s))
+			# held level: the hand's -y points ahead when the arm comes up, so the stock runs that way
+			var wood := _mat(Color("#5a4127"), 0.8)
+			var cord := _mat(Color("#cbbf9f"), 0.9)
+			_box(g, Vector3(0.055, 0.62, 0.065) * s, wood, Vector3(0, -0.2 * s, 0.03 * s))
+			_box(g, Vector3(0.05, 0.16, 0.08) * s, wood, Vector3(0, 0.14 * s, 0.0), Vector3(-0.35, 0, 0))
+			var prod := _box(g, Vector3(0.62, 0.04, 0.035) * s, _mat(Color("#3e2e1e"), 0.7), Vector3(0, -0.47 * s, 0.05 * s))
+			prod.rotation = Vector3(0, 0, 0)
+			for side in [-1, 1]:
+				var cs := _box(g, Vector3(0.008, 0.33, 0.008) * s, cord, Vector3(0.155 * side * s, -0.33 * s, 0.07 * s))
+				cs.rotation = Vector3(0, 0, 1.13 * side)
+			_box(g, Vector3(0.085, 0.07, 0.09) * s, _mat(Color("#8b6a3a"), 0.7, 0.3), Vector3(0, -0.2 * s, 0.07 * s))
+			_box(g, Vector3(0.018, 0.4, 0.018) * s, _mat(Color("#6b5a40"), 0.8), Vector3(0, -0.34 * s, 0.075 * s))
 		"knife":
 			_box(g, Vector3(0.035, 0.24, 0.01) * s, iron, Vector3(0, 0, 0.14 * s), Vector3(PI / 2, 0, 0))
 		"ledger":
@@ -564,10 +574,12 @@ func _process(delta: float) -> void:
 		(J["thigh_r"] as Node3D).rotation.x = -sw * 0.55
 		(J["shin_l"] as Node3D).rotation.x = maxf(0.0, -cos(_walk)) * 0.6 * w
 		(J["shin_r"] as Node3D).rotation.x = maxf(0.0, cos(_walk)) * 0.6 * w
-	var shl: Node3D = J.get("sh_l")
-	var shr: Node3D = J.get("sh_r")
-	var ell: Node3D = J.get("el_l")
-	var elr: Node3D = J.get("el_r")
+	# a figure faces +z, so its own left hand is the joint built on the +x side (named "_r" when the
+	# bodies were built); the poses below are written for the figure's own hands and mirrored onto those
+	var shl: Node3D = J.get("sh_r")
+	var shr: Node3D = J.get("sh_l")
+	var ell: Node3D = J.get("el_r")
+	var elr: Node3D = J.get("el_l")
 	if shl == null:
 		return
 	var rest_l := Vector3(-sw * 0.4 - 0.15, 0, -0.12)
@@ -588,7 +600,7 @@ func _process(delta: float) -> void:
 				rest_r = rest_r.lerp(Vector3(-1.9, 0.2, 0.3), k)
 				el_r = el_r.lerp(Vector3(-0.2, 0, 0), k)
 				if J.has("chest"):
-					(J["chest"] as Node3D).rotation.y = -0.35 * k
+					(J["chest"] as Node3D).rotation.y = 0.35 * k
 			"thrust":
 				rest_r = rest_r.lerp(Vector3(-1.45, 0, 0.0), k)
 				el_r = el_r.lerp(Vector3(0.0, 0, 0), k)
@@ -612,8 +624,8 @@ func _process(delta: float) -> void:
 				el_r = el_r.lerp(Vector3(-1.2, 0, 0), k * 0.6)
 	elif J.has("chest"):
 		(J["chest"] as Node3D).rotation.y = move_toward((J["chest"] as Node3D).rotation.y, 0.0, delta * 2.0)
-	shl.rotation = rest_l
-	shr.rotation = rest_r
+	shl.rotation = Vector3(rest_l.x, -rest_l.y, -rest_l.z)
+	shr.rotation = Vector3(rest_r.x, -rest_r.y, -rest_r.z)
 	ell.rotation = el_l
 	elr.rotation = el_r
 	if J.has("head"):
