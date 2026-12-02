@@ -236,6 +236,17 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_color = Color("#6a5e3a")
 		"bone":
 			m.albedo_color = Color("#cfc6ae")
+		"coal":
+			m.albedo_color = Color("#1a1412")
+			m.roughness = 0.95
+			m.emission_enabled = true
+			m.emission = Color("#6a1a06")
+			m.emission_energy_multiplier = 0.9
+		"ember":
+			m.albedo_color = Color("#ff8a3a")
+			m.emission_enabled = true
+			m.emission = Color("#ff5a12")
+			m.emission_energy_multiplier = 3.0
 		"glow":
 			m.albedo_color = Color("#e8c073")
 			m.emission_enabled = true
@@ -734,8 +745,7 @@ func _tile(x: int, y: int, c: String) -> void:
 			if wall == "palisade" or decor == "pale":
 				_flames.append(Build.fire(props, p, 0.8))
 			else:
-				Build.cyl(props, 0.35, 0.25, 0.9, _m("iron"), p + Vector3(0, 0.45, 0))
-				_flames.append(Build.fire(props, p + Vector3(0, 0.9, 0), 0.5, false))
+				_brazier(p)
 		"@":
 			_horse(p + j, rng.randf() * TAU)
 			if rng.randf() < 0.5:
@@ -1070,6 +1080,39 @@ func _house(p: Vector3, h0: float) -> void:
 			var lp := p + out * (T / 2 + 0.35) + Vector3(0, 2.1, 0)
 			Build.box(props, Vector3(0.05, 0.05, 0.4), _m("iron"), p + out * (T / 2 + 0.17) + Vector3(0, 2.35, 0), Vector3(0, a, 0))
 			Build.lantern(props, lp, 1.1 if night else 0.3, 6.5, Color(0.42, 0.62, 1.0))
+
+# an iron fire-basket on three splayed legs, a bed of coals glowing in it
+func _brazier(p: Vector3) -> void:
+	var b := Node3D.new()
+	b.position = p
+	b.rotation.y = rng.randf() * TAU
+	props.add_child(b)
+	for k in 3:
+		var a := k * TAU / 3.0
+		var leg := Build.box(b, Vector3(0.07, 1.0, 0.07), _m("iron"), Vector3(sin(a) * 0.3, 0.46, cos(a) * 0.3))
+		leg.rotation = Vector3(-cos(a) * 0.32, 0, sin(a) * 0.32)
+		Build.box(b, Vector3(0.14, 0.04, 0.14), _m("iron"), Vector3(sin(a) * 0.46, 0.02, cos(a) * 0.46))
+	# the bowl flares out, with a lip round the top and straps down its sides
+	# its own fire sits above the bowl, so the bowl casts no shadow, or it would black out a disc round its feet
+	var bowl := Build.cyl(b, 0.46, 0.22, 0.34, _m("iron"), Vector3(0, 0.95, 0), Vector3.ZERO, 16)
+	bowl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lip := TorusMesh.new()
+	lip.inner_radius = 0.42
+	lip.outer_radius = 0.5
+	lip.rings = 20
+	lip.ring_segments = 6
+	Build.mesh(b, lip, _m("iron"), Vector3(0, 1.12, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 6:
+		var a := k * TAU / 6.0 + 0.3
+		var strap := Build.box(b, Vector3(0.05, 0.36, 0.03), _m("iron"), Vector3(sin(a) * 0.36, 0.95, cos(a) * 0.36), Vector3(0, a, 0))
+		strap.rotate_object_local(Vector3.RIGHT, 0.62)
+		strap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 7:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(0.0, 0.26)
+		var coal := Build.rock(b, Vector3(sin(a) * r, 1.1, cos(a) * r), rng.randf_range(0.09, 0.14), rng.randi() % 9999, _m("coal" if k % 3 else "ember"))
+		coal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_flames.append(Build.fire(b, Vector3(0, 1.08, 0), 0.5, false))
 
 func _quorl(p: Vector3, yaw: float) -> void:
 	var q := Node3D.new()
