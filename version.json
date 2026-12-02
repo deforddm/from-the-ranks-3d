@@ -1,6 +1,6 @@
 {
-  "version": "0.19",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/906d188f66c7fcca5ace525252e2d241e503d359/FromTheRanks-windows.zip",
-  "zip_sha256": "71199d524537f283b489bb1eafcbf8b03122bd94536bdf56bad6b8a9919737d0",
-  "notes": "The last fight on the quay is fought over open water now, as in the book: the gaps in the map are the lake, the stone is wet cobbles and the pier is planks on posts, where before they were drawn as houses. Names over a crowd of soldiers also sort themselves out faster when the fight is sped up."
+  "version": "0.20",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/e7a59b85991cb6490e23f61c909f26096cc192b9/FromTheRanks-windows.zip",
+  "zip_sha256": "69fb449b98bb2d66fda2b3fccf0950051aa65ecae67284e172acee8b5103b3e1",
+  "notes": "The hedges in Lady Simtal's garden, and on the garden fight boards, are leafy now, with a soft uneven crown and lumps along the sides, where before they were plain green blocks."
 }
