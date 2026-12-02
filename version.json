@@ -1,6 +1,6 @@
 {
-  "version": "0.14",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f543950c4f9c97ee11e90344072f4ef0ee3116cd/FromTheRanks-windows.zip",
-  "zip_sha256": "3b1b5a46e7ffe56771c9fddfea98eedd09b6422f9f514b16fde465d9803ac9fa",
-  "notes": "Watch the AI now plays its squad's abilities, leads with Mockra Whisper, takes every recruit and uses sharpers before a fight, so it can finish Book One on Soldier. If it loses the same fight twice it carries on on Story. City fights are no longer walled in by big blocks, and the floating damage words sit lower and smaller."
+  "version": "0.15",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/220affb300a8c2af6fd3036fd7c86682d0e6ece7/FromTheRanks-windows.zip",
+  "zip_sha256": "52b1d5d2855494d98cebe778fda907e7601daaf95e2886c5ef234ee1409138fe",
+  "notes": "The barrow dead carry a faint cold light so you can pick them out in the dark, and city fights have a few low roofs in the distance instead of bare ground."
 }
