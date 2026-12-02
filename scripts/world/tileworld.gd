@@ -87,6 +87,9 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 	if dark and look["time"] in ["night", "dusk", "day", "grey", "dawn"]:
 		look["time"] = "night"
 	rng.seed = hash(seed_key)
+	# some materials depend on the place (marble flags on the terrace, frozen grass in the storm), so each map
+	# makes its own and none carries over to the next
+	_mats.clear()
 	_lamps = 0
 	_houses.clear()
 	props = Node3D.new()
@@ -449,8 +452,9 @@ func _light() -> void:
 				sm.sky_horizon_color = Color("#b8b4a0")
 				sm.ground_horizon_color = Color("#6a6250")
 				env.ambient_light_energy = 0.9
+				# a light haze only: the fog is pale on a clear day, and any thicker it laid a milky film over the whole board
 				env.fog_light_color = Color("#9a9a8a")
-				env.fog_density = 0.006
+				env.fog_density = 0.0022
 				env.volumetric_fog_density = 0.004
 			"grey":
 				sm.sky_top_color = Color("#3a3c42")

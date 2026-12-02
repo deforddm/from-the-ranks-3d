@@ -10,6 +10,8 @@ func _init() -> void:
 	w.dock = OS.get_environment("FTR_DOCK") != ""
 	w.build(rows, OS.get_environment("FTR_DECOR"), "t")
 	w.cam.make_current()
+	if OS.get_environment("FTR_NOSH") != "":
+		w.sun.shadow_enabled = false
 	if OS.get_environment("FTR_FILL") != "":
 		var fill := OmniLight3D.new()
 		fill.light_color = Color(0.75, 0.82, 1.0)
@@ -26,12 +28,24 @@ func _init() -> void:
 		w.env.ambient_light_energy += 0.12
 func _process(_d: float) -> bool:
 	n += 1
+	if n == 2 and OS.get_environment("FTR_ENV") != "":
+		w.get_viewport().find_world_3d().environment = w.env
+		var e := w.env
+		if OS.get_environment("FTR_AMB") != "": e.ambient_light_energy = float(OS.get_environment("FTR_AMB"))
+		if OS.get_environment("FTR_EXP") != "": e.tonemap_exposure = float(OS.get_environment("FTR_EXP"))
+		if OS.get_environment("FTR_VF") != "": e.volumetric_fog_density = float(OS.get_environment("FTR_VF"))
+		if OS.get_environment("FTR_FD") != "": e.fog_density = float(OS.get_environment("FTR_FD"))
+		if OS.get_environment("FTR_GLOW") != "": e.glow_enabled = false
 	if n == 30:
 		w.set_process(false)
 		var z := float(OS.get_environment("FTR_CAMZ")) if OS.get_environment("FTR_CAMZ") != "" else 14.0
 		w.cam.position = Vector3(0, z, z * 0.9)
 		w.cam.look_at(Vector3(0, 0, 0))
-	if n == 40:
+	if n == 39:
+		var E: Environment = w.get_viewport().find_world_3d().environment
+		if E: print("ENV tm=", E.tonemap_mode, " ex=", E.tonemap_exposure, " glow=", E.glow_enabled, " amb=", E.ambient_light_source, "/", E.ambient_light_energy, " vf=", E.volumetric_fog_enabled, "/", E.volumetric_fog_density, " ssil=", E.ssil_enabled, " sdfgi=", E.sdfgi_enabled)
+		else: print("ENV null in dev")
+	if n == (int(OS.get_environment("FTR_FRAMES")) if OS.get_environment("FTR_FRAMES") != "" else 40):
 		root.get_viewport().get_texture().get_image().save_png(OS.get_environment("FTR_OUT"))
 		quit()
 	return false
