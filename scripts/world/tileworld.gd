@@ -3425,7 +3425,21 @@ func _table_set(p: Vector3, feast: bool) -> void:
 			Build.cyl(b, 0.04, 0.025, 0.07, _m("brass"), g + Vector3(0, 0.14, 0), Vector3.ZERO, 8).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			Build.cyl(b, 0.034, 0.034, 0.01, _m("wine"), g + Vector3(0, 0.17, 0), Vector3.ZERO, 8).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
-		Build.cyl(b, 0.04, 0.05, 0.12, _m("candle"), Vector3(rng.randf_range(-0.4, 0.4), 0.06, rng.randf_range(-0.2, 0.2)), Vector3.ZERO, 6)
+		var cp := Vector3(rng.randf_range(-0.4, 0.4), 0.06, rng.randf_range(-0.2, 0.2))
+		Build.cyl(b, 0.04, 0.05, 0.12, _m("candle"), cp, Vector3.ZERO, 6)
+		if night:
+			# the stub is lit after dark, a little pool of light on the boards around the table
+			var cf := SphereMesh.new()
+			cf.radius = 0.022
+			cf.height = 0.07
+			Build.mesh(b, cf, _m("flame"), cp + Vector3(0, 0.1, 0), Vector3.ZERO, Vector3.ONE, false)
+			var cl := OmniLight3D.new()
+			cl.light_color = Color(1.0, 0.7, 0.4)
+			cl.light_energy = 1.2
+			cl.omni_range = 4.2
+			cl.position = cp + Vector3(0, 0.35, 0)
+			cl.set_script(load("res://scripts/world/flicker.gd"))
+			b.add_child(cl)
 		for k in rng.randi_range(1, 2):
 			Build.cyl(b, 0.06, 0.055, 0.15, _m("wood_dark"), Vector3(rng.randf_range(-0.6, 0.6), 0.075, rng.randf_range(-0.3, 0.3)), Vector3.ZERO, 8)
 
