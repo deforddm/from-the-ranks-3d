@@ -1002,9 +1002,14 @@ func _tile(x: int, y: int, c: String) -> void:
 			else:
 				_brazier(p)
 		"@":
-			_horse(p + j, rng.randf() * TAU)
+			# horses on a picket line stand side by side, near enough the same way
+			var ha := rng.randf() * TAU
+			var side := Vector3(cos(ha), 0, -sin(ha)) * 0.5
 			if rng.randf() < 0.5:
-				_horse(p + Vector3(0.6, 0, -0.5), rng.randf() * TAU)
+				_horse(p - side, ha)
+				_horse(p + side, ha + rng.randf_range(-0.3, 0.3))
+			else:
+				_horse(p + j * 0.3, ha)
 		"%":
 			Build.box(props, Vector3(1.6, 0.1, 0.1), _m("wood"), p + Vector3(0, 1.3, 0))
 			for i in 5:
@@ -2131,17 +2136,45 @@ func _wagon(p: Vector3, turn: bool) -> void:
 	sack.scale = Vector3(1.1, 0.9, 0.8)
 
 func _horse(p: Vector3, a: float) -> void:
+	# a picketed horse, head down to the grass or up and looking: a barrel body, a neck that tapers to a long
+	# head, four legs slimmer below the knee, a mane and a tail; bay, chestnut, dun or grey
 	var n := Node3D.new()
 	n.position = p
 	n.rotation.y = a
 	props.add_child(n)
-	var m := _m("horse")
-	Build.box(n, Vector3(0.45, 0.5, 1.2), m, Vector3(0, 1.05, 0))
-	Build.box(n, Vector3(0.25, 0.7, 0.3), m, Vector3(0, 1.4, 0.65), Vector3(-0.6, 0, 0))
-	Build.box(n, Vector3(0.22, 0.25, 0.45), m, Vector3(0, 1.72, 0.85))
-	for sx in [-0.15, 0.15]:
-		for sz in [-0.45, 0.45]:
-			Build.box(n, Vector3(0.1, 0.8, 0.1), m, Vector3(sx, 0.4, sz))
+	var coats := [Color("#3a2418"), Color("#4e2c18"), Color("#5e4a32"), Color("#5a5652"), Color("#241a14")]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = coats[rng.randi() % coats.size()]
+	m.roughness = 0.75
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color("#1a1310")
+	dark.roughness = 0.9
+	var body := CapsuleMesh.new()
+	body.radius = 0.3
+	body.height = 1.45
+	Build.mesh(n, body, m, Vector3(0, 1.08, 0), Vector3(PI / 2, 0, 0), Vector3(1.0, 1.0, 1.1))
+	var grazing := rng.randf() < 0.5
+	# the neck runs forward and up from the withers, or forward and down to the grass; the head hangs off its end
+	var neck_rot := Vector3(2.05 if grazing else 0.62, 0, 0)
+	var nb := Basis.from_euler(neck_rot)
+	var neck_dir := nb * Vector3.UP
+	var neck_base := Vector3(0, 1.2, 0.58)
+	Build.cyl(n, 0.12, 0.2, 0.8, m, neck_base + neck_dir * 0.38, neck_rot, 10)
+	var head_at := neck_base + neck_dir * 0.76
+	var head_rot := Vector3(2.95 if grazing else 2.3, 0, 0)
+	var head_dir := Basis.from_euler(head_rot) * Vector3.UP
+	Build.cyl(n, 0.075, 0.12, 0.55, m, head_at + head_dir * 0.24, head_rot, 8)
+	for ex in [-0.06, 0.06]:
+		Build.cyl(n, 0.0, 0.035, 0.13, m, head_at + nb * Vector3(ex, 0.02, -0.1) + Vector3(0, 0.06, 0), neck_rot, 4)
+	# mane along the top of the neck, tail hanging from the croup
+	Build.box(n, Vector3(0.04, 0.7, 0.07), dark, neck_base + neck_dir * 0.4 + nb * Vector3(0, 0, -0.15), neck_rot)
+	Build.cyl(n, 0.035, 0.08, 0.7, dark, Vector3(0, 0.8, -0.88), Vector3(0.1, 0, 0), 6)
+	for sx in [-0.16, 0.16]:
+		for sz in [-0.52, 0.55]:
+			var lean := rng.randf_range(-0.06, 0.06)
+			Build.cyl(n, 0.07, 0.1, 0.5, m, Vector3(sx, 0.72, sz), Vector3(lean, 0, 0), 6)
+			Build.cyl(n, 0.045, 0.05, 0.48, m, Vector3(sx, 0.26, sz + lean * 0.3), Vector3.ZERO, 6)
+			Build.cyl(n, 0.06, 0.065, 0.06, dark, Vector3(sx, 0.03, sz + lean * 0.3), Vector3.ZERO, 6)
 
 func _exit_mark(p: Vector3, c: String) -> void:
 	var dir := {"<": Vector3(-1, 0, 0), ">": Vector3(1, 0, 0), "^": Vector3(0, 0, -1), "v": Vector3(0, 0, 1)}[c] as Vector3
