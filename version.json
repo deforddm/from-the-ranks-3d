@@ -1,6 +1,6 @@
 {
-  "version": "0.6",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/eb2711c4def3165d6d3444a1c610c4aff0217a87/FromTheRanks-windows.zip",
-  "zip_sha256": "07daaba97e0ce988887ddbd2bfdba2dea715590359e3ba845671db7dfb558939",
-  "notes": "Dawn scenes are lit as dawn, and walls, hedges and roofs between the camera and your soldiers sink out of the way."
+  "version": "0.7",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/bc9cf537e5f832f1050a7a628ae4f29699500aed/FromTheRanks-windows.zip",
+  "zip_sha256": "7a530e7515c27c21c495aa085c62be2dac3721fc58e580cc3e2fc102a1d10419",
+  "notes": "Dark fight boards get a soft light so the far rows read, words that land on the same soldier stack instead of overlapping, and text boxes always fit their words."
 }
