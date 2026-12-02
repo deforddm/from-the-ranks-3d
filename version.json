@@ -1,6 +1,6 @@
 {
-  "version": "0.12",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/773a380f3c3eb6d93def50393ebe3dbcc7339078/FromTheRanks-windows.zip",
-  "zip_sha256": "4429a699ab02c4f115435b849578fd81696e357647a452eb7df4dc37d07844e5",
-  "notes": "Soldiers' name tags no longer print over each other when they stand close: a tag that would cover another lifts clear. The red flash when an enemy lands a hit is softer."
+  "version": "0.13",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/b8656d3d18336e6bac05de42a0d253e895458835/FromTheRanks-windows.zip",
+  "zip_sha256": "34919975f59813194d4cfb60905cd20f17a2524bb5a9b28dc6698520d823e19a",
+  "notes": "New on the title screen: Watch the AI play. Pick a chapter to start from and sit back while the AI reads, chooses, walks and fights its way through Book One. Pause, slow it down or speed it up (half speed to 8x), take over and carry on yourself, or leave to the title. Watching never touches your saves. On Story it plays to the end. The self-playing squad also stops pacing at doors that say Not yet."
 }
