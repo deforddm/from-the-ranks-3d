@@ -1,6 +1,6 @@
 {
-  "version": "0.80",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/dcdfb2f532dfcd9fd707face1e18e9447ff5fda8/FromTheRanks-windows.zip",
-  "zip_sha256": "6e06558a0cf22ae3e1d6a792dfa977eedac4284bc21ec604f7d0b4bbaddde1a5",
-  "notes": "After dark the candle on each tavern table is lit, so the tables glow in the common room."
+  "version": "0.81",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d3025bf321121fb44b41f56ec6d50020d8f5bb4e/FromTheRanks-windows.zip",
+  "zip_sha256": "02c9ced61676496c3823242551bb3d3b94a7908a49720b06271792ea5851375a",
+  "notes": "Inside the Rhivi barrow a thin shaft of grey daylight now falls through a gap in the roof onto the slab, so you can see what lies there."
 }
