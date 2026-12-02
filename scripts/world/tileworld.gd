@@ -370,6 +370,13 @@ func _m(nm: String) -> StandardMaterial3D:
 		"shroud":
 			m.albedo_texture = Build.noise_tex(91, 0.08, Color("#7a7264"), Color("#a29a88"), false, 128, 3)
 			m.roughness = 1.0
+		"charred":
+			m.albedo_texture = Build.noise_tex(93, 0.25, Color("#0e0b09"), Color("#2e241c"), false, 128, 3)
+			m.roughness = 1.0
+		"hole":
+			# the inside of a hole in the ground: no light reaches it, whatever burns at its mouth
+			m.albedo_color = Color("#050404")
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		"lime":
 			m.albedo_color = Color("#d8d4c6")
 			m.roughness = 1.0
@@ -1117,12 +1124,26 @@ func _tile(x: int, y: int, c: String) -> void:
 				_tuft(p + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8)))
 		"T":
 			if decor == "pale":
-				# the tunnel mouth: shored with beams, black inside
-				Build.rock(props, p + Vector3(0, 0.9, -0.6), 1.5, 9001, _m("pale_stone"), 0.9)
-				Build.box(props, Vector3(1.3, 1.5, 0.8), _m("black"), p + Vector3(0, 0.75, 0.2))
-				Build.box(props, Vector3(0.18, 2.0, 0.18), _m("wood"), p + Vector3(-0.75, 1.0, 0.6))
-				Build.box(props, Vector3(0.18, 2.0, 0.18), _m("wood"), p + Vector3(0.75, 1.0, 0.6))
-				Build.box(props, Vector3(1.8, 0.2, 0.2), _m("wood"), p + Vector3(0, 2.0, 0.6))
+				# the tunnel mouth: a black opening into the rubble, a timber frame with braces holding it, cribbing
+				# stacked either side, the spoil they've dug heaped by it, and a lantern hung at the lintel
+				Build.rock(props, p + Vector3(0, 0.8, -1.75), 1.2, 9001, _m("pale_stone"), 0.85)
+				Build.box(props, Vector3(1.3, 1.75, 0.9), _m("hole"), p + Vector3(0, 0.87, -0.55))
+				var mouth := Build.cyl(props, 1.0, 1.0, 0.01, _m("scuff"), p + Vector3(0, 0.012, 0.35), Vector3.ZERO, 16)
+				mouth.scale = Vector3(1.0, 1.0, 0.7)
+				mouth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				for sx in [-0.75, 0.75]:
+					Build.box(props, Vector3(0.2, 1.85, 0.2), _m("wood"), p + Vector3(sx, 0.92, -0.08))
+					# a brace from post to ground
+					Build.box(props, Vector3(0.1, 1.0, 0.1), _m("wood_dark"), p + Vector3(sx * 1.25, 0.45, -0.05), Vector3(0, 0, sx * 0.75))
+					# cribbing: short logs laid crosswise, three high
+					for k in 3:
+						Build.cyl(props, 0.09, 0.09, 0.7, _m("wood_dark"), p + Vector3(sx * 1.35, 0.1 + k * 0.18, -0.45 + (k % 2) * 0.05), Vector3(PI / 2, 0, 0), 6)
+				Build.box(props, Vector3(1.9, 0.22, 0.24), _m("wood"), p + Vector3(0, 1.93, -0.08))
+				Build.box(props, Vector3(0.12, 0.18, 0.3), _m("wood_dark"), p + Vector3(0.45, 1.75, -0.08))
+				Build.cyl(props, 0.012, 0.012, 0.3, _m("rope"), p + Vector3(-0.5, 1.67, 0.08), Vector3.ZERO, 4)
+				Build.lantern(props, p + Vector3(-0.5, 1.45, 0.08), 1.0, 5.5, Color(1.0, 0.7, 0.4))
+				var heap := Build.mesh(props, Build.rock_mesh(9002, 0.7, 0.15, 0.45), _m("mud"), p + Vector3(1.15, 0.05, 0.75), Vector3(0, 0.4, 0))
+				heap.scale = Vector3(1.0, 0.8, 0.8)
 			else:
 				_tree(p + j, false)
 				if decor == "estate_night":
@@ -1140,8 +1161,21 @@ func _tile(x: int, y: int, c: String) -> void:
 			else:
 				_house(p, 3.5)
 		"R":
-			for i in 3:
-				Build.box(props, Vector3(rng.randf_range(0.6, 1.2), rng.randf_range(0.4, 1.0), rng.randf_range(0.5, 0.9)), _m("pale_stone"), p + Vector3(rng.randf_range(-0.5, 0.5), 0.3, rng.randf_range(-0.5, 0.5)), Vector3(rng.randf() * 0.3, rng.randf(), rng.randf() * 0.3))
+			# what's left of a house: dressed blocks thrown down and broken, a burnt roof beam across them,
+			# chips and grit round the foot of the heap
+			for i in rng.randi_range(3, 5):
+				var bs := Vector3(rng.randf_range(0.45, 1.0), rng.randf_range(0.3, 0.6), rng.randf_range(0.4, 0.7))
+				var bp := p + Vector3(rng.randf_range(-0.55, 0.55), bs.y / 2.0 - 0.05 + (0.3 if i > 2 else 0.0), rng.randf_range(-0.55, 0.55))
+				var bl := Build.box(props, bs, _m("pale_stone"), bp, Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25)))
+				# a broken corner knocked off, so the block isn't a clean cube
+				if rng.randf() < 0.6:
+					Build.rock(props, bp + Vector3(rng.randf_range(-0.3, 0.3), bs.y * 0.5, rng.randf_range(-0.2, 0.2)), 0.16, rng.randi() % 9999, _m("pale_stone"), 0.7)
+			if rng.randf() < 0.55:
+				var ba := rng.randf() * TAU
+				var beam := Build.box(props, Vector3(0.22, 0.2, rng.randf_range(1.4, 2.0)), _m("charred"), p + Vector3(0, 0.45, 0), Vector3(rng.randf_range(0.15, 0.35), ba, 0.1))
+				beam.position.y = 0.4
+			for k in 5:
+				Build.box(props, Vector3(0.12, 0.06, 0.1), _m("pale_stone"), p + Vector3(rng.randf_range(-0.9, 0.9), 0.03, rng.randf_range(-0.9, 0.9)), Vector3(0, rng.randf() * TAU, 0))
 		"P", "o", "H":
 			if c == "H" and decor.begins_with("city"):
 				_street_hole(p)
