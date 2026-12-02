@@ -367,18 +367,23 @@ func _edges() -> void:
 			var a := float(i) / 22.0 * TAU
 			if lake and sin(a) > -0.35:
 				continue
-			if sin(a) > 0.25 or low:
-				# the side nearest the camera stays open, so nothing walls off the street; a fight board has its own houses round it
+			if sin(a) > 0.25 or (low and sin(a) > -0.2):
+				# the side nearest the camera stays open, so nothing walls off the street; a fight board keeps only a few low roofs far off
 				continue
 			var p := Vector3(cos(a) * (W * T / 2 + 11 + rng.randf_range(0, 6)), 0, sin(a) * (H * T / 2 + 11 + rng.randf_range(0, 6)))
 			var hh := rng.randf_range(3.5, 7.0)
 			var bw := rng.randf_range(4, 6.5)
 			var bd := rng.randf_range(4, 6.5)
+			if low:
+				hh = rng.randf_range(2.0, 2.8)
+				bw = rng.randf_range(2.6, 3.6)
+				bd = rng.randf_range(2.6, 3.6)
 			Build.box(props, Vector3(bw, hh, bd), _m("brick" if i % 3 else "plaster"), p + Vector3(0, hh / 2, 0))
 			# a pitched roof, so the city around reads as houses and not as blocks
 			var pr := PrismMesh.new()
-			pr.size = Vector3(bw + 0.4, 1.6, bd + 0.4)
-			Build.mesh(props, pr, _m("roof"), p + Vector3(0, hh + 0.8, 0), Vector3(0, PI / 2 if i % 2 else 0.0, 0))
+			var rh := 1.0 if low else 1.6
+			pr.size = Vector3(bw + 0.4, rh, bd + 0.4)
+			Build.mesh(props, pr, _m("roof"), p + Vector3(0, hh + rh / 2, 0), Vector3(0, PI / 2 if i % 2 else 0.0, 0))
 	elif look["ground"] in ["grass", "heath"]:
 		for i in 40:
 			var a := rng.randf() * TAU
@@ -934,6 +939,15 @@ func add_fig(key: String, kind: String, nm: String, at: Vector3) -> Node3D:
 		f = Beast.new().setup(kind)
 	else:
 		f = Fig.new().setup(Looks.kit(st, kind), nm, body)
+		if kind == "wight" or kind.contains("barrow") or kind.ends_with("_keeper"):
+			# the barrow dead carry a little of their own cold light, as their eyes do on the page, so they read in the dark
+			var gl := OmniLight3D.new()
+			gl.light_color = Color(0.62, 0.55, 0.95)
+			gl.light_energy = 0.9
+			gl.omni_range = 2.4
+			gl.shadow_enabled = false
+			gl.position = Vector3(0, 1.5, 0.25)
+			f.add_child(gl)
 	f.position = at
 	add_child(f)
 	figs[key] = f
