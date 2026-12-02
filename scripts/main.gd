@@ -599,7 +599,7 @@ func _build_board(bv: Dictionary) -> void:
 		# a soft light from the camera's side, so faces and kit read even on the far rows
 		var key := DirectionalLight3D.new()
 		key.light_color = fill.light_color
-		key.light_energy = 0.42 if decor == "tunnel" else 0.3
+		key.light_energy = 0.42
 		key.shadow_enabled = false
 		key.rotation_degrees = Vector3(-52, 0, 0)
 		world.add_child(key)
@@ -775,10 +775,16 @@ func _spawn_fx(fx: Dictionary) -> void:
 			lb.modulate = Looks.col(fx.get("col"), Color("#f0e0c0"))
 			# words landing on the same tile together stack instead of printing over each other
 			var now := Time.get_ticks_msec()
-			var sk := "%d,%d" % [int(p.x * 10), int(p.z * 10)]
-			var prev: Array = _float_stack.get(sk, [0, 0])
-			var n := int(prev[1]) + 1 if now - int(prev[0]) < 900 else 0
-			_float_stack[sk] = [now, n]
+			var n := 0
+			var keep: Array = []
+			for rec in _float_stack.get("recent", []):
+				if now - int(rec[0]) < 900:
+					keep.append(rec)
+					# a word near another still in the air goes above it, even a tile or two away
+					if Vector2((rec[1] as Vector3).x - p.x, (rec[1] as Vector3).z - p.z).length() < 4.5:
+						n = maxi(n, int(rec[2]) + 1)
+			keep.append([now, p, n])
+			_float_stack["recent"] = keep
 			# start at chest height and rise toward the name tag, fading before it gets there
 			var y0 := 1.6 + 0.45 * n
 			lb.position = p + Vector3(0, y0, 0)
@@ -1119,6 +1125,9 @@ func _shot(nm: String) -> void:
 	print("shot ", path)
 	if OS.get_environment("FTR_DUMP") != "":
 		_dump_ui(page.main_scroll, 0)
+		if page.sheet.visible:
+			print("UI SHEET size=", page.sheet.size)
+			_dump_ui(page.sheet_scroll, 0)
 
 func _dump_ui(n: Node, d: int) -> void:
 	if d > 6:

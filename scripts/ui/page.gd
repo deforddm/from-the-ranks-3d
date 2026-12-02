@@ -181,6 +181,11 @@ func _fit_main() -> void:
 	var W := size.x if size.x > 0 else 1920.0
 	var H := size.y if size.y > 0 else 1080.0
 	if sheet.visible:
+		var sw0 := minf(760.0, W * 0.42)
+		_narrow(sheet_scroll, sw0 - 80.0)
+		if sheet.size.x > sw0 + 1.0:
+			sheet.size.x = sw0
+			sheet.position.x = W - sw0 - 28
 		var sh_want := 0.0
 		for c in sheet_scroll.get_children():
 			if c is Control and not (c is ScrollBar):
@@ -192,7 +197,7 @@ func _fit_main() -> void:
 		for c in main_scroll.get_children():
 			if c is Control and not (c is ScrollBar):
 				cw = maxf(cw, (c as Control).get_combined_minimum_size().y)
-		main_panel.size = Vector2(minf(560.0, W * 0.3), clampf(cw + 30.0, 44.0, 320.0))
+		main_panel.size = Vector2(minf(560.0, W * 0.3), clampf(cw + 48.0, 44.0, 320.0))
 		return
 	var sw := minf(760.0, W * 0.42)
 	var mw := minf(1040.0, W - 120)
@@ -207,6 +212,23 @@ func _fit_main() -> void:
 	var top := 130.0
 	main_panel.position = Vector2(x, top)
 	main_panel.size = Vector2(mw, clampf(want + 56.0, 72.0, H - top - 60.0))
+
+## anything wider than its panel wraps instead of pushing the panel off the screen
+func _narrow(n: Node, avail: float) -> void:
+	for c in n.get_children():
+		if c is ScrollBar:
+			continue
+		if c is Control and (c as Control).get_combined_minimum_size().x > avail:
+			if c is Button and (c as Button).autowrap_mode == TextServer.AUTOWRAP_OFF:
+				(c as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				(c as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			elif c is Label and (c as Label).autowrap_mode == TextServer.AUTOWRAP_OFF:
+				(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			elif c is HBoxContainer and OS.get_environment("FTR_DUMP") != "":
+				print("WIDE row ", c.get_child_count(), " ", (c as Control).get_combined_minimum_size())
+			if (c as Control).custom_minimum_size.x > avail:
+				(c as Control).custom_minimum_size.x = avail
+		_narrow(c, avail)
 
 func _has_content(els: Array) -> bool:
 	for e in els:
