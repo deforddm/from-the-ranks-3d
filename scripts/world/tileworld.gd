@@ -612,7 +612,9 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 		"void":
 			pass
 		"rock":
-			Build.rock(props, p + Vector3(0, 0.6, 0), 1.25, rng.randi() % 9999, _m("stone_dark" if look["time"] == "dark" else "stone"), rng.randf_range(0.9, 1.3))
+			# on a fight board the rocks inside the grid sit lower, so no one hides behind them from the camera
+			var inside := low and absf(p.x) < W * T / 2.0 and absf(p.z) < H * T / 2.0
+			Build.rock(props, p + Vector3(0, 0.45 if inside else 0.6, 0), 1.25, rng.randi() % 9999, _m("stone_dark" if look["time"] == "dark" else "stone"), rng.randf_range(0.55, 0.75) if inside else rng.randf_range(0.9, 1.3))
 
 func _house(p: Vector3, h0: float) -> void:
 	# low enough that the camera sees over the street: a storey or two, a pitched roof, windows, the city's blue gas

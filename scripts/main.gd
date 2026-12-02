@@ -491,6 +491,8 @@ func _sync_battle(delta: float) -> void:
 		var f: Node3D = world.figs.get(k)
 		if f == null:
 			f = world.add_fig(k, str(u.get("kind", "")), "", goal)
+			# a little larger than life on the board, so soldiers read at the fight's distance
+			f.scale = Vector3.ONE * 1.25
 			f.face(world.tile_pos(_num(u["x"]), _num(u["y"]) + (1.0 if u.get("side") == "e" else -1.0)))
 		_glide(f, goal, 6.0, delta)
 		if bool(u.get("fell", false)) or _num(u.get("hp", 1)) <= 0:
@@ -777,11 +779,12 @@ func _spawn_fx(fx: Dictionary) -> void:
 			var prev: Array = _float_stack.get(sk, [0, 0])
 			var n := int(prev[1]) + 1 if now - int(prev[0]) < 900 else 0
 			_float_stack[sk] = [now, n]
-			var y0 := 2.4 + 0.5 * n
+			# start at chest height and rise toward the name tag, fading before it gets there
+			var y0 := 1.6 + 0.45 * n
 			lb.position = p + Vector3(0, y0, 0)
 			_fx.add_child(lb)
 			var tw := create_tween()
-			tw.tween_property(lb, "position:y", y0 + 1.2, 1.3)
+			tw.tween_property(lb, "position:y", y0 + 1.0, 1.3)
 			tw.parallel().tween_property(lb, "modulate:a", 0.0, 0.8).set_delay(0.5)
 			tw.tween_callback(lb.queue_free)
 			var t := str(fx.get("txt", ""))
