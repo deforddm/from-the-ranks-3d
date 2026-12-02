@@ -76,7 +76,8 @@ var low := false  # set for fight boards: keeps walls inside the grid short
 var dock := false  # a fight on the quay: the map's walls are open water, its commas are pier planks
 var _lamps := 0
 var _area := ""  # the area's id, for the few touches that belong to one place (the Fete's bunting)
-var _posts: Array = []  # the tops of the lantern posts, for the bunting strung between them
+var _posts: Array = []
+var _shore := -1  # on the Lakefront: the first row of dry quay below the water, or -1  # the tops of the lantern posts, for the bunting strung between them
 var _houses: Array = []  # each house, so the ones between the camera and the squad can duck out of the way
 
 func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> void:
@@ -100,6 +101,11 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 	_houses.clear()
 	_posts.clear()
 	_area = seed_key
+	_shore = -1
+	if decor.begins_with("lakefront") and H > 0 and str(rows[0]).contains("~"):
+		_shore = 0
+		while _shore < H and str(rows[_shore]).contains("~"):
+			_shore += 1
 	props = Node3D.new()
 	add_child(props)
 	marks = Node3D.new()
@@ -691,6 +697,19 @@ func _ground() -> void:
 		wm.uv1_world_triplanar = true
 		wm.uv1_scale = Vector3(d, d, d)
 		gm = wm
+	if _shore >= 0:
+		# the Lakefront: the lake fills the north of the map up to a stone quay; the quay runs on east, west and
+		# south into the city, a good step above the water, its edge dressed with a kerb
+		var zn := -h / 2.0 + _shore * T
+		var far := 80.0
+		var qy := Build.box(props, Vector3(w + 160, 1.0, far + h / 2.0 - zn), _m("cobble"), Vector3(0, -0.5, (zn + h / 2.0 + far) / 2.0))
+		qy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var kerb := Build.box(props, Vector3(w + 160, 0.14, 0.45), _m("stone_dark"), Vector3(0, 0.07, zn + 0.22))
+		kerb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# the quay wall below the kerb, its stones dark with the wet
+		for i in range(-int(w / 2) - 10, int(w / 2) + 11, 3):
+			Build.box(props, Vector3(0.12, 0.6, 0.06), _m("wood_dark"), Vector3(float(i) + 0.5, -0.4, zn - 0.02))
+		return
 	if not dock:
 		var fl := Build.box(props, Vector3(w, 0.2, h), gm, Vector3(0, -0.1, 0))
 		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -751,15 +770,13 @@ func _edges() -> void:
 		var lake := decor.begins_with("lakefront")
 		if lake:
 			# open water on three sides: the lake, dark and still, a little below the quay
-			var wm := StandardMaterial3D.new()
-			wm.albedo_color = Color("#1a2c44")
-			wm.metallic = 0.45
-			wm.roughness = 0.08
-			var water := Build.box(props, Vector3(W * T + 160, 0.1, H * T + 160), wm, Vector3(0, -0.7, 0))
+			var water := Build.box(props, Vector3(W * T + 160, 0.1, H * T + 160), _lake(), Vector3(0, -0.7, 0))
 			water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in 22:
 			var a := float(i) / 22.0 * TAU
-			if lake and sin(a) > -0.35:
+			if lake and _shore < 0 and sin(a) > -0.35:
+				continue
+			if lake and _shore >= 0 and sin(a) < 0.05:
 				continue
 			if sin(a) > 0.25 or (low and sin(a) > -0.2):
 				# the side nearest the camera stays open, so nothing walls off the street; a fight board keeps only a few low roofs far off
@@ -949,6 +966,8 @@ func _tile(x: int, y: int, c: String) -> void:
 			for k in 4:
 				Build.rock(props, p + Vector3(cos(k * 1.6) * 0.9, 0.15, sin(k * 1.6) * 0.9), 0.45, rng.randi() % 9999, _m("mud" if c != "o" else "stone"), 0.4)
 		"~":
+			if _shore >= 0:
+				return
 			if decor.begins_with("lakefront"):
 				var wa := Build.box(props, Vector3(T, 0.05, T), _m("water"), p + Vector3(0, -0.05, 0))
 				wa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1039,6 +1058,16 @@ func _tile(x: int, y: int, c: String) -> void:
 						var along: bool = d.y != 0
 						Build.box(props, Vector3(T + 0.3 if along else 0.3, 0.22, 0.3 if along else T + 0.3), _m("flag"), p + Vector3(d.x * (T / 2.0), 0.11, d.y * (T / 2.0)))
 		"p":
+			if _shore >= 0 and y < _shore:
+				# a jetty out over the lake: planks on a frame, piles going down into the water
+				Build.box(props, Vector3(T * 0.7, 0.12, T + 0.02), _m("pier"), p + Vector3(0, -0.06, 0))
+				for sx in [-0.62, 0.62]:
+					Build.cyl(props, 0.1, 0.11, 1.0, _m("wood_dark"), p + Vector3(sx, -0.55, -0.6), Vector3.ZERO, 6)
+				if _cell(x, y - 1) != "p":
+					# the jetty's end: two tall mooring posts
+					for sx in [-0.62, 0.62]:
+						Build.cyl(props, 0.1, 0.11, 1.9, _m("wood_dark"), p + Vector3(sx, -0.1, -T / 2 + 0.1), Vector3.ZERO, 6)
+				return
 			var pl := Build.box(props, Vector3(T * 0.95, 0.12, T * 0.7), _m("plank"), p + Vector3(0, 0.06 if wall != "void" else -0.02, 0), Vector3(0, rng.randf_range(-0.05, 0.05), 0))
 			pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		"S":
@@ -1046,6 +1075,13 @@ func _tile(x: int, y: int, c: String) -> void:
 			var gl := Build.box(props, Vector3(1.0, 0.32, 1.0), _m("glow"), p + Vector3(0, 0.16, 0))
 			gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		"n":
+			if _shore >= 0:
+				# boats two tiles long are one longer boat, built from the first tile
+				if _cell(x, y - 1) == "n":
+					return
+				var two := _cell(x, y + 1) == "n"
+				_boat(p + Vector3(rng.randf_range(-0.12, 0.12), -0.62, T / 2.0 if two else 0.0), rng.randf_range(-0.1, 0.1), 1.9 if two else 1.0)
+				return
 			var boat := Build.box(props, Vector3(1.0, 0.45, 2.6), _m("wood"), p + Vector3(0, 0.05, 0), Vector3(0, 0.3, 0))
 			boat.scale = Vector3(1, 1, 1)
 		"k":
@@ -1470,7 +1506,7 @@ func _gaslamp(p: Vector3) -> void:
 	Build.box(b, Vector3(0.42, 0.18, 0.42), _m("stone_dark"), Vector3(0, 0.09, 0))
 	Build.cyl(b, 0.12, 0.16, 0.3, _m("iron"), Vector3(0, 0.33, 0), Vector3.ZERO, 12)
 	Build.cyl(b, 0.055, 0.075, 2.3, _m("iron"), Vector3(0, 1.6, 0), Vector3.ZERO, 10)
-	Build.cyl(b, 0.11, 0.07, 0.1, _m("iron"), Vector3(0, 2.78, 0), Vector3.ZERO, 10)
+	Build.cyl(b, 0.11, 0.07, 0.1, _m("iron"), Vector3(0, 2.78, 0), Vector3.ZERO, 10).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the lantern: four corner posts, panes of lit glass, a pointed cap and a ring on top
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color("#5a8cf0")
@@ -1483,8 +1519,11 @@ func _gaslamp(p: Vector3) -> void:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			Build.box(b, Vector3(0.035, 0.42, 0.035), _m("iron"), Vector3(sx * 0.14, 3.02, sz * 0.14)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	Build.box(b, Vector3(0.34, 0.04, 0.34), _m("iron"), Vector3(0, 2.82, 0))
+	# the lantern's base plate and cap sit right against the flame, so they cast no shadow: from that close a
+	# little plate throws a dark square the size of a room onto the street
+	Build.box(b, Vector3(0.34, 0.04, 0.34), _m("iron"), Vector3(0, 2.82, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var cap := Build.cyl(b, 0.02, 0.24, 0.2, _m("iron"), Vector3(0, 3.31, 0), Vector3.ZERO, 4)
+	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cap.rotation.y = PI / 4
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.035
@@ -2122,3 +2161,52 @@ func _bunting() -> void:
 	mi.material_override = pm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	props.add_child(mi)
+
+# the lake: deep blue-black water with small ripples moving on it, so it reads as water and not as slate
+func _lake() -> ShaderMaterial:
+	if _mats.has("_lake"):
+		return _mats["_lake"]
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode specular_schlick_ggx;
+uniform sampler2D ripple : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform vec3 deep : source_color = vec3(0.07, 0.12, 0.19);
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 a = texture(ripple, wp.xz * 0.045 + TIME * vec2(0.012, 0.007)).rgb;
+	vec3 b = texture(ripple, wp.xz * 0.09 - TIME * vec2(0.009, 0.014)).rgb;
+	NORMAL_MAP = mix(a, b, 0.5);
+	NORMAL_MAP_DEPTH = 0.55;
+	ALBEDO = deep;
+	ROUGHNESS = 0.07;
+	METALLIC = 0.25;
+	SPECULAR = 0.7;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("ripple", Build.noise_tex(61, 0.06, Color.BLACK, Color.WHITE, true, 512, 3))
+	if look["time"] == "dawn":
+		m.set_shader_parameter("deep", Color(0.12, 0.16, 0.22))
+	_mats["_lake"] = m
+	return m
+
+# a rowing boat moored at the quay: a hull pointed at both ends, dark inside, a thwart and a pair of oars
+func _boat(p: Vector3, yaw: float, long := 1.0) -> void:
+	var b := Node3D.new()
+	b.position = p
+	b.rotation.y = yaw
+	b.scale = Vector3(1.0 + (long - 1.0) * 0.3, 1.0 + (long - 1.0) * 0.2, long)
+	props.add_child(b)
+	Build.box(b, Vector3(0.82, 0.34, 1.2), _m("wood"), Vector3.ZERO)
+	for e in [1.0, -1.0]:
+		var pr := PrismMesh.new()
+		pr.size = Vector3(0.82, 0.42, 0.34)
+		Build.mesh(b, pr, _m("wood"), Vector3(0, 0, e * 0.81), Vector3(e * PI / 2, 0, 0))
+	var inner := Build.box(b, Vector3(0.66, 0.04, 1.3), _m("wood_dark"), Vector3(0, 0.15, 0))
+	inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Build.box(b, Vector3(0.84, 0.05, 0.16), _m("wood"), Vector3(0, 0.19, 0.1))
+	for sx in [-0.18, 0.18]:
+		Build.box(b, Vector3(0.05, 0.04, 1.5), _m("wood"), Vector3(sx, 0.22, -0.1), Vector3(0, sx * 0.3, 0))

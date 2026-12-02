@@ -226,6 +226,8 @@ func _process(delta: float) -> void:
 
 func _decor_for(a: Dictionary) -> String:
 	var d := str(a.get("decor", ""))
+	if d == "lakefront" and str(a.get("sub", "")).begins_with("Dawn"):
+		return "lakefront_dawn"
 	if str(a.get("id", "")) == "quorl_hill":
 		return "quorl_hill"
 	if d == "" or not TileWorld.DECOR.has(d):
