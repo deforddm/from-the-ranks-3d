@@ -249,6 +249,14 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_texture = Build.noise_tex(41, 0.06, Color("#4a2e24"), Color("#6a4232"), false, 256, 3)
 			m.uv1_triplanar = true
 			m.uv1_scale = Vector3(0.35, 0.35, 0.35)
+		"scrub", "scrub2":
+			# hill scrub: gorse and heather, dark olive and brown, flecked
+			var two2 := nm == "scrub2"
+			m.albedo_texture = Build.noise_tex(63 if two2 else 64, 0.11, Color("#2a2a18") if not two2 else Color("#2e2416"), Color("#4c4a26") if not two2 else Color("#5a4428"), false, 256, 3)
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.6
+			m.roughness = 1.0
 		"leaf", "leaf2":
 			# dappled leaf: a fine noise of darker and lighter green laid to the world, two shades for the masses
 			var two := nm == "leaf2"
@@ -338,7 +346,11 @@ func _m(nm: String) -> StandardMaterial3D:
 		"pit":
 			m.albedo_color = Color("#0a0807")
 		"turf":
-			m.albedo_texture = Build.noise_tex(43, 0.04, Color("#2e3a20"), Color("#4a5230"))
+			if look.get("ground", "") == "heath":
+				m.albedo_texture = Build.noise_tex(43, 0.05, Color("#3a3824"), Color("#625c38"))
+			else:
+				m.albedo_texture = Build.noise_tex(43, 0.04, Color("#2e3a20"), Color("#4a5230"))
+			m.uv1_world_triplanar = true
 			m.uv1_triplanar = true
 			m.uv1_scale = Vector3(0.3, 0.3, 0.3)
 		"horse":
@@ -820,8 +832,9 @@ func _tile(x: int, y: int, c: String) -> void:
 		"#":
 			_wall(x, y, p, wall)
 		"1":
-			var b := Build.box(props, Vector3(T, 0.9, T), _m("turf"), p + Vector3(0, 0.45, 0))
-			b.rotation.y = rng.randf_range(-0.1, 0.1)
+			# a bank of turf: a rounded hummock of earth and grass, not a block
+			var b := Build.rock(props, p + Vector3(0, 0.15, 0), 1.2, rng.randi() % 9999, _m("turf"), 0.5)
+			b.scale = Vector3(1.0, 1.0, 1.0) * rng.randf_range(0.95, 1.1)
 			if rng.randf() < 0.5:
 				_bush(p + j + Vector3(0, 0.9, 0), 0.6)
 		"2":
@@ -1548,16 +1561,29 @@ func _quorl(p: Vector3, yaw: float) -> void:
 			wi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _bush(p: Vector3, s: float) -> void:
-	var b := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.6 * s
-	sm.height = 0.9 * s
-	sm.radial_segments = 10
-	sm.rings = 6
-	b.mesh = sm
-	b.material_override = _m("leaf" if look["ground"] != "heath" else "dry")
-	b.position = p + Vector3(0, 0.35 * s, 0)
-	props.add_child(b)
+	# a shrub is a clump: three or four rounded masses pressed together, low and wider than tall, each a shade
+	# different, so it reads as growth and not a ball
+	var heath: bool = look["ground"] == "heath"
+	var n := 3 + rng.randi() % 2
+	var a0 := rng.randf() * TAU
+	for i in n:
+		var a := a0 + i * TAU / n + rng.randf_range(-0.3, 0.3)
+		var d := 0.0 if i == 0 else rng.randf_range(0.25, 0.4) * s
+		var r := (0.5 if i == 0 else rng.randf_range(0.32, 0.42)) * s
+		var b := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = r
+		sm.height = r * 1.5
+		sm.radial_segments = 12
+		sm.rings = 7
+		b.mesh = sm
+		if heath:
+			b.material_override = _m("scrub" if rng.randf() < 0.6 else "scrub2")
+		else:
+			b.material_override = _m("leaf" if rng.randf() < 0.6 else "leaf2")
+		b.position = p + Vector3(cos(a) * d, r * 0.62, sin(a) * d)
+		b.rotation.y = rng.randf() * TAU
+		props.add_child(b)
 
 ## open country gets a real sward over its ground: thousands of small clumps of blades, one multimesh, thick on
 ## the open tiles, thin on the tracks, none in the walls, and on out past the map's edge so the plain doesn't stop
@@ -1568,8 +1594,8 @@ func _meadow_grass() -> void:
 		return
 	var heath := g == "heath"
 	var t: String = look["time"]
-	var lo := Color("#3e4a24") if not heath else Color("#463f25")
-	var hi := Color("#7a7a3c") if not heath else Color("#857246")
+	var lo := Color("#3e4a24") if not heath else Color("#4a4a28")
+	var hi := Color("#7a7a3c") if not heath else Color("#948e54")
 	if lawn:
 		# Simtal's lawn: clipped short and kept green
 		lo = Color("#2e4a22")
