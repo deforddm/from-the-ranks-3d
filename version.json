@@ -1,6 +1,6 @@
 {
-  "version": "0.64",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/fe0b051ef69e82bdb65e66eedc97f6f4ea6ecfda/FromTheRanks-windows.zip",
-  "zip_sha256": "e0e575a3ffb37c550e0cbd6a7d5ca31a79b6861c7aad04f49c8d0cb39256d1de",
-  "notes": "The Hounds of Shadow are no longer boxes: deep-chested and shaggy at the shoulder, with long muzzles, pricked ears and burning eyes"
+  "version": "0.65",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/2e31e1f167bbec2383c8d74de0a61d588666f3e2/FromTheRanks-windows.zip",
+  "zip_sha256": "dd0fb76f672065b4600e22b6477c4a12db699cceaed51599511aa12d7bf48a4e",
+  "notes": "The stone guardians are now piled, weathered boulders with moss on their shoulders and a crack of violet light down the chest, instead of purple boxes"
 }
