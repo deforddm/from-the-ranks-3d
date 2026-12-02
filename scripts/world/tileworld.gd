@@ -296,6 +296,16 @@ func _ground() -> void:
 				Build.cyl(props, 0.18, 0.2, 1.4, _m("wood_dark"), Vector3(side * (w / 2 + 0.3), -0.3, float(i)), Vector3.ZERO, 8)
 		for i in range(-int(w / 2), int(w / 2) + 1, 2):
 			Build.cyl(props, 0.18, 0.2, 1.4, _m("wood_dark"), Vector3(float(i), -0.3, h / 2 + 0.3), Vector3.ZERO, 8)
+		# boatmen's lanterns on posts along the water, so the quay reads at night
+		var posts: Array = []
+		for i in range(-int(w / 2) + 3, int(w / 2) - 1, 7):
+			posts.append(Vector3(float(i), 0, h / 2 + 0.45))
+		for i in range(-int(h / 2) + 3, int(h / 2) - 1, 7):
+			posts.append(Vector3(-w / 2 - 0.45, 0, float(i)))
+			posts.append(Vector3(w / 2 + 0.45, 0, float(i)))
+		for pp in posts:
+			Build.box(props, Vector3(0.12, 1.9, 0.12), _m("wood_dark"), pp + Vector3(0, 0.95, 0))
+			Build.lantern(props, pp + Vector3(0, 2.0, 0), 1.5 if low else 2.0, 7.5, Color(1.0, 0.72, 0.42))
 	elif look["time"] != "under" and look["time"] != "dark":
 		var out := Build.box(props, Vector3(w + 160, 0.2, h + 160), gm, Vector3(0, -0.14, 0))
 		out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

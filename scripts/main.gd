@@ -477,6 +477,9 @@ func _sync_battle(delta: float) -> void:
 	if key != world_key:
 		world_key = key
 		_build_board(bv)
+	elif world.orbit:
+		# back from a scene that slowly circled the board: square the camera up again
+		_board_cam()
 	world.orbit = false
 	var seen := {}
 	var cur_pos = null
@@ -520,6 +523,14 @@ func _sync_battle(delta: float) -> void:
 	for pt in bv.get("parts", []):
 		_spawn_parts(pt)
 
+func _board_cam() -> void:
+	# the scene before may have left the slow orbit running; the snap below must not turn it
+	world.orbit = false
+	world.cam_pitch = 1.05
+	# pull back far enough to see the whole board between the top bars and the turn panel
+	world.cam_dist = clampf(world.H * TileWorld.T * 1.3 + 2.0, 19.0, 34.0)
+	world.cam_yaw = 0.0
+
 func _build_board(bv: Dictionary) -> void:
 	var style := str(bv.get("style", ""))
 	var decor := "pale"
@@ -540,10 +551,7 @@ func _build_board(bv: Dictionary) -> void:
 	world.build(bv.get("map", []), decor, str(bv.get("title", "")), dark)
 	world.low = false
 	world.visible = true
-	world.cam_pitch = 1.05
-	# pull back far enough to see the whole board between the top bars and the turn panel
-	world.cam_dist = clampf(world.H * TileWorld.T * 1.3 + 2.0, 19.0, 34.0)
-	world.cam_yaw = 0.0
+	_board_cam()
 	world.cam.make_current()
 	# a fight needs to be readable: lift the dark a little on the board
 	world.env.ambient_light_energy += 0.12
