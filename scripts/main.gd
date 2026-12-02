@@ -1134,6 +1134,10 @@ const SCENE_SETS := {
 		"#.......#",
 		"#.....8.#",
 		"#########"]},
+	# the Fete's scenes are set on the estate's own maps, wherever the squad happens to be standing when they play
+	"fete_hall": {"decor": "estate_terrace", "area": "simtal_terrace"},
+	"fete_garden": {"decor": "estate_night", "area": "simtal_garden"},
+	"garden_storm": {"decor": "estate_storm", "area": "simtal_garden"},
 }
 var tent_set: TentSet
 
@@ -1168,8 +1172,18 @@ func _sync_scene(_delta: float) -> void:
 			Sfx.ambience("wind")
 			return
 		if SCENE_SETS.has(kind):
-			_build_set(SCENE_SETS[kind])
-			return
+			var set_: Dictionary = SCENE_SETS[kind].duplicate()
+			if set_.has("area"):
+				var src = st.plain(st.I.prop(st.I.prop(st.g("AREAS"), set_["area"]), "map")) if st.g("AREAS") != null else null
+				var st0 = st.plain(st.I.prop(st.I.prop(st.g("AREAS"), set_["area"]), "start")) if st.g("AREAS") != null else null
+				if src is Array and not src.is_empty():
+					set_["map"] = src
+					set_["at"] = [_num(st0["x"]), _num(st0["y"])] if st0 is Dictionary else [src[0].length() / 2, src.size() / 2]
+			if str(st.plain(st.run("__sceneSub"))).to_lower().contains("dawn") and str(set_["decor"]).begins_with("estate"):
+				set_["decor"] = "estate_dawn"
+			if set_.has("map"):
+				_build_set(set_)
+				return
 		if a.is_empty():
 			return
 		_area = a

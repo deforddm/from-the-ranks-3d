@@ -114,6 +114,12 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 func center() -> Vector3:
 	return Vector3(0, 0, 0)
 
+## the map's character at a tile, or a space off the edge
+func _cell(x: int, y: int) -> String:
+	if y < 0 or y >= H or x < 0 or x >= W:
+		return " "
+	return str(map[y])[x]
+
 func tile_pos(x: float, y: float) -> Vector3:
 	return Vector3((x - (W - 1) / 2.0) * T, 0, (y - (H - 1) / 2.0) * T)
 
@@ -554,7 +560,8 @@ func _light() -> void:
 				sm.ground_horizon_color = Color("#4a4048")
 				env.ambient_light_energy = 0.62
 				env.fog_light_color = Color("#7a6268")
-				env.fog_density = 0.012
+				# thin, like the day's: any thicker and the pink haze washes the whole board pale
+				env.fog_density = 0.005
 			"night":
 				sm.sky_top_color = Color("#06080f")
 				sm.sky_horizon_color = Color("#1e2232")
@@ -871,6 +878,13 @@ func _tile(x: int, y: int, c: String) -> void:
 				Build.box(props, Vector3(1.8, 0.2, 0.2), _m("wood"), p + Vector3(0, 2.0, 0.6))
 			else:
 				_tree(p + j, false)
+				if decor == "estate_night":
+					# the Fete's lanterns hung in the trees, like little lit rooms
+					for k in 2:
+						var a := rng.randf() * TAU
+						var lp := p + j + Vector3(cos(a) * 1.45, 1.9 + k * 0.3, sin(a) * 1.45)
+						Build.box(props, Vector3(0.02, 0.4, 0.02), _m("rope"), lp + Vector3(0, 0.3, 0))
+						Build.lantern(props, lp, 0.9, 5.0, Color(1.0, 0.72, 0.42) if k == 0 else Color(1.0, 0.55, 0.35))
 		"A":
 			if wall == "hedge" or decor.begins_with("estate"):
 				_tree(p + j, false, 0.7)
@@ -934,12 +948,38 @@ func _tile(x: int, y: int, c: String) -> void:
 			props.add_child(hn)
 			_hedge(hn, 1.4, 0.8)
 		"f":
-			Build.cyl(props, 0.95, 1.0, 0.5, _m("flag"), p + Vector3(0, 0.25, 0), Vector3.ZERO, 20)
-			Build.cyl(props, 0.85, 0.85, 0.52, _m("water"), p + Vector3(0, 0.27, 0), Vector3.ZERO, 20)
-			Build.cyl(props, 0.12, 0.16, 1.4, _m("flag"), p + Vector3(0, 0.7, 0), Vector3.ZERO, 10)
+			# a block of fountain tiles is one fountain: built once, from its top-left tile, across the whole block
+			if _cell(x - 1, y) == "f" or _cell(x, y - 1) == "f":
+				return
+			var fw := 1
+			while _cell(x + fw, y) == "f":
+				fw += 1
+			var fh := 1
+			while _cell(x, y + fh) == "f":
+				fh += 1
+			var fc := p + Vector3((fw - 1) * T / 2.0, 0, (fh - 1) * T / 2.0)
+			var fr := minf(fw, fh) * T * 0.47
+			if fr < T * 0.6:
+				Build.cyl(props, 0.95, 1.0, 0.5, _m("flag"), p + Vector3(0, 0.25, 0), Vector3.ZERO, 20)
+				Build.cyl(props, 0.85, 0.85, 0.52, _m("water"), p + Vector3(0, 0.27, 0), Vector3.ZERO, 20)
+				Build.cyl(props, 0.12, 0.16, 1.4, _m("flag"), p + Vector3(0, 0.7, 0), Vector3.ZERO, 10)
+				return
+			# a wide basin with a lip, a stem, an upper bowl, and a little spire the water falls from
+			Build.cyl(props, fr, fr + 0.08, 0.55, _m("flag"), fc + Vector3(0, 0.275, 0), Vector3.ZERO, 32)
+			Build.cyl(props, fr - 0.16, fr - 0.16, 0.57, _m("water"), fc + Vector3(0, 0.29, 0), Vector3.ZERO, 32)
+			Build.cyl(props, 0.28, 0.4, 1.3, _m("flag"), fc + Vector3(0, 0.95, 0), Vector3.ZERO, 14)
+			Build.cyl(props, 0.95, 0.35, 0.3, _m("flag"), fc + Vector3(0, 1.7, 0), Vector3.ZERO, 24)
+			Build.cyl(props, 0.82, 0.82, 0.32, _m("water"), fc + Vector3(0, 1.72, 0), Vector3.ZERO, 24)
+			Build.cyl(props, 0.06, 0.14, 0.9, _m("flag"), fc + Vector3(0, 2.2, 0), Vector3.ZERO, 10)
 		"w":
 			var po := Build.box(props, Vector3(T, 0.05, T), _m("water"), p + Vector3(0, -0.02, 0))
 			po.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if decor.begins_with("estate"):
+				# an ornamental pond: a dressed stone kerb round its edge
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					if _cell(x + d.x, y + d.y) != "w":
+						var along: bool = d.y != 0
+						Build.box(props, Vector3(T + 0.3 if along else 0.3, 0.22, 0.3 if along else T + 0.3), _m("flag"), p + Vector3(d.x * (T / 2.0), 0.11, d.y * (T / 2.0)))
 		"p":
 			var pl := Build.box(props, Vector3(T * 0.95, 0.12, T * 0.7), _m("plank"), p + Vector3(0, 0.06 if wall != "void" else -0.02, 0), Vector3(0, rng.randf_range(-0.05, 0.05), 0))
 			pl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
