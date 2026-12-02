@@ -1,6 +1,6 @@
 {
-  "version": "0.7",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/bc9cf537e5f832f1050a7a628ae4f29699500aed/FromTheRanks-windows.zip",
-  "zip_sha256": "7a530e7515c27c21c495aa085c62be2dac3721fc58e580cc3e2fc102a1d10419",
-  "notes": "Dark fight boards get a soft light so the far rows read, words that land on the same soldier stack instead of overlapping, and text boxes always fit their words."
+  "version": "0.8",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1993aea8db259a99ee4bacfd2e2566e6fe96ee94/FromTheRanks-windows.zip",
+  "zip_sha256": "21c24a270947d0fdbff548420ace03746a0bd40f609bfd0f089c19f0dfd7d961",
+  "notes": "Soldiers stand a little larger on the fight board, rocks inside the board sit lower so no one hides behind them, and fight words rise from chest height instead of covering names."
 }
