@@ -1,6 +1,6 @@
 {
-  "version": "0.34",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/3ffef2d47ac996738c93ddc04bc0ba9a2eb27961/FromTheRanks-windows.zip",
-  "zip_sha256": "f4d4f8cbb4dffd72d964b2a33e898ef4bed120e016cc5a2f6d2063f5873f74b7",
-  "notes": "Every scene in Book One now has a setting of its own. The Rhivi barrow is a low dry-stone chamber with its empty slab; the Andii and the glass circle play at night on the plain, the grey morning after at dawn, the hounds on the night hills, and the Fete's streets and the garden after the fight where they happen. The squad also stands on open floor in these scenes, never inside a wall."
+  "version": "0.35",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/085e41b1bfbe7b8dfa27c82ed0345452dc7cd8e5/FromTheRanks-windows.zip",
+  "zip_sha256": "de6ff11ba334d055aa9867f9f169044671717b9433143bd47690623a982336da",
+  "notes": "The Rhivi Plain and the hills now have real grass growing over them: thousands of blades, thick on open ground, thin on the tracks, running on past the edge of the map, and catching the moon at night. The fights in tall grass finally have some."
 }
