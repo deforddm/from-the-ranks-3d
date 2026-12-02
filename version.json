@@ -1,6 +1,6 @@
 {
-  "version": "0.25",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/5351741535cdd6b4f067fde468ddfd87e3287df3/FromTheRanks-windows.zip",
-  "zip_sha256": "7bbeb047a2db674a008671b18c0136d309a4efe3bf846112d27f2fca215aa265",
-  "notes": "The plains and the Gadrobi Hills have real grass and heath now: patches of green and dry grass, worn earth and bracken, instead of flat sand."
+  "version": "0.26",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f08fb63bfb628a9a632a1356575c7eaf5d8b57d6/FromTheRanks-windows.zip",
+  "zip_sha256": "58c316ba81a617d24e68af1686472b53e1f6b950aa5712129bc60dece223a27c",
+  "notes": "Fights in the Gadrobi Hills now take place among grassed barrow mounds instead of boulders."
 }
