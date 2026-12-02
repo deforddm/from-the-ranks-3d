@@ -1,6 +1,6 @@
 {
-  "version": "0.71",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1c359b28c9b6a174a0a0fde615577caf0b9d6f76/FromTheRanks-windows.zip",
-  "zip_sha256": "3bcf73195d6834263e14123e6b7f344270810040efcde47d0e4a8221d3e5952c",
-  "notes": "Fires burn as soft flames everywhere instead of stacks of glowing squares, the inn's hearth has a real firebox with logs and coals, and robes start under the belt"
+  "version": "0.72",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/30eb793edb556a63f077e24507043a980842c887/FromTheRanks-windows.zip",
+  "zip_sha256": "c43b1a0c892563227d625338c129131a9428aa1987482c71a1fd89f05acffd5b",
+  "notes": "Rooms are furnished: a woven rug on the boards, one before the inn's hearth, and a candle burning on a nightstand by the bed"
 }
