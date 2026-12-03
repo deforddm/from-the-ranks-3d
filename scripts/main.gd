@@ -1049,7 +1049,15 @@ func _spawn_fx(fx: Dictionary) -> void:
 			lb.pixel_size = (0.00115 if bool(fx.get("big")) else 0.00085) if is_num else 0.0007
 			lb.font_size = 40
 			lb.outline_size = 10
-			lb.modulate = Looks.col(fx.get("col"), Color("#f0e0c0"))
+			var fc := Looks.col(fx.get("col"), Color("#f0e0c0"))
+			if fc.get_luminance() < 0.5:
+				# a dark colour (a warren's purple, a shadow's grey) vanishes on dark stone: lift it, keep its hue
+				fc = fc.lerp(Color.WHITE, clampf(0.62 - fc.get_luminance(), 0.2, 0.55))
+			lb.modulate = fc
+			lb.outline_modulate = Color(0.04, 0.03, 0.03, 1)
+			# a word in the air prints over the name tags, never under them
+			lb.render_priority = 5
+			lb.outline_render_priority = 4
 			# words landing on the same tile together stack instead of printing over each other
 			var now := Time.get_ticks_msec()
 			var n := 0
