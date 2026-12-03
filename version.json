@@ -1,6 +1,6 @@
 {
-  "version": "1.17",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/c9185859a7e7bee175e8489395b127f142e2d634/FromTheRanks-windows.zip",
-  "zip_sha256": "4a7f48aa8cdf9ca682d20fef67664fea8973618053287f8ff854464fec77f9cd",
-  "notes": "Darujhistan's streets mix grey slate roofs in with the red tile."
+  "version": "1.18",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/787092fe8d4568c832dacad1af4b30953254b3f9/FromTheRanks-windows.zip",
+  "zip_sha256": "bf5570d7a79f59591a6fc96d245abbe73b9134b0d6ef9f94e54b93b1f79f795d",
+  "notes": "The Lakefront goodbyes now happen at dawn, the morning after the Fete, instead of at night."
 }
