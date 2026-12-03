@@ -194,6 +194,12 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_texture = Build.noise_tex(36, 0.05, Color("#3a2620"), Color("#5c3a2c"), false, 256, 3)
 			m.uv1_scale = Vector3(1, 1, 1)
 			m.uv1_triplanar = true
+		"tallgrass":
+			# a stand of tall grass on a fight board: greener and more golden than the plain round it, so the square reads
+			m.albedo_texture = Build.noise_tex(38, 0.09, Color("#7a7034"), Color("#b0a050"), false, 256, 3)
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE * 0.5
 		"roof_slate":
 			# slate and old lead: some of the city's roofs are grey, so a street of houses isn't one tile-red mass
 			m.albedo_texture = Build.noise_tex(37, 0.05, Color("#26272a"), Color("#43403e"), false, 256, 3)
@@ -1664,7 +1670,13 @@ func _tile(x: int, y: int, c: String) -> void:
 			st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if rng.randf() < 0.4:
 			Build.box(props, Vector3(0.16, 0.09, 0.12), _m("stone"), sp + Vector3(0.35, 0.045, -0.2), Vector3(0.2, rng.randf() * TAU, 0.1))
-	if c == "," and look["ground"] in ["grass", "heath"] and rng.randf() < 0.6:
+	if c == "," and look["ground"] in ["grass", "heath"] and low:
+		# on a fight board a marked square is tall grass the fight can see: a stand of clumps over the whole square,
+		# taller than the plain's tufts, still well below a man's knee so no one is hidden in it
+		for k in 9:
+			var gp := p + Vector3((float(k % 3) - 1.0) * 0.6 + rng.randf_range(-0.18, 0.18), 0, (float(k / 3) - 1.0) * 0.6 + rng.randf_range(-0.18, 0.18))
+			_tuft(gp, 2.0, "tallgrass", 2.6)
+	elif c == "," and look["ground"] in ["grass", "heath"] and rng.randf() < 0.6:
 		_tuft(p + j)
 	if c == "," and look["ground"] == "cobble" and low and not dock:
 		# on a city board a marked square is spilled straw, swept into a loose bed, and in a stable yard a trough
@@ -2780,18 +2792,18 @@ func _bank_height(wv: PackedVector3Array, q: Vector3) -> float:
 	return max(0.0, best - 0.06)
 
 ## a clump of thin dry blades fanning out from one root, not fat spikes
-func _tuft(p: Vector3) -> void:
-	var n := rng.randi_range(5, 7)
+func _tuft(p: Vector3, tall := 1.0, mat := "dry", thick := 1.0) -> void:
+	var n := rng.randi_range(5, 7) if thick <= 1.0 else rng.randi_range(8, 11)
 	var a0 := rng.randf() * TAU
 	for i in n:
 		var a := a0 + TAU * i / n + rng.randf_range(-0.3, 0.3)
-		var h := rng.randf_range(0.18, 0.38)
+		var h := rng.randf_range(0.18, 0.38) * tall
 		var lean := rng.randf_range(0.25, 0.6)
 		var dir := Vector3(cos(a), 0, sin(a))
 		# tilt the blade's tip out along dir, its root staying at the clump's heart
 		var rot := Vector3(dir.z * lean, 0, -dir.x * lean)
 		var mid := p + dir * (sin(lean) * h / 2 + 0.02) + Vector3(0, cos(lean) * h / 2, 0)
-		var bl := Build.cyl(props, 0.0, 0.014, h, _m("dry" if look["time"] != "night" else "tuft_night"), mid, rot, 3)
+		var bl := Build.cyl(props, 0.0, 0.014 * thick, h, _m(mat if look["time"] != "night" else "tuft_night"), mid, rot, 3)
 		bl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _tree(p: Vector3, dead: bool, s := 1.0) -> void:
