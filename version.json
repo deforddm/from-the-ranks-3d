@@ -1,6 +1,6 @@
 {
-  "version": "0.89",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/69a66d989a035b8a05043ede1d141d9ad7b3faad/FromTheRanks-windows.zip",
-  "zip_sha256": "26a084451b060fcd13fc46e5b2d0440ed227a7d733ef6d5abb9f317e0810e44a",
-  "notes": "Words that pop up in a fight in a dark colour, like \"turned\" from Mockra's Whisper, are lifted so they read against the stone, and they always print over the name tags instead of under them."
+  "version": "0.90",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/e74e6fa97fbbeda577aba05f65e85f592c93ea4f/FromTheRanks-windows.zip",
+  "zip_sha256": "4cea056a92afe3d9709180071af42e23b6b92d1263b3af5e7cef0a0c92b42bfa",
+  "notes": "The Lakefront the morning after the Fete is lit at dawn, the way the story tells it, instead of in the middle of the night."
 }
