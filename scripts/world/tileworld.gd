@@ -20,6 +20,8 @@ const DECOR := {
 	"city_dusk": {"ground": "cobble", "time": "dusk", "wall": "house"},
 	"city_night": {"ground": "cobble", "time": "night", "wall": "house"},
 	"roof_night": {"ground": "roof", "time": "night", "wall": "void"},
+	"roof_dawn": {"ground": "roof", "time": "dawn", "wall": "void"},
+	"city_day": {"ground": "cobble", "time": "day", "wall": "house"},
 	"hills": {"ground": "heath", "time": "day", "wall": "crag"},
 	"hills_dusk": {"ground": "heath", "time": "dusk", "wall": "crag"},
 	"hills_night": {"ground": "heath", "time": "night", "wall": "crag"},
@@ -940,13 +942,16 @@ func _ground() -> void:
 			if absf(p.x) < w / 2 + 2 and absf(p.z) < h / 2 + 2:
 				continue
 			_far_house(p + Vector3(0, -0.4, 0), rng.randf_range(3, 6), rng.randf_range(3.5, 7.0), rng.randf_range(3, 6))
-			if rng.randf() < 0.5:
+			# lit windows below are a night thing: at dawn the city under the roofs is grey and waking
+			if look["time"] == "night" and rng.randf() < 0.5:
 				var l := OmniLight3D.new()
 				l.light_color = Color("#ffb060")
 				l.light_energy = 1.4
 				l.omni_range = 7
 				l.position = p + Vector3(0, 5, 0)
 				props.add_child(l)
+		if look["time"] != "night":
+			return
 		# the blue haze: gas-lit streets glow up between the roofs
 		for i in 8:
 			var a := TAU * i / 8.0 + rng.randf_range(-0.2, 0.2)
@@ -2352,7 +2357,7 @@ func _vault_pipes() -> void:
 
 # the places in Darujhistan, where the street lamps burn the city's blue gas
 func _daru() -> bool:
-	return decor.begins_with("city") or decor.begins_with("lakefront") or decor.begins_with("estate") or decor == "roof_night"
+	return decor.begins_with("city") or decor.begins_with("lakefront") or decor.begins_with("estate") or decor.begins_with("roof")
 
 # a Darujhistan gas lamp: an iron post on a plinth, a glass lantern on top with the blue flame hissing in it
 func _gaslamp(p: Vector3) -> void:

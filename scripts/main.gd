@@ -264,7 +264,7 @@ func _ambience(decor: String) -> void:
 		Sfx.ambience("tunnel")
 	elif decor == "dark" or t == "under":
 		Sfx.ambience("dark")
-	elif decor.begins_with("city") or decor.begins_with("estate") or decor.begins_with("lakefront") or decor == "roof_night":
+	elif decor.begins_with("city") or decor.begins_with("estate") or decor.begins_with("lakefront") or decor.begins_with("roof"):
 		Sfx.ambience("tent")
 	else:
 		Sfx.ambience("wind")
@@ -1368,7 +1368,7 @@ const SCENE_DECOR := {
 	"plain": "plain", "plain_dusk": "plain_dusk", "plain_night": "plain_night",
 	"hills": "hills", "hills_dusk": "hills_dusk", "hills_night": "hills_night",
 	"hills_puppet": "hills_dusk", "hills_rent": "hills_night",
-	"city_street": "city_dusk", "city_dusk": "city_dusk", "city_day": "city_dusk",
+	"city_street": "city_dusk", "city_dusk": "city_dusk", "city_day": "city_day",
 	"alley_night": "city_night", "lakefront_dawn": "lakefront_dawn",
 	"roof_night": "roof_night", "roof_andii": "roof_night", "roof": "roof_night", "roof_shapes": "roof_night",
 	"fete_street": "city_night", "fete_street_night": "city_night", "fete_hall": "estate_terrace", "fete_garden": "estate_night",
@@ -1486,7 +1486,7 @@ func _sync_scene(_delta: float) -> void:
 		if str(st.plain(st.run("__sceneSub"))).to_lower().contains("dawn"):
 			# a scene set at dawn gets dawn light, not the night look of the place
 			var base := over if over != "" else _decor_for(a)
-			for pre in ["estate", "lakefront", "city", "plain", "hills"]:
+			for pre in ["estate", "lakefront", "city", "plain", "hills", "roof"]:
 				if base.begins_with(pre):
 					over = pre + "_dawn"
 					break
