@@ -1080,6 +1080,8 @@ func _spawn_fx(fx: Dictionary) -> void:
 			var tw := create_tween()
 			tw.tween_property(lb, "position:y", y0 + 0.55, 1.3)
 			tw.parallel().tween_property(lb, "modulate:a", 0.0, 0.8).set_delay(0.5)
+			# the outline fades with it, or a dark ghost of the word hung on after the word itself had gone
+			tw.parallel().tween_property(lb, "outline_modulate:a", 0.0, 0.6).set_delay(0.5)
 			tw.tween_callback(lb.queue_free)
 			var t := str(fx.get("txt", ""))
 			if t.begins_with("-") or t.is_valid_int():
