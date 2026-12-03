@@ -1020,7 +1020,28 @@ func _highlights(bv: Dictionary) -> void:
 	for f in bv.get("fires", []):
 		Build.fire(_hl, world.tile_pos(_num(f["x"]), _num(f["y"])))
 	for s in bv.get("smoke", []):
-		_quad(world.tile_pos(_num(s["x"]), _num(s["y"])) + Vector3(0, 0.9, 0), Color(0.6, 0.6, 0.62, 0.45), 1.0)
+		# smoke and dust: a few soft rounded puffs hanging over the tile, not a flat grey slab in the air
+		var sp := world.tile_pos(_num(s["x"]), _num(s["y"]))
+		var r := RandomNumberGenerator.new()
+		r.seed = hash(Vector2i(int(_num(s["x"])), int(_num(s["y"]))))
+		var sm := StandardMaterial3D.new()
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.albedo_color = Color(0.58, 0.53, 0.46, 0.15)
+		sm.cull_mode = BaseMaterial3D.CULL_BACK
+		for k in 5:
+			var pm := SphereMesh.new()
+			var rad := r.randf_range(0.6, 0.95)
+			pm.radius = rad
+			pm.height = rad * 1.4
+			pm.radial_segments = 12
+			pm.rings = 6
+			var mi := MeshInstance3D.new()
+			mi.mesh = pm
+			mi.material_override = sm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = sp + Vector3(r.randf_range(-0.5, 0.5), r.randf_range(0.5, 1.4), r.randf_range(-0.5, 0.5))
+			_hl.add_child(mi)
 	for s in bv.get("stakes", []):
 		Build.box(_hl, Vector3(0.15, 1.2, 0.15), Build.mat("wood_dark"), world.tile_pos(_num(s["x"]), _num(s["y"])) + Vector3(0, 0.6, 0))
 
