@@ -1,6 +1,6 @@
 {
-  "version": "1.25",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/bfd6124c4d097f289125f88546435955a0dd8ba3/FromTheRanks-windows.zip",
-  "zip_sha256": "2b271ad017383ef9c608ae9e223b55086a1296fb36c5935eab597a60d0b86cf5",
-  "notes": "Evening city fights, like the Gadrobi crossing, are no longer washed in one flat pink: roofs, walls and street stand apart again."
+  "version": "1.26",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d1d701913259d247f261ec8dee5dbe014b42f5de/FromTheRanks-windows.zip",
+  "zip_sha256": "e7c3e38daeb7e503fea13fc4d553661b4f6364d36676ad2572291f640fdf708f",
+  "notes": "Fights on the Lakefront quay now have a row of warehouses with lit windows along the far side, instead of an empty paved field running off into the dark."
 }
