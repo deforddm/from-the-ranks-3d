@@ -1,6 +1,6 @@
 {
-  "version": "1.00",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/2c5b3f8e02ad6330bddd86f99e906c087fed0fe3/FromTheRanks-windows.zip",
-  "zip_sha256": "b4b2ca686e978c9cf62d63a796703b456f879d0223e6d9236b7aa52912e0faa5",
-  "notes": "When a long passage pushes its choices below the edge of the story panel, a small More below tab now shows; click it (or scroll) to reach them."
+  "version": "1.01",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/3c630862cdc06896fa509ca81a20baaf44ba7ddb/FromTheRanks-windows.zip",
+  "zip_sha256": "829be951fdb88a6c2ec971969730a79563041edf0d81062f2537dafaaa737426",
+  "notes": "Name tags of soldiers standing side by side no longer drift over each other. The fight grid now shows on dusk grass and night ground. Combat words that can't rise clear of a name step to the side or below instead, and never slip under the turn panel."
 }
