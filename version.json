@@ -1,6 +1,6 @@
 {
-  "version": "1.13",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/3eb4d09cc2c4a1d5f9895488940c761288614444/FromTheRanks-windows.zip",
-  "zip_sha256": "ecaf88380ccc526f3051139d2cfce5d2b7b90c01daf3247c2f03c506d55dcd4a",
-  "notes": "The Worry Gate fight in chapter 7 now happens in morning daylight, and the city's gas lamps are turned down by day."
+  "version": "1.14",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f16b9e9ab1d8c4d28ba725615a33ed8de7c5d577/FromTheRanks-windows.zip",
+  "zip_sha256": "4966d9d7a3ff5393cf3d35c9b946b3ebcea694813b99b0b17a3f54d6ed2bc8f4",
+  "notes": "Street fights in the city now sit among rooftops that go on past the street, not on an empty paved field."
 }
