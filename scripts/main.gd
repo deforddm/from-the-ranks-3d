@@ -808,7 +808,8 @@ func _declutter_tags(delta: float) -> void:
 		for nm in ["bg", "fg"]:
 			var bar: MeshInstance3D = tag.get_node(nm)
 			var q: QuadMesh = bar.mesh
-			q.center_offset.y = cur * 0.00036
+			# the name grows with the figure's scale on the board and the bar does not, so the bar's step is scaled to match
+			q.center_offset.y = cur * 0.00036 * tag.global_transform.basis.get_scale().y
 	# words in the air (damage, "miss", "steady") go above the name tags and above each other. Settled here every frame,
 	# not once when they appear, because soldiers step, tags lift and the camera eases while a word is still rising.
 	# The oldest word keeps its place; each newer one steps up until it sits clear.
@@ -1038,7 +1039,7 @@ func _unit_label(f: Node3D, u: Dictionary) -> void:
 	var fg: MeshInstance3D = tag.get_node("fg")
 	var q: QuadMesh = fg.mesh
 	q.size = Vector2(maxf(0.0001, fr * BAR_W), BAR_H)
-	q.center_offset = Vector3(-(1.0 - fr) * BAR_W / 2.0, float(tag.get_meta("lift", 0.0)) * 0.00036, 0.0001)
+	q.center_offset = Vector3(-(1.0 - fr) * BAR_W / 2.0, float(tag.get_meta("lift", 0.0)) * 0.00036 * (tag.global_transform.basis.get_scale().y if tag.is_inside_tree() else 1.0), 0.0001)
 	var marks := ""
 	for kv in [["burn", "burning"], ["rime", "rimed"], ["veil", "veiled"], ["dazzle", "dazzled"]]:
 		if bool(u.get(kv[0])):
