@@ -1,6 +1,6 @@
 {
-  "version": "0.85",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/97f9fe8420f581b5e7c54b371b2be29baa75eb95/FromTheRanks-windows.zip",
-  "zip_sha256": "8a5b8a11d6e38bdde3aab29ad5e8754b9815b4a341f188b2d95b6f9afcae43db",
-  "notes": "Watching the AI: after you take over, a Hand back to the AI button (or the T key) gives the squad back and it plays on from where you left it. The AI now always lets Tuft draw from the Deck and takes Tattersail's Fold. In battle, slain shades sink and thin away instead of lingering, and name tags in a crowd sit far enough apart to read."
+  "version": "0.86",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/c58af63f0cf853b70b3196e42efe9a77b87e42f5/FromTheRanks-windows.zip",
+  "zip_sha256": "d0678930098589af7a85f0cb17d19f4e997dbcdecb17ded4a744ebeb19dc735a",
+  "notes": "Fourteen fights that were drawn as a rock cave now stand where the story puts them: the camp fights at night in the Pale camp, the burial chamber in the barrow, the city yards in the streets, the vat-house in a stone cellar, the manor fights on the estate and the long pier on the lakefront. At Pell's wagon, his wagons stand in a line with one lantern swinging off the tailboard."
 }
