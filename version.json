@@ -1,6 +1,6 @@
 {
-  "version": "1.14",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/f16b9e9ab1d8c4d28ba725615a33ed8de7c5d577/FromTheRanks-windows.zip",
-  "zip_sha256": "4966d9d7a3ff5393cf3d35c9b946b3ebcea694813b99b0b17a3f54d6ed2bc8f4",
-  "notes": "Street fights in the city now sit among rooftops that go on past the street, not on an empty paved field."
+  "version": "1.15",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1e42c221c0beb289f5ac0c3d7c0a6005f2d3bb90/FromTheRanks-windows.zip",
+  "zip_sha256": "4dded7fe627af3a897e14d70f841c504cd4da0bc4b5b3b19a62c5ef5a85244a7",
+  "notes": "The title screen no longer has a wagon poking into the bottom of the picture."
 }
