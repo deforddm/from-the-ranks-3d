@@ -1,6 +1,6 @@
 {
-  "version": "1.23",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/7a1817624411919dc27fc433cc9738c82f6a1055/FromTheRanks-windows.zip",
-  "zip_sha256": "f04dcb9151afc83f63bddf97b65522be5e64b9db31bd1e26a602cb1aa4815b1a",
-  "notes": "The next-round marker in the fight turn bar is now a clear brass tag. Fixed a hidden error behind the painted crate lid in chapter 3."
+  "version": "1.24",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/7653f418b90e3edb153e991f783f7c57f0878185/FromTheRanks-windows.zip",
+  "zip_sha256": "c33aab54b0dd2f6dceadd1ed34af29af91357c6afd89cf80cf35b27d43182c01",
+  "notes": "The squad sheet shows its Pack, Journal and Deeds tabs again; it had been showing a broken tab."
 }
