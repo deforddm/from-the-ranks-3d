@@ -640,6 +640,13 @@ func _sync_battle(delta: float) -> void:
 			_units.erase(k)
 	if cur_pos != null:
 		# keep the whole board in view; drift only a little toward whoever is acting
+		if _board_settle:
+			# the fight opens with the whole board already framed, not a few seconds of the camera pulling back to find it
+			_board_settle = false
+			for i in 120:
+				_fit_board(0.1)
+				world.cam_focus = Vector3(cur_pos.x * 0.2, 0, _board_off)
+				world.cam_place(10.0)
 		_fit_board(delta)
 		world.cam_focus = world.cam_focus.lerp(Vector3(cur_pos.x * 0.2, 0, _board_off), clampf(delta * 2.5, 0, 1))
 	_declutter_tags(delta)
@@ -877,6 +884,8 @@ const FLOAT_SPOTS := [Vector2(0, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0, 2
 func lb_row() -> float:
 	return 40.0 * 1.55 * 0.00036
 
+var _board_settle := false
+
 func _board_cam() -> void:
 	# the scene before may have left the slow orbit running; the snap below must not turn it
 	world.orbit = false
@@ -885,6 +894,7 @@ func _board_cam() -> void:
 	world.cam_dist = clampf(world.H * TileWorld.T * 1.36 + 2.0, 19.0, 36.0)
 	world.cam_yaw = 0.0
 	_board_off = 0.0
+	_board_settle = true
 
 ## fights the book gives no ground style: where each really happens, so only the sapper tunnels are caves.
 ## "area:x" takes the ground of the place the squad is standing in, x when there is none.
