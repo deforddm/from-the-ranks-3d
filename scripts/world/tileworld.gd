@@ -2145,7 +2145,7 @@ func _house(p: Vector3, h0: float) -> void:
 			var out := Vector3(sin(a), 0, cos(a))
 			var lp := p + out * (T / 2 + 0.35) + Vector3(0, 2.1, 0)
 			var br := Build.box(props, Vector3(0.05, 0.05, 0.4), _m("iron"), p + out * (T / 2 + 0.17) + Vector3(0, 2.35, 0), Vector3(0, a, 0))
-			var ll := Build.lantern(props, lp, 1.1 if night else 0.3, 6.5, Color(0.42, 0.62, 1.0))
+			var ll := Build.lantern(props, lp, 1.1 if night else (0.0 if look["time"] == "day" else 0.3), 6.5, Color(0.42, 0.62, 1.0))
 			# the wall lamp comes down with the house when it sinks, so it never hangs in the air
 			hn.set_meta("lamp", [br, ll.get_parent() if ll.get_parent() != props else ll])
 
@@ -2393,7 +2393,10 @@ func _gaslamp(p: Vector3) -> void:
 	var night: bool = look["time"] in ["night", "dusk", "dark"]
 	var l := OmniLight3D.new()
 	l.light_color = Color(0.45, 0.66, 1.0)
-	l.light_energy = 1.9 if night else 0.6
+	# the gas is turned down by day: the flame in the glass only, nothing thrown on the street
+	l.light_energy = 1.9 if night else (0.0 if look["time"] == "day" else 0.6)
+	if look["time"] == "day":
+		glass.emission_energy_multiplier = 0.35
 	l.omni_range = 8.5
 	l.shadow_enabled = true
 	l.position = Vector3(0, 3.0, 0)

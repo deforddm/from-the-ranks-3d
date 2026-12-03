@@ -959,6 +959,9 @@ func _build_board(bv: Dictionary) -> void:
 		var a := _get_area()
 		if not a.is_empty():
 			decor = _decor_for(a)
+	# the Worry Gate fight in the last chapter is the morning after the Fete: daylight, not the city's dusk
+	if str(bv.get("title", "")) == "The Worry Gate" and decor == "city_dusk" and not dark:
+		decor = "city_day"
 	if dark and decor in ["plain", "plain_road", "hills", "pale", "city_dusk"]:
 		decor = {"plain": "plain_night", "plain_road": "plain_night", "hills": "hills_night", "pale": "camp_night", "city_dusk": "city_night"}[decor]
 	world.low = true
