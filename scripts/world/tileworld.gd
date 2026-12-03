@@ -1670,8 +1670,7 @@ func _tile(x: int, y: int, c: String) -> void:
 		# what a street gathers: a scatter of straw off a cart, a lost sett, a rag
 		var sp := p + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
 		for k in rng.randi_range(5, 9):
-			var st := Build.box(props, Vector3(rng.randf_range(0.18, 0.34), 0.012, 0.014), _m("straw"), sp + Vector3(rng.randf_range(-0.25, 0.25), 0.01 + k * 0.003, rng.randf_range(-0.25, 0.25)), Vector3(0, rng.randf() * TAU, 0))
-			st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_straw(Vector3(rng.randf_range(0.18, 0.34), 0.012, 0.014), sp + Vector3(rng.randf_range(-0.25, 0.25), 0.01 + k * 0.003, rng.randf_range(-0.25, 0.25)), Vector3(0, rng.randf() * TAU, 0))
 		if rng.randf() < 0.4:
 			Build.box(props, Vector3(0.16, 0.09, 0.12), _m("stone"), sp + Vector3(0.35, 0.045, -0.2), Vector3(0.2, rng.randf() * TAU, 0.1))
 	if c == "," and look["ground"] in ["grass", "heath"] and low:
@@ -1686,8 +1685,7 @@ func _tile(x: int, y: int, c: String) -> void:
 		# on a city board a marked square is spilled straw, swept into a loose bed, and in a stable yard a trough
 		for k in rng.randi_range(80, 110):
 			var sp2 := p + Vector3(rng.randf_range(-0.85, 0.85), 0.012 + rng.randf() * 0.02, rng.randf_range(-0.85, 0.85))
-			var st2 := Build.box(props, Vector3(rng.randf_range(0.2, 0.4), 0.018, 0.024), _m("straw"), sp2, Vector3(0, rng.randf() * TAU, 0))
-			st2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_straw(Vector3(rng.randf_range(0.2, 0.4), 0.018, 0.024), sp2, Vector3(0, rng.randf() * TAU, 0))
 		if _area.contains("stable") and ch(x + 1, y) == ",":
 			var tp := p + Vector3(T / 2, 0, -0.55)
 			Build.box(props, Vector3(1.6, 0.5, 0.5), _m("wood_dark"), tp + Vector3(0, 0.25, 0))
@@ -2813,16 +2811,27 @@ func _tuft(p: Vector3, tall := 1.0, mat := "dry", thick := 1.0) -> void:
 			_blades[key] = []
 		_blades[key].append(Transform3D(Basis.from_euler(rot) * Basis.from_scale(Vector3(1, h, 1)), mid))
 
+## a straw: gathered like the grass blades and drawn in the same batch pass
+func _straw(size: Vector3, pos: Vector3, rot: Vector3) -> void:
+	if not _blades.has("straw|box"):
+		_blades["straw|box"] = []
+	_blades["straw|box"].append(Transform3D(Basis.from_euler(rot) * Basis.from_scale(size), pos))
+
 ## every gathered blade of one material and thickness as one MultiMesh: a unit cone stretched to each blade's height
 func _flush_blades() -> void:
 	for key in _blades:
 		var parts: PackedStringArray = str(key).split("|")
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.014 * float(parts[1])
-		cone.height = 1.0
-		cone.radial_segments = 3
-		cone.rings = 1
+		var cone: Mesh
+		if parts[1] == "box":
+			cone = BoxMesh.new()
+		else:
+			var cy := CylinderMesh.new()
+			cy.top_radius = 0.0
+			cy.bottom_radius = 0.014 * float(parts[1])
+			cy.height = 1.0
+			cy.radial_segments = 3
+			cy.rings = 1
+			cone = cy
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = cone
