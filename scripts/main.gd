@@ -654,31 +654,35 @@ func _sync_battle(delta: float) -> void:
 
 ## faint lines between the tiles, so the board reads even when nothing is highlighted
 func _grid_lines() -> void:
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.06, 0.04, 0.02, 0.28)
-	var T := TileWorld.T
-	var w := world.W * T
-	var h := world.H * T
-	for i in world.W + 1:
-		var m := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.05, 0.01, h)
-		m.mesh = bm
-		m.material_override = mat
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.position = Vector3(-w / 2.0 + i * T, 0.03, 0)
-		world.add_child(m)
-	for j in world.H + 1:
-		var m := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(w, 0.01, 0.05)
-		m.mesh = bm
-		m.material_override = mat
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.position = Vector3(0, 0.03, -h / 2.0 + j * T)
-		world.add_child(m)
+	# a dark line reads on sunlit ground, a pale one on dusk grass and night stone: draw both, the pale one finer
+	for spec in [[Color(0.06, 0.04, 0.02, 0.32), 0.05, 0.03], [Color(1.0, 0.92, 0.74, 0.22), 0.035, 0.07]]:
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = spec[0]
+		var lw: float = spec[1]
+		var ly: float = spec[2]
+		var T := TileWorld.T
+		var w := world.W * T
+		var h := world.H * T
+		for i in world.W + 1:
+			var m := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(lw, 0.01, h)
+			m.mesh = bm
+			m.material_override = mat
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.position = Vector3(-w / 2.0 + i * T, ly, 0)
+			world.add_child(m)
+		for j in world.H + 1:
+			var m := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(w, 0.01, lw)
+			m.mesh = bm
+			m.material_override = mat
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.position = Vector3(0, ly, -h / 2.0 + j * T)
+			world.add_child(m)
 
 ## keep the whole board, names over the far row included, between the top bars and the turn panel:
 ## slide the view toward whichever edge is cut off, and pull back when both are
@@ -733,6 +737,8 @@ func _fit_board(delta: float) -> void:
 
 ## names of soldiers standing close print on top of each other: going from the front of the board back,
 ## lift any name that would cover one already placed until it sits clear, bar and all
+var _tagdbg := OS.get_environment("FTR_TAGDBG") != ""
+
 func _declutter_tags(delta: float) -> void:
 	var cam := world.cam
 	var vs := get_viewport().get_visible_rect().size
@@ -754,8 +760,17 @@ func _declutter_tags(delta: float) -> void:
 		var lb: Label3D = tag.get_node("name")
 		var fnt: Font = lb.font if lb.font else ThemeDB.fallback_font
 		var w := fnt.get_string_size(lb.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lb.font_size).x * lb.pixel_size * f
-		items.append([cam.unproject_position(gp), w, tag, lb])
-	items.sort_custom(func(a, b): return a[0].y > b[0].y)
+		# the order tags are placed in must hold still from frame to frame: two soldiers on the same row sit at
+		# nearly the same height on screen, and sorting by that alone let them swap who lifts every frame, so the
+		# eased tags met halfway, one over the other. Nearest row first, then a fixed order along the row.
+		var tl := world.pos_tile(fig.global_position)
+		items.append([cam.unproject_position(gp), w, tag, lb, tl.y, tl.x, str(key)])
+	items.sort_custom(func(a, b):
+		if a[4] != b[4]:
+			return a[4] > b[4]
+		if a[5] != b[5]:
+			return a[5] < b[5]
+		return a[6] < b[6])
 	var row := lb_row() * f
 	var placed: Array[Vector3] = []
 	for it in items:
@@ -773,6 +788,8 @@ func _declutter_tags(delta: float) -> void:
 				break
 			lift += 1
 		placed.append(Vector3(sp.x, y - lift * row, hw))
+		if _tagdbg and Engine.get_process_frames() % 90 == 0:
+			print("TAGDBG %s sp=%s y=%.0f lift=%d row=%.1f hw=%.0f cur=%.1f" % [it[3].text, sp, y, lift, row, hw, float(it[2].get_meta("lift", 0.0))])
 		var tag: Node3D = it[2]
 		var lb2: Label3D = it[3]
 		var want := float(lift) * row / (0.00036 * f / 1.3)
@@ -789,6 +806,10 @@ func _declutter_tags(delta: float) -> void:
 	# The oldest word keeps its place; each newer one steps up until it sits clear.
 	var taken := []
 	var bar_d := 30.0 * 0.00036 * f / 1.3 + 4.0
+	# a word stepping down must not slip under the turn panel
+	var floor_y := vs.y
+	if page != null and page.bottom != null and page.bottom.visible:
+		floor_y = page.bottom.position.y - 4.0
 	for rec in _float_stack.get("recent", []):
 		if not is_instance_valid(rec[2]) or not (rec[2] as Node).is_inside_tree():
 			continue
@@ -800,37 +821,48 @@ func _declutter_tags(delta: float) -> void:
 		var oh := float(o.font_size) * o.pixel_size * f
 		var per := o.pixel_size * f / 1.3
 		var base := cam.unproject_position(o.global_position)
-		var step := 0
-		var tag_clear := -1
-		while step < 5:
-			var cy := base.y - step * oh
-			var hit := false
+		# try the nearest spots first: up a line, down a line, a word's width to either side, and so on outward
+		var dx := ow * 0.75 + 12.0
+		var pick := Vector2.ZERO
+		var tag_pick := Vector2(INF, INF)
+		var found := false
+		for cand in FLOAT_SPOTS:
+			var cx: float = base.x + cand.x * dx
+			var cy: float = base.y - cand.y * oh
+			var hit := cy + oh / 2.0 > floor_y
 			for r in placed:
 				# a tag is its name and the health bar under it, down to where the tag hangs
-				if absf(r.x - base.x) < ow / 2.0 + r.z and absf(r.y + bar_d / 2.0 - cy) < (oh + row + bar_d) / 2.0:
+				if absf(r.x - cx) < ow / 2.0 + r.z and absf(r.y + bar_d / 2.0 - cy) < (oh + row + bar_d) / 2.0:
 					hit = true
 					break
-			if not hit and tag_clear < 0:
-				tag_clear = step
+			if hit:
+				continue
+			if tag_pick.x == INF:
+				tag_pick = cand
+			for t in taken:
+				if absf(t.x - cx) < (ow / 2.0 + t.z) and absf(t.y - cy) < (oh + t.w) / 2.0 * 0.85:
+					hit = true
+					break
 			if not hit:
-				for t in taken:
-					if absf(t.x - base.x) < (ow / 2.0 + t.z) and absf(t.y - cy) < (oh + t.w) / 2.0 * 0.85:
-						hit = true
-						break
-			if not hit:
+				pick = cand
+				found = true
 				break
-			step += 1
-		# nowhere clear within reach (a packed melee): stay by its own soldier rather than float off over someone else
-		# (a word may share air with another word before it covers a name)
-		if step >= 5:
-			step = maxi(tag_clear, 0)
-		var want := step * oh / per
+		# nowhere clear at all (a packed melee): keep off the names at least, and let words share air
+		if not found and tag_pick.x != INF:
+			pick = tag_pick
+		var want := Vector2(pick.x * dx / per, pick.y * oh / per)
 		if not o.has_meta("placed"):
 			o.set_meta("placed", true)
-			o.offset.y = want
+			o.offset = want
 		else:
-			o.offset.y = lerpf(o.offset.y, want, clampf(delta * 10.0, 0.0, 1.0))
-		taken.append(Vector4(base.x, base.y - o.offset.y * per, ow / 2.0 + 4.0, oh))
+			var k := clampf(delta * 10.0, 0.0, 1.0)
+			o.offset = o.offset.lerp(want, k)
+		taken.append(Vector4(base.x + o.offset.x * per, base.y - o.offset.y * per, ow / 2.0 + 4.0, oh))
+
+## where a word in the air may sit, nearest first: (words to the side, lines up)
+const FLOAT_SPOTS := [Vector2(0, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0, 2), Vector2(1, 0), Vector2(-1, 0),
+	Vector2(0, -2), Vector2(0, 3), Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(0, 4),
+	Vector2(0, -3), Vector2(1, 2), Vector2(-1, 2), Vector2(1, -2), Vector2(-1, -2)]
 
 ## one line of a name tag, in the tag's own screen-fixed units
 func lb_row() -> float:
@@ -1159,6 +1191,8 @@ func _spawn_fx(fx: Dictionary) -> void:
 			lb.position = p + Vector3(0, y0, 0)
 			# where it finally prints, clear of the name tags and the other words, is settled every frame in _declutter_tags
 			_fx.add_child(lb)
+			# settle where it prints before the first frame draws it, not a frame late over someone's name
+			_declutter_tags(0.0)
 			var tw := create_tween()
 			tw.tween_property(lb, "position:y", y0 + 0.55, 1.3)
 			tw.parallel().tween_property(lb, "modulate:a", 0.0, 0.8).set_delay(0.5)
