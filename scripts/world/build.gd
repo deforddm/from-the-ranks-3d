@@ -258,7 +258,7 @@ static func lantern(parent: Node, pos: Vector3, energy := 1.4, rng_ := 7.0, col 
 	l.light_color = col
 	l.light_energy = energy
 	l.omni_range = rng_
-	l.shadow_enabled = true
+	l.shadow_enabled = energy > 0.0
 	l.set_script(load("res://scripts/world/flicker.gd"))
 	root.add_child(l)
 	return l

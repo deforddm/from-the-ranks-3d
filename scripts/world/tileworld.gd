@@ -137,6 +137,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 	if _area.begins_with("fete"):
 		_bunting()
 	_flush_blades()
+	_cap_shadows()
 	cam_focus = center()
 
 func center() -> Vector3:
@@ -2447,7 +2448,7 @@ func _gaslamp(p: Vector3) -> void:
 	if look["time"] == "day":
 		glass.emission_energy_multiplier = 0.35
 	l.omni_range = 8.5
-	l.shadow_enabled = true
+	l.shadow_enabled = l.light_energy > 0.0
 	l.position = Vector3(0, 3.0, 0)
 	# the post runs right up under the flame, so to its own light it would throw a dark ring on the street:
 	# the lamp's own parts sit on a layer of their own that this light's shadows leave out (the sun still sees them)
@@ -2810,6 +2811,34 @@ func _tuft(p: Vector3, tall := 1.0, mat := "dry", thick := 1.0) -> void:
 		if not _blades.has(key):
 			_blades[key] = []
 		_blades[key].append(Transform3D(Basis.from_euler(rot) * Basis.from_scale(Vector3(1, h, 1)), mid))
+
+## a quay or a street can have eighteen lamps, each throwing shadows: only the ones nearest the middle of the
+## board keep theirs (the rest still light the street), so a lamp-lit board doesn't cost a shadow pass per lamp
+const SHADOW_LAMPS := 8
+func _cap_shadows() -> void:
+	var ls: Array = []
+	var stack: Array = [self]
+	while stack.size():
+		var nd: Node = stack.pop_back()
+		if nd is OmniLight3D or nd is SpotLight3D:
+			if (nd as Light3D).shadow_enabled:
+				ls.append(nd)
+		stack.append_array(nd.get_children())
+	if ls.size() <= SHADOW_LAMPS:
+		return
+	var mid := center()
+	var at := {}
+	for l in ls:
+		# where the lamp stands on the board, walked up to the board itself (it may not be in the scene yet)
+		var xf: Transform3D = (l as Node3D).transform
+		var pn: Node = (l as Node).get_parent()
+		while pn != null and pn != self and pn is Node3D:
+			xf = (pn as Node3D).transform * xf
+			pn = pn.get_parent()
+		at[l] = xf.origin.distance_squared_to(mid)
+	ls.sort_custom(func(a, b): return at[a] < at[b])
+	for i in range(SHADOW_LAMPS, ls.size()):
+		(ls[i] as Light3D).shadow_enabled = false
 
 ## a straw: gathered like the grass blades and drawn in the same batch pass
 func _straw(size: Vector3, pos: Vector3, rot: Vector3) -> void:

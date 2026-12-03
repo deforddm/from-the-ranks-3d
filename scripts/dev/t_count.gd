@@ -23,7 +23,9 @@ func _init() -> void:
 				elif mo == null: col = "null"
 				mk = "?" + (nd as MeshInstance3D).mesh.get_class() + ":" + col
 			by[mk] = by.get(mk, 0) + 1
-		if nd is Light3D: c[2] += 1
+		if nd is Light3D:
+			c[2] += 1
+			if (nd as Light3D).shadow_enabled: by["SHADOWLIGHT " + nd.get_class()] = by.get("SHADOWLIGHT " + nd.get_class(), 0) + 1
 		stack.append_array(nd.get_children())
 	print("COUNT %s meshes=%d multimesh=%d lights=%d" % [OS.get_environment("FTR_DECOR"), c[0], c[1], c[2]])
 	var ks := by.keys()
