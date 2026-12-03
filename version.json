@@ -1,6 +1,6 @@
 {
-  "version": "0.93",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/dcc40a0d48578445d5af2ab98eb7606a553da193/FromTheRanks-windows.zip",
-  "zip_sha256": "03d635e993610d2abcf52f2ec12e91406dc60f5ed3539d9b0ca342a9f3847fdd",
-  "notes": "Night fights in the camp at the Pale now stand among the tent lines and cook fires, not on an empty field."
+  "version": "0.94",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/6795d5c0161813e2bfcb3d015361372fdd20c16c/FromTheRanks-windows.zip",
+  "zip_sha256": "13066fcee5dc2b1e8069c1166eddc9ca1ee5fdd3a21a4170c7286ff84a69d1f4",
+  "notes": "The Roster button on the map now sits up beside Squad and Settings, instead of alone in an empty box."
 }
