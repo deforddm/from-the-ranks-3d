@@ -1390,7 +1390,18 @@ const CELLAR_MAP := [
 ## scenes set somewhere the story has no walkable map for get a set of their own, built like any other map
 const SCENE_SETS := {
 	"cellar": {"decor": "vault", "at": [4, 4], "map": CELLAR_MAP},
-	"fete_crossing": {"decor": "vault", "at": [4, 4], "map": CELLAR_MAP},
+	# up the ladder and out: the Gadrobi crossing in the late gold light, four streets meeting, the Works' planks
+	# and stakes in the middle of it and the Fete's stalls along the corners
+	"fete_crossing": {"decor": "city_dusk", "at": [5, 5], "map": [
+		"####......####",
+		"####.9....####",
+		"###........###",
+		"..............",
+		"......88......",
+		"..............",
+		"###........###",
+		"####....9.####",
+		"####......####"]},
 	"inn": {"decor": "inn", "at": [6, 6], "map": [
 		"##########K###",
 		"#UUQQQQ......#",
