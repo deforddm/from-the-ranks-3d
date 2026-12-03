@@ -750,6 +750,11 @@ func _fit_board(delta: float) -> void:
 		_board_off += 3.0 * k
 	elif top > lo + 0.06 and bot < hi - 0.06 and roomy and world.cam_dist > 15.0:
 		world.cam_dist = maxf(world.cam_dist - 3.0 * k, 15.0)
+	elif (top - lo) - (hi - bot) > 0.08:
+		# room above and none below (or the other way): slide the board to the middle of the room, so it can come closer
+		_board_off += 1.5 * k
+	elif (hi - bot) - (top - lo) > 0.08:
+		_board_off -= 1.5 * k
 	_board_off = clampf(_board_off, -hz, hz)
 
 ## names of soldiers standing close print on top of each other: going from the front of the board back,
@@ -789,6 +794,9 @@ func _declutter_tags(delta: float) -> void:
 			return a[5] < b[5]
 		return a[6] < b[6])
 	var row := lb_row() * f
+	# a tag is its name and the bar hung under it: one stacked a bare line above another lost its bar behind the
+	# lower name, so tags clear each other by a line and a bar
+	var step := row * 1.22
 	var placed: Array[Vector3] = []
 	for it in items:
 		var sp: Vector2 = it[0]
@@ -798,18 +806,18 @@ func _declutter_tags(delta: float) -> void:
 		while lift < 6:
 			var hit := false
 			for r in placed:
-				if absf(r.x - sp.x) < hw + r.z and absf(r.y - (y - lift * row)) < row * 0.92:
+				if absf(r.x - sp.x) < hw + r.z and absf(r.y - (y - lift * step)) < step * 0.95:
 					hit = true
 					break
 			if not hit:
 				break
 			lift += 1
-		placed.append(Vector3(sp.x, y - lift * row, hw))
+		placed.append(Vector3(sp.x, y - lift * step, hw))
 		if _tagdbg and Engine.get_process_frames() % 90 == 0:
 			print("TAGDBG %s sp=%s y=%.0f lift=%d row=%.1f hw=%.0f cur=%.1f" % [it[3].text, sp, y, lift, row, hw, float(it[2].get_meta("lift", 0.0))])
 		var tag: Node3D = it[2]
 		var lb2: Label3D = it[3]
-		var want := float(lift) * row / (0.00036 * f / 1.3)
+		var want := float(lift) * step / (0.00036 * f / 1.3)
 		var cur := float(tag.get_meta("lift", 0.0))
 		cur = lerpf(cur, want, clampf(delta * 16.0, 0.0, 1.0))
 		tag.set_meta("lift", cur)
