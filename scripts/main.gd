@@ -392,8 +392,16 @@ func _ways_clear(delta: float) -> void:
 		# and one cut off at the side of the screen slides in until the whole name shows
 		var half := ThemeDB.fallback_font.get_string_size(lb.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lb.font_size).x * lb.pixel_size * f * 0.5 + 18.0
 		var dx := 0.0
+		var right := vs.x
+		# the story panel on the right cuts a name off the same way: one just caught by its edge slides out from under it
+		if page.sheet != null and page.sheet.visible:
+			var sx := page.sheet.position.x
+			var sy0 := page.sheet.position.y
+			var sy1 := sy0 + page.sheet.size.y
+			if sp.y > sy0 - 20.0 and sp.y < sy1 + 20.0 and sp.x + half > sx and sp.x - half < sx + 160.0:
+				right = sx - 6.0
 		if sp.x > -260.0 and sp.x < vs.x + 260.0:
-			dx = clampf(sp.x, half, vs.x - half) - sp.x
+			dx = clampf(sp.x, half, maxf(right - half, half)) - sp.x
 		lb.offset.x = lerpf(lb.offset.x, dx / (lb.pixel_size * f), clampf(delta * 8.0, 0.0, 1.0))
 
 func _draw_ways(a: Dictionary) -> void:
