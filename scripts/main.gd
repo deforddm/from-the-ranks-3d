@@ -184,6 +184,10 @@ func _enter_story() -> void:
 
 # ---------------------------------------------------------------- each frame
 
+var _trace := OS.get_environment("FTR_TRACE") != ""
+var _trace_t := 0.0
+var _trace_last := ""
+
 func _process(delta: float) -> void:
 	if st == null or mode != "story":
 		return
@@ -192,6 +196,15 @@ func _process(delta: float) -> void:
 	if mode != "story":
 		return
 	var v := st.view()
+	if _trace:
+		_trace_t -= delta
+		if _trace_t <= 0.0:
+			_trace_t = 5.0
+			var sp = st.plain(st.S(), 2)
+			var nd := "%s|%s" % [str(sp.get("chapter", "")), str(sp.get("node", ""))] if sp is Dictionary else ""
+			if nd != _trace_last:
+				_trace_last = nd
+				print("TRACE t=%d %s %s" % [int(_run_t), v, nd])
 	if v != _view:
 		_view = v
 		page.compact_main = v in ["explore", "battle"]

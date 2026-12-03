@@ -642,8 +642,18 @@ func _order(e, holder: Control) -> void:
 			continue
 		var cls: String = c.attrs.get("class", "")
 		if "rnd" in cls.split(" "):
-			var l := UI.label(_ws(dom.text_of(c)).strip_edges(), 18, UI.DIM, "sc")
-			holder.add_child(l)
+			# the turn of the round: a small brass marker of its own, so it reads against the board behind the bar
+			var l := UI.label(_ws(dom.text_of(c)).strip_edges().capitalize() + "  ›", 20, UI.BRASS, "sc")
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			var pc := PanelContainer.new()
+			var sb := UI.box(Color("#120d08"), UI.BRASS_DIM, 0, 3, 8, 0.72)
+			sb.content_margin_top = 2
+			sb.content_margin_bottom = 2
+			sb.shadow_size = 0
+			pc.add_theme_stylebox_override("panel", sb)
+			pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pc.add_child(l)
+			holder.add_child(pc)
 			continue
 		var b := _button(c, {}) as Button
 		# the chip's bar is its health: carried over as a thin line under the name
