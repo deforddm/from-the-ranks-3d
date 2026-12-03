@@ -1,6 +1,6 @@
 {
-  "version": "1.04",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/aa9156111c63d8a970e11519c2a5527de9d26ec2/FromTheRanks-windows.zip",
-  "zip_sha256": "a44ba737eac23ded6e828a93f6c39efd80dacd373eb835e33bf3ef727e3e2a1e",
-  "notes": "No more tall empty panels flashing up when a scene changes."
+  "version": "1.05",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/79eb06db44593aa5d9023e2f774eca1813cedf98/FromTheRanks-windows.zip",
+  "zip_sha256": "3dce0efdc7f90b37e887eda52ffd94977d6ddbe4d02a9e55e04ef22b56e77dae",
+  "notes": "In crowded fights each health bar now stays right under its own name."
 }
