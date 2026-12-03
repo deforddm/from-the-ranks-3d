@@ -1,6 +1,6 @@
 {
-  "version": "1.12",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/82e1249d63b04a681290b68e53bc688bd1536fbd/FromTheRanks-windows.zip",
-  "zip_sha256": "72842762f1ae0861ddaa8d788b3b5afed1bc46312fdc38542d574f93bc4ce7f2",
-  "notes": "The dawn rooftop scenes in chapter 3 now show dawn, and the morning after the Fete in chapter 7 is daylight instead of dusk."
+  "version": "1.13",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/3eb4d09cc2c4a1d5f9895488940c761288614444/FromTheRanks-windows.zip",
+  "zip_sha256": "ecaf88380ccc526f3051139d2cfce5d2b7b90c01daf3247c2f03c506d55dcd4a",
+  "notes": "The Worry Gate fight in chapter 7 now happens in morning daylight, and the city's gas lamps are turned down by day."
 }
