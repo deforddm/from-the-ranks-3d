@@ -1034,6 +1034,18 @@ func _edges() -> void:
 	if look["wall"] == "house" or look["wall"] == "estate":
 		# the city goes on beyond the street: a ring of roofs
 		var lake := decor.begins_with("lakefront")
+		if low and decor.begins_with("city"):
+			# a fight in the city is a fight in a street: house fronts shoulder to shoulder down both sides and across
+			# the far end, low enough to see over, the near end left open to the camera
+			for i in range(-1, H - 1):
+				for sx in [-1, W]:
+					if rng.randf() < 0.12:
+						continue
+					_house(tile_pos(sx, i), rng.randf_range(4.0, 6.5))
+			for i in range(0, W):
+				if rng.randf() < 0.15:
+					continue
+				_house(tile_pos(i, -1), rng.randf_range(4.0, 6.5))
 		if lake:
 			# open water on three sides: the lake, dark and still, a little below the quay
 			var water := Build.box(props, Vector3(W * T + 160, 0.1, H * T + 160), _lake(), Vector3(0, -0.7, 0))
@@ -1158,37 +1170,7 @@ func _tile(x: int, y: int, c: String) -> void:
 		"7", "W":
 			_wagon(p, y % 2 == 0)
 		"8":
-			# crates set side by side, the third stacked on the first; each with dark corner battens and bands
-			var spots := [Vector3(-0.42, 0, -0.3), Vector3(0.42, 0, 0.25), Vector3(-0.42, 0, -0.3)]
-			var first_s := 0.0
-			var n_crates := rng.randi_range(2, 3)
-			if decor == "vault" and x == W / 2 - 1:
-				n_crates = 2  # the lantern stands on the first crate: stack nothing on it, or it shines out through the cracks
-			for i in n_crates:
-				var s := rng.randf_range(0.55, 0.75)
-				if i == 0:
-					first_s = s
-				if i == 2:
-					s = min(s, first_s * 0.9)
-				var base_y := first_s if i == 2 else 0.0
-				var crate := Build.box(props, Vector3(s, s, s), _m("wood"), p + spots[i] + Vector3(rng.randf_range(-0.08, 0.08), base_y + s / 2, rng.randf_range(-0.08, 0.08)), Vector3(0, rng.randf_range(-0.35, 0.35), 0))
-				for cx in [-1, 1]:
-					for cz in [-1, 1]:
-						Build.box(crate, Vector3(0.06, s + 0.01, 0.06), _m("wood_dark"), Vector3(cx * (s / 2 - 0.02), 0, cz * (s / 2 - 0.02)))
-				for by in [-1, 1]:
-					Build.box(crate, Vector3(s + 0.015, 0.05, s + 0.015), _m("wood_dark"), Vector3(0, by * (s / 2 - 0.04), 0))
-				if decor == "vault" and i == 0 and x == W / 2 - 1:
-					# the one lantern in the middle of the room, standing on a crate
-					Build.lantern(crate, Vector3(0, s / 2 + 0.14, 0), 1.8, 8.0, Color(1.0, 0.72, 0.42))
-					# the crate under the lamp throws no shadow of its own, or it blacks out a square of floor round itself
-					crate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					for part in crate.get_children():
-						if part is GeometryInstance3D:
-							(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				elif decor == "vault":
-					# Moranth munitions: a red wax seal on every lid, and a cord round the crate
-					Build.cyl(crate, 0.12, 0.12, 0.03, _m("seal"), Vector3(0, s / 2 + 0.015, 0), Vector3.ZERO, 12)
-					Build.box(crate, Vector3(s + 0.02, 0.03, 0.04), _m("rope"), Vector3(0, s / 2 - 0.01, 0))
+			_crates(x, p)
 		"9":
 			_stall(p)
 		"0", "F":
@@ -1365,11 +1347,20 @@ func _tile(x: int, y: int, c: String) -> void:
 			f.set_process(false)
 			_carve(f, _m(stone))
 		"t":
-			Build.box(props, Vector3(1.5, 0.08, 0.9), _m("wood"), p + Vector3(0, 0.8, 0))
-			for sx in [-0.6, 0.6]:
-				for sz in [-0.35, 0.35]:
-					Build.box(props, Vector3(0.08, 0.8, 0.08), _m("wood"), p + Vector3(sx, 0.4, sz))
-			_table_set(p, decor.begins_with("estate"))
+			# cover that blocks a step and not a shot: a table where people eat, a drying frame in a tannery,
+			# and anywhere else in the city, on a quay or in a yard, crates and a barrel stacked against a wall
+			if decor.begins_with("estate") or decor in ["inn", "room"]:
+				Build.box(props, Vector3(1.5, 0.08, 0.9), _m("wood"), p + Vector3(0, 0.8, 0))
+				for sx in [-0.6, 0.6]:
+					for sz in [-0.35, 0.35]:
+						Build.box(props, Vector3(0.08, 0.8, 0.08), _m("wood"), p + Vector3(sx, 0.4, sz))
+				_table_set(p, decor.begins_with("estate"))
+			elif _area.begins_with("The tanners"):
+				_drying_frame(p)
+			else:
+				_crates(x, p)
+				if rng.randf() < 0.7:
+					_barrel(p + Vector3(0.45, 0, -0.45))
 		"h":
 			var hn := Node3D.new()
 			hn.position = p
@@ -3384,6 +3375,58 @@ func _smoke(parent: Node3D, pos: Vector3) -> void:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.position = pos
 	parent.add_child(p)
+
+func _crates(x: int, p: Vector3) -> void:
+	# crates set side by side, the third stacked on the first; each with dark corner battens and bands
+	var spots := [Vector3(-0.42, 0, -0.3), Vector3(0.42, 0, 0.25), Vector3(-0.42, 0, -0.3)]
+	var first_s := 0.0
+	var n_crates := rng.randi_range(2, 3)
+	if decor == "vault" and x == W / 2 - 1:
+		n_crates = 2  # the lantern stands on the first crate: stack nothing on it, or it shines out through the cracks
+	for i in n_crates:
+		var s := rng.randf_range(0.55, 0.75)
+		if i == 0:
+			first_s = s
+		if i == 2:
+			s = min(s, first_s * 0.9)
+		var base_y := first_s if i == 2 else 0.0
+		var crate := Build.box(props, Vector3(s, s, s), _m("wood"), p + spots[i] + Vector3(rng.randf_range(-0.08, 0.08), base_y + s / 2, rng.randf_range(-0.08, 0.08)), Vector3(0, rng.randf_range(-0.35, 0.35), 0))
+		for cx in [-1, 1]:
+			for cz in [-1, 1]:
+				Build.box(crate, Vector3(0.06, s + 0.01, 0.06), _m("wood_dark"), Vector3(cx * (s / 2 - 0.02), 0, cz * (s / 2 - 0.02)))
+		for by in [-1, 1]:
+			Build.box(crate, Vector3(s + 0.015, 0.05, s + 0.015), _m("wood_dark"), Vector3(0, by * (s / 2 - 0.04), 0))
+		if decor == "vault" and i == 0 and x == W / 2 - 1:
+			# the one lantern in the middle of the room, standing on a crate
+			Build.lantern(crate, Vector3(0, s / 2 + 0.14, 0), 1.8, 8.0, Color(1.0, 0.72, 0.42))
+			# the crate under the lamp throws no shadow of its own, or it blacks out a square of floor round itself
+			crate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for part in crate.get_children():
+				if part is GeometryInstance3D:
+					(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif decor == "vault":
+			# Moranth munitions: a red wax seal on every lid, and a cord round the crate
+			Build.cyl(crate, 0.12, 0.12, 0.03, _m("seal"), Vector3(0, s / 2 + 0.015, 0), Vector3.ZERO, 12)
+			Build.box(crate, Vector3(s + 0.02, 0.03, 0.04), _m("rope"), Vector3(0, s / 2 - 0.01, 0))
+
+## a tanner's drying frame: two posts and a rail, a hide stretched on it with cords at the corners
+func _drying_frame(p: Vector3) -> void:
+	var fr := Node3D.new()
+	fr.position = p
+	fr.rotation.y = rng.randf_range(-0.15, 0.15)
+	props.add_child(fr)
+	for sx in [-0.7, 0.7]:
+		Build.box(fr, Vector3(0.1, 1.3, 0.1), _m("wood_dark"), Vector3(sx, 0.65, 0))
+	Build.box(fr, Vector3(1.6, 0.08, 0.08), _m("wood"), Vector3(0, 1.28, 0))
+	Build.box(fr, Vector3(1.6, 0.08, 0.08), _m("wood"), Vector3(0, 0.3, 0))
+	var hide := StandardMaterial3D.new()
+	hide.albedo_color = Color("#8a6a48").darkened(rng.randf_range(0.0, 0.3))
+	hide.roughness = 0.85
+	var h := Build.box(fr, Vector3(1.2, 0.85, 0.03), hide, Vector3(0, 0.8, 0), Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.04, 0.04)))
+	h.scale = Vector3(1.0, 1.0, 1.0)
+	for cx in [-0.62, 0.62]:
+		for cy in [0.36, 1.24]:
+			Build.box(fr, Vector3(0.12, 0.02, 0.02), _m("rope"), Vector3(cx, cy, 0))
 
 # a rain barrel on the roofs: staves, two iron hoops, a lid half off
 func _barrel(p: Vector3) -> void:
