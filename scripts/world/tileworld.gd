@@ -1111,6 +1111,36 @@ func _edges() -> void:
 			var p := Vector3(cos(a) * (W * T / 2.0 + rng.randf_range(2.5, 14.0)), 0, sin(a) * (H * T / 2.0 + rng.randf_range(2.5, 12.0)))
 			_quorl(p, rng.randf() * TAU)
 			spots += 1
+	if decor == "camp_night" and low:
+		# the tent lines go on past the fight: rows of canvas and a few fires round the board, so a night fight in camp
+		# stands in the camp, warm-lit, and not on an empty blue field
+		var hw := W * T / 2.0
+		var hh2 := H * T / 2.0
+		var slots: Array = []
+		for gx in range(-7, 8):
+			for gz in range(-6, 4):
+				var sp := Vector3(gx * 3.2 + rng.randf_range(-0.5, 0.5), 0, gz * 3.4 + rng.randf_range(-0.5, 0.5))
+				# outside the board and its palisade, and never on the camera's side
+				if absf(sp.x) < hw + 3.0 and absf(sp.z) < hh2 + 3.0:
+					continue
+				if sp.z > hh2 - 1.0:
+					continue
+				slots.append(sp)
+		var fires: Array = []
+		for k in 3:
+			var fa := PI * (0.15 + 0.35 * k)
+			fires.append(Vector3(cos(fa) * (hw + 4.5), 0, -sin(fa) * (hh2 + 3.5)))
+		for sp in slots:
+			if rng.randf() < 0.45:
+				continue
+			var clear := true
+			for fp in fires:
+				if (fp as Vector3).distance_to(sp) < 2.8:
+					clear = false
+			if clear:
+				_tent(sp, rng.randf() < 0.3)
+		for fp in fires:
+			_flames.append(Build.fire(props, fp, 1.1))
 	if decor == "pale" or decor == "camp_night":
 		# the ruined city of Pale up the slope
 		for i in 14:
