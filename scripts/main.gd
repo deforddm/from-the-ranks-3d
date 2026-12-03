@@ -702,6 +702,9 @@ func _fit_board(delta: float) -> void:
 	var roomy := lx > 0.1 and rx < 0.9
 	var lo := 0.2
 	var hi := 0.82
+	# the turn order strip hangs below the top bar: keep the far row's names (lifted clear of each other) below it
+	if page != null and page.strip != null and page.strip.visible and page.strip.size.y > 0.0:
+		lo = clampf((page.strip.position.y + page.strip.size.y) / vs.y + 0.07, 0.2, 0.32)
 	# the turn panel sits over the bottom of the screen: keep the near row's names clear of its top
 	if page != null and page.bottom != null and page.bottom.visible and page.bottom.size.y > 0.0:
 		hi = clampf(page.bottom.position.y / vs.y - 0.05, 0.62, 0.82)
@@ -1060,18 +1063,18 @@ func _spawn_fx(fx: Dictionary) -> void:
 			lb.outline_render_priority = 4
 			# words landing on the same tile together stack instead of printing over each other
 			var now := Time.get_ticks_msec()
-			var n := 0
+			# start at the waist and rise to the shoulders, fading well below the name tag so the two never print over each other
+			var y0 := 0.9
 			var keep: Array = []
 			for rec in _float_stack.get("recent", []):
-				if now - int(rec[0]) < 1300:
+				if now - int(rec[0]) < 1300 and is_instance_valid(rec[2]):
 					keep.append(rec)
-					# a word near another still in the air goes above it, even a tile or two away
+					# a word near another still in the air goes above where that one has risen to by now, even a tile or two away
 					if Vector2((rec[1] as Vector3).x - p.x, (rec[1] as Vector3).z - p.z).length() < 4.5:
-						n = maxi(n, int(rec[2]) + 1)
-			keep.append([now, p, n])
+						y0 = maxf(y0, (rec[2] as Node3D).position.y - (rec[1] as Vector3).y + 0.4)
+			keep.append([now, p, lb])
 			_float_stack["recent"] = keep
-			# start at the waist and rise to the shoulders, fading well below the name tag so the two never print over each other
-			var y0 := 0.9 + 0.38 * n
+			y0 = minf(y0, 2.3)
 			lb.position = p + Vector3(0, y0, 0)
 			_fx.add_child(lb)
 			var tw := create_tween()
