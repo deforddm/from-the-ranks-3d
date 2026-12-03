@@ -19,6 +19,7 @@ var log_panel: PanelContainer
 var sheet: PanelContainer
 var sheet_scroll: ScrollContainer
 var sheet_more: Button
+var main_more: Button
 var shade: ColorRect
 var overlay: PanelContainer
 var overlay_scroll: ScrollContainer
@@ -38,6 +39,8 @@ func _process(_d: float) -> void:
 	# keep the panels fitted to their words: a label can reflow a few frames after it is built
 	if not sheet.visible:
 		sheet_more.visible = false
+	if not main_panel.visible:
+		main_more.visible = false
 	if _fit_frames > 0 or main_panel.visible or sheet.visible or overlay.visible:
 		_fit_frames = maxi(_fit_frames - 1, 0)
 		_fit_main()
@@ -67,17 +70,9 @@ func setup(story: StoryHost) -> Page:
 	sheet = _panel(UI.box(Color("#14110e"), UI.BRASS_DIM, 1, 4, 34, 0.95))
 	sheet_scroll = _scroller(sheet)
 	# a long passage can push its choices below the panel's edge: a small tab says so, and takes you there
-	sheet_more = UI.button("More below", func():
-		var tw := create_tween()
-		tw.tween_property(sheet_scroll, "scroll_vertical", int(sheet_scroll.get_v_scroll_bar().max_value), 0.35), 19)
-	sheet_more.add_theme_stylebox_override("normal", UI.box(Color("#2a2016"), UI.BRASS, 1, 10, 8, 0.97))
-	sheet_more.add_theme_stylebox_override("hover", UI.box(Color("#3a2c1c"), UI.BRASS, 1, 10, 8, 1.0))
-	sheet_more.add_theme_stylebox_override("pressed", UI.box(Color("#3a2c1c"), UI.BRASS, 1, 10, 8, 1.0))
-	sheet_more.add_theme_color_override("font_color", UI.BRASS)
-	sheet_more.add_theme_color_override("font_hover_color", Color("#e8c27a"))
-	sheet_more.focus_mode = Control.FOCUS_NONE
-	sheet_more.visible = false
-	add_child(sheet_more)
+	sheet_more = _more_tab(sheet_scroll)
+	# the chapter openings and other long pages in the middle column get the same tab
+	main_more = _more_tab(main_scroll)
 	shade = ColorRect.new()
 	shade.color = Color(0, 0, 0, 0.55)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -88,6 +83,29 @@ func setup(story: StoryHost) -> Page:
 	_layout()
 	resized.connect(_layout)
 	return self
+
+func _more_tab(sc: ScrollContainer) -> Button:
+	var b := UI.button("More below", func():
+		var tw := create_tween()
+		tw.tween_property(sc, "scroll_vertical", int(sc.get_v_scroll_bar().max_value), 0.35), 19)
+	b.add_theme_stylebox_override("normal", UI.box(Color("#2a2016"), UI.BRASS, 1, 10, 8, 0.97))
+	b.add_theme_stylebox_override("hover", UI.box(Color("#3a2c1c"), UI.BRASS, 1, 10, 8, 1.0))
+	b.add_theme_stylebox_override("pressed", UI.box(Color("#3a2c1c"), UI.BRASS, 1, 10, 8, 1.0))
+	b.add_theme_color_override("font_color", UI.BRASS)
+	b.add_theme_color_override("font_hover_color", Color("#e8c27a"))
+	b.focus_mode = Control.FOCUS_NONE
+	b.visible = false
+	add_child(b)
+	return b
+
+## a tab on a panel's bottom edge while words are hidden below it
+func _place_more(b: Button, panel: Control, sc: ScrollContainer) -> void:
+	var vbar := sc.get_v_scroll_bar()
+	var hidden_below := vbar.max_value - vbar.page - float(sc.scroll_vertical)
+	b.visible = panel.visible and hidden_below > 24.0 and not hidden_for_photo and not overlay.visible
+	if b.visible:
+		b.size = b.get_combined_minimum_size()
+		b.position = Vector2(panel.position.x + (panel.size.x - b.size.x) / 2.0, panel.position.y + panel.size.y - b.size.y / 2.0)
 
 func _panel(sb: StyleBox) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -228,16 +246,13 @@ func _fit_main() -> void:
 			if c is Control and not (c is ScrollBar):
 				sh_want = maxf(sh_want, (c as Control).get_combined_minimum_size().y)
 		sheet.size.y = clampf(sh_want + 72.0, 160.0, H - 150.0 - reserve_bottom)
-		var vbar := sheet_scroll.get_v_scroll_bar()
-		var hidden_below := vbar.max_value - vbar.page - float(sheet_scroll.scroll_vertical)
-		sheet_more.visible = hidden_below > 24.0 and not hidden_for_photo and not overlay.visible
-		if sheet_more.visible:
-			sheet_more.size = sheet_more.get_combined_minimum_size()
-			sheet_more.position = Vector2(sheet.position.x + (sheet.size.x - sheet_more.size.x) / 2.0, sheet.position.y + sheet.size.y - sheet_more.size.y / 2.0)
+		_place_more(sheet_more, sheet, sheet_scroll)
 	else:
 		sheet_more.visible = false
 	if _unsettled(main_scroll):
+		main_more.visible = false
 		return
+	main_more.visible = false
 	if compact_main:
 		# the small side note (a fight's objective, a hint): as tall as its words, no taller
 		var cw := 0.0
@@ -259,6 +274,7 @@ func _fit_main() -> void:
 	var top := 130.0
 	main_panel.position = Vector2(x, top)
 	main_panel.size = Vector2(mw, clampf(want + 56.0, 72.0, H - top - 60.0))
+	_place_more(main_more, main_panel, main_scroll)
 
 ## true while any of the words in here has not been given its width yet
 func _unsettled(n: Node) -> bool:
