@@ -133,7 +133,7 @@ func refresh(force := false) -> void:
 		_layout()
 		force = true
 	var app = st.el("#app")
-	var parts := {"top": null, "order": null, "ubar": null, "log": null, "main": []}
+	var parts := {"top": null, "order": null, "ubar": null, "log": null, "main": [], "roster": null}
 	if app != null:
 		for c in app.children:
 			if c.is_text() or _skip(c):
@@ -151,12 +151,16 @@ func refresh(force := false) -> void:
 			elif "maprow" in cls:
 				for mc in c.children:
 					if not mc.is_text() and not _skip(mc) and mc.tag != "p" and mc.attrs.get("id", "") != "bMap":
-						parts["main"].append(mc)
+						# the map's Roster button sits up with Squad and Settings, not alone in an empty panel
+						if mc.attrs.get("id", "") == "bRoster":
+							parts["roster"] = mc
+						else:
+							parts["main"].append(mc)
 			elif "cvwrap" in cls or ("keys" in cls and "hint" in cls):
 				continue
 			else:
 				parts["main"].append(c)
-	_put("top", top_bar, [parts["top"]] if parts["top"] else [], force)
+	_put("top", top_bar, ([parts["top"], parts["roster"]] if parts["roster"] else [parts["top"]]) if parts["top"] else [], force)
 	_put("order", strip, [parts["order"]] if parts["order"] else [], force, false)
 	_put("ubar", bottom, [parts["ubar"]] if parts["ubar"] else [], force)
 	_put("log", log_panel, [parts["log"]] if parts["log"] else [], force)
@@ -298,6 +302,8 @@ func _put(key: String, holder: Control, els: Array, force: bool, _panel := true)
 				_log(e, box)
 			elif key == "order":
 				_order(e, holder)
+			elif key == "top" and e.tag == "button":
+				_node(e, box, {})
 			elif key == "top":
 				for c in e.children:
 					if not c.is_text() and not _skip(c):
