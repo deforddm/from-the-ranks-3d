@@ -1,6 +1,6 @@
 {
-  "version": "1.05",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/79eb06db44593aa5d9023e2f774eca1813cedf98/FromTheRanks-windows.zip",
-  "zip_sha256": "3dce0efdc7f90b37e887eda52ffd94977d6ddbe4d02a9e55e04ef22b56e77dae",
-  "notes": "In crowded fights each health bar now stays right under its own name."
+  "version": "1.06",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d4d11657a2820bdb1bfffa83bc9c128c9723939a/FromTheRanks-windows.zip",
+  "zip_sha256": "4a89df72c170bff4b05d0a705ab28255c660c7290e22e18d70664cf2a9cc6b20",
+  "notes": "Fights now open with the whole board in view, far row included."
 }
