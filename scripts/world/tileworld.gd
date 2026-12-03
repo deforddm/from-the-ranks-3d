@@ -2057,7 +2057,13 @@ func _house(p: Vector3, h0: float) -> void:
 	if low and h < 2.5:
 		rh *= 0.55
 	roof.size = Vector3(T + 0.35, rh, T + 0.35)
-	Build.mesh(hn, roof, _m("roof"), Vector3(0, h + rh / 2, 0), Vector3(0, PI / 2 if rng.randf() < 0.5 else 0.0, 0))
+	var roof_mi := Build.mesh(hn, roof, _m("roof"), Vector3(0, h + rh / 2, 0), Vector3(0, PI / 2 if rng.randf() < 0.5 else 0.0, 0))
+	hn.set_meta("roof", roof_mi)
+	# shown only when the house sinks: the walls stand as a rim round a dark, open room
+	var cap := Build.box(hn, Vector3(T - 0.28, 0.03, T - 0.28), _m("wood_dark"), Vector3(0, h + 0.06, 0))
+	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cap.visible = false
+	hn.set_meta("cap", cap)
 	var night: bool = look["time"] == "night" or look["time"] == "dusk"
 	var shade := StandardMaterial3D.new()
 	shade.albedo_color = Color("#16110d")
@@ -2098,8 +2104,10 @@ func _house(p: Vector3, h0: float) -> void:
 			var a := float(rng.randi() % 4) * PI / 2
 			var out := Vector3(sin(a), 0, cos(a))
 			var lp := p + out * (T / 2 + 0.35) + Vector3(0, 2.1, 0)
-			Build.box(props, Vector3(0.05, 0.05, 0.4), _m("iron"), p + out * (T / 2 + 0.17) + Vector3(0, 2.35, 0), Vector3(0, a, 0))
-			Build.lantern(props, lp, 1.1 if night else 0.3, 6.5, Color(0.42, 0.62, 1.0))
+			var br := Build.box(props, Vector3(0.05, 0.05, 0.4), _m("iron"), p + out * (T / 2 + 0.17) + Vector3(0, 2.35, 0), Vector3(0, a, 0))
+			var ll := Build.lantern(props, lp, 1.1 if night else 0.3, 6.5, Color(0.42, 0.62, 1.0))
+			# the wall lamp comes down with the house when it sinks, so it never hangs in the air
+			hn.set_meta("lamp", [br, ll.get_parent() if ll.get_parent() != props else ll])
 
 ## a house seen from the roofs: walls, a pitched roof with a chimney, and a few windows lit
 func _far_house(base: Vector3, bw: float, hh: float, bd: float) -> void:
@@ -3055,6 +3063,23 @@ func _cutaway(delta: float) -> void:
 		var sc: Vector3 = (hn as Node3D).scale
 		sc.y = move_toward(sc.y, want, delta * 3.0)
 		(hn as Node3D).scale = sc
+		# a sunk house shows its walls cut off, not a squashed roof spread flat across the view
+		var rf = (hn as Node3D).get_meta("roof", null)
+		if rf != null and is_instance_valid(rf):
+			(rf as Node3D).visible = sc.y > 0.6
+		var cp = (hn as Node3D).get_meta("cap", null)
+		if cp != null and is_instance_valid(cp):
+			(cp as Node3D).visible = sc.y <= 0.6
+		var lamp = (hn as Node3D).get_meta("lamp", null)
+		if lamp != null:
+			var k := clampf((sc.y - 0.22) / 0.78, 0.0, 1.0)
+			for ln in lamp:
+				if is_instance_valid(ln):
+					var n3 := ln as Node3D
+					if not n3.has_meta("y0"):
+						n3.set_meta("y0", n3.position.y)
+					var y0: float = n3.get_meta("y0")
+					n3.position.y = lerpf(y0 - 1.5, y0, k)
 
 func handle_input(ev: InputEvent) -> bool:
 	if ev is InputEventMouseButton:
