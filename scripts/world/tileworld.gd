@@ -68,6 +68,8 @@ var _shake := 0.0
 var _t := 0.0
 var _hover := Vector2i(-1, -1)
 var _flames: Array = []
+## grass blades gathered while the board is built, drawn at the end as one batch per material
+var _blades := {}
 
 func _init(story: StoryHost) -> void:
 	st = story
@@ -92,6 +94,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 	_hearth_at = Vector3.INF
 	blocked.clear()
 	_flames.clear()
+	_blades.clear()
 	map = rows
 	H = rows.size()
 	W = str(rows[0]).length() if H else 0
@@ -133,6 +136,7 @@ func build(rows: Array, decor_key: String, seed_key: String, dark := false) -> v
 	_meadow_grass()
 	if _area.begins_with("fete"):
 		_bunting()
+	_flush_blades()
 	cam_focus = center()
 
 func center() -> Vector3:
@@ -2803,8 +2807,35 @@ func _tuft(p: Vector3, tall := 1.0, mat := "dry", thick := 1.0) -> void:
 		# tilt the blade's tip out along dir, its root staying at the clump's heart
 		var rot := Vector3(dir.z * lean, 0, -dir.x * lean)
 		var mid := p + dir * (sin(lean) * h / 2 + 0.02) + Vector3(0, cos(lean) * h / 2, 0)
-		var bl := Build.cyl(props, 0.0, 0.014 * thick, h, _m(mat if look["time"] != "night" else "tuft_night"), mid, rot, 3)
-		bl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# gathered, not built: thousands of blades as separate meshes cost a draw call each
+		var key := "%s|%.2f" % [mat if look["time"] != "night" else "tuft_night", thick]
+		if not _blades.has(key):
+			_blades[key] = []
+		_blades[key].append(Transform3D(Basis.from_euler(rot) * Basis.from_scale(Vector3(1, h, 1)), mid))
+
+## every gathered blade of one material and thickness as one MultiMesh: a unit cone stretched to each blade's height
+func _flush_blades() -> void:
+	for key in _blades:
+		var parts: PackedStringArray = str(key).split("|")
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.014 * float(parts[1])
+		cone.height = 1.0
+		cone.radial_segments = 3
+		cone.rings = 1
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = cone
+		var xs: Array = _blades[key]
+		mm.instance_count = xs.size()
+		for i in xs.size():
+			mm.set_instance_transform(i, xs[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = _m(parts[0])
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		props.add_child(mmi)
+	_blades.clear()
 
 func _tree(p: Vector3, dead: bool, s := 1.0) -> void:
 	var h := rng.randf_range(3.0, 4.2) * s
