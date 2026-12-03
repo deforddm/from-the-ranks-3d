@@ -1,6 +1,6 @@
 {
-  "version": "1.19",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/7c103f30fc0c202afe1c07d28de3400dc8e70c45/FromTheRanks-windows.zip",
-  "zip_sha256": "66e804337d1f8c40de261df1b6d8efb3bc9f049c0c181b098acdf8862052335a",
-  "notes": "Tall grass in open-country fights now looks like tall grass."
+  "version": "1.20",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/3d7cc48c39140d60d2a4a746dbf3b4f35de6bd15/FromTheRanks-windows.zip",
+  "zip_sha256": "91a57d53afe06fac88775fe41999223830acd9af03d205633e78598dd82ec8eb",
+  "notes": "Grassy maps and fights run smoother."
 }
