@@ -1,6 +1,6 @@
 {
-  "version": "0.95",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/fdfc684091f1705f467bb52c5a31ac37cae3489f/FromTheRanks-windows.zip",
-  "zip_sha256": "8877c1a5005cb8ff4caa2c50f7ce6a9112c70512f41fc0e443100ae8aeebaae8",
-  "notes": "In fights, the far row's names stay clear of the turn order strip, and words floating up over neighbours stack instead of printing over each other."
+  "version": "0.96",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/ff5e001d1a13c1a852b25a562b1d12b6522f68ce/FromTheRanks-windows.zip",
+  "zip_sha256": "4ec6170ec14d44121b9c1251eae22981b995e941174493d1eb6c25af150343ae",
+  "notes": "Words floating up in a fight now fade out cleanly, without leaving a dark ghost of themselves behind."
 }
