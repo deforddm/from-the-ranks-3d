@@ -1,6 +1,6 @@
 {
-  "version": "0.92",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/8c664e5753344d8e800973fe31182e61c3ec0a8a/FromTheRanks-windows.zip",
-  "zip_sha256": "98f7b89e36a34556db3ba4327f9a7bca36d822f41306899105aba01581b6d8eb",
-  "notes": "Houses that sink out of the camera's way now open up as roofless rooms instead of flat squashed roofs, and their wall lamps come down with them."
+  "version": "0.93",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/dcc40a0d48578445d5af2ab98eb7606a553da193/FromTheRanks-windows.zip",
+  "zip_sha256": "03d635e993610d2abcf52f2ec12e91406dc60f5ed3539d9b0ca342a9f3847fdd",
+  "notes": "Night fights in the camp at the Pale now stand among the tent lines and cook fires, not on an empty field."
 }
