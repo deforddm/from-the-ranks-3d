@@ -475,13 +475,17 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_color = Color("#4a3424")
 		"quay":
 			# the street's cobbles, blue-grey and wet with lake mist
-			m.albedo_texture = Build.noise_tex(34, 0.09, Color("#262c34"), Color("#46505a"), false, 512, 2)
+			# the city's setts carried out onto the quay, cooled to the lake's grey-blue and wet with mist
+			var qs := _setts()
+			m.albedo_texture = qs[0]
+			m.albedo_color = Color(0.5, 0.56, 0.66)
 			m.normal_enabled = true
-			m.normal_texture = Build.noise_tex(35, 0.12, Color.BLACK, Color.WHITE, true, 512, 2)
+			m.normal_texture = qs[1]
+			m.normal_scale = 0.8
 			m.uv1_triplanar = true
 			m.uv1_world_triplanar = true
-			m.uv1_scale = Vector3(1.0, 1.0, 1.0) * (10.0 / (16.0 * T))
-			m.roughness = 0.4
+			m.uv1_scale = Vector3.ONE * 0.2
+			m.roughness = 0.45
 		"pier":
 			m.albedo_texture = _planks()
 			m.uv1_triplanar = true
@@ -1281,6 +1285,9 @@ func _tile(x: int, y: int, c: String) -> void:
 			if c == "P" and (decor == "pale" or decor == "camp_night"):
 				_burial_pit(p, x, y)
 				return
+			if c == "o" and decor.begins_with("city"):
+				_tan_pit(p)
+				return
 			Build.box(props, Vector3(T * 0.86, 0.04, T * 0.86), _m("pit"), p + Vector3(0, 0.02, 0))
 			for k in 4:
 				Build.rock(props, p + Vector3(cos(k * 1.6) * 0.9, 0.15, sin(k * 1.6) * 0.9), 0.45, rng.randi() % 9999, _m("mud" if c != "o" else "stone"), 0.4)
@@ -1589,6 +1596,17 @@ func _tile(x: int, y: int, c: String) -> void:
 			Build.box(props, Vector3(0.16, 0.09, 0.12), _m("stone"), sp + Vector3(0.35, 0.045, -0.2), Vector3(0.2, rng.randf() * TAU, 0.1))
 	if c == "," and look["ground"] in ["grass", "heath"] and rng.randf() < 0.6:
 		_tuft(p + j)
+	if c == "," and look["ground"] == "cobble" and low and not dock:
+		# on a city board a marked square is spilled straw, swept into a loose bed, and in a stable yard a trough
+		for k in rng.randi_range(80, 110):
+			var sp2 := p + Vector3(rng.randf_range(-0.85, 0.85), 0.012 + rng.randf() * 0.02, rng.randf_range(-0.85, 0.85))
+			var st2 := Build.box(props, Vector3(rng.randf_range(0.2, 0.4), 0.018, 0.024), _m("straw"), sp2, Vector3(0, rng.randf() * TAU, 0))
+			st2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _area.contains("stable") and ch(x + 1, y) == ",":
+			var tp := p + Vector3(T / 2, 0, -0.55)
+			Build.box(props, Vector3(1.6, 0.5, 0.5), _m("wood_dark"), tp + Vector3(0, 0.25, 0))
+			var wat := Build.box(props, Vector3(1.44, 0.012, 0.36), _m("water"), tp + Vector3(0, 0.506, 0))
+			wat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 ## where a roof meets the open air: a stone coping along the edge, and the house's own wall dropping away below it,
 ## a lit window here and there, so the drops read as the streets between houses
@@ -3427,6 +3445,30 @@ func _drying_frame(p: Vector3) -> void:
 	for cx in [-0.62, 0.62]:
 		for cy in [0.36, 1.24]:
 			Build.box(fr, Vector3(0.12, 0.02, 0.02), _m("rope"), Vector3(cx, cy, 0))
+
+## a tanner's pit: a square vat sunk in the yard, lined and kerbed with stone, full to a hand below the kerb with
+## the brown liquor the hides soak in, a plank laid across it and a hide half under the surface
+func _tan_pit(p: Vector3) -> void:
+	var inner := T * 0.78
+	var kerb := 0.14
+	for k in 4:
+		var a := k * PI / 2
+		var out := Vector3(sin(a), 0, cos(a))
+		Build.box(props, Vector3(inner + kerb * 2, 0.16, kerb), _m("stone"), p + out * (inner / 2 + kerb / 2) + Vector3(0, 0.08, 0), Vector3(0, a, 0))
+	var liq := StandardMaterial3D.new()
+	liq.albedo_color = Color("#3a2a14").lerp(Color("#2c3018"), rng.randf())
+	liq.roughness = 0.12
+	liq.metallic_specular = 0.8
+	var l := Build.box(props, Vector3(inner, 0.02, inner), liq, p + Vector3(0, 0.05, 0))
+	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if rng.randf() < 0.6:
+		# a hide soaking, one corner showing
+		var hide := StandardMaterial3D.new()
+		hide.albedo_color = Color("#4a3422")
+		var hd := Build.box(props, Vector3(0.7, 0.02, 0.55), hide, p + Vector3(rng.randf_range(-0.3, 0.3), 0.065, rng.randf_range(-0.3, 0.3)), Vector3(0.04, rng.randf() * TAU, 0))
+		hd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if rng.randf() < 0.5:
+		Build.box(props, Vector3(T * 0.95, 0.05, 0.26), _m("wood"), p + Vector3(0, 0.19, rng.randf_range(-0.4, 0.4)), Vector3(0, rng.randf_range(-0.1, 0.1), 0))
 
 # a rain barrel on the roofs: staves, two iron hoops, a lid half off
 func _barrel(p: Vector3) -> void:
