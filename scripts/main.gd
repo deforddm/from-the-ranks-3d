@@ -694,6 +694,18 @@ func _fit_board(delta: float) -> void:
 		return
 	var top := cam.unproject_position(far_pt).y / vs.y
 	var bot := cam.unproject_position(near_pt).y / vs.y
+	# a soldier's name lifted clear of a crowd, or one standing past the far row, can sit higher than the far row's names
+	var fs := vs.y / (2.0 * tan(deg_to_rad(cam.fov) / 2.0))
+	for key in _units.keys():
+		var fig: Node3D = world.figs.get(key)
+		if fig == null or not fig.visible:
+			continue
+		var tag: Node3D = fig.get_node_or_null("tag")
+		if tag == null or not tag.visible or cam.is_position_behind(tag.global_position):
+			continue
+		var lft := 30.0 + float(tag.get_meta("lift", 0.0))
+		var ty := cam.unproject_position(tag.global_position).y - lft * 0.00036 * fs - lb_row() * fs * 1.3 / 2.0
+		top = minf(top, ty / vs.y)
 	# the board's near corners are its widest point on screen
 	var wx := world.W * TileWorld.T / 2.0
 	var lx := cam.unproject_position(Vector3(-wx, 0, hz)).x / vs.x
@@ -789,6 +801,7 @@ func _declutter_tags(delta: float) -> void:
 		var per := o.pixel_size * f / 1.3
 		var base := cam.unproject_position(o.global_position)
 		var step := 0
+		var tag_clear := -1
 		while step < 5:
 			var cy := base.y - step * oh
 			var hit := false
@@ -797,6 +810,8 @@ func _declutter_tags(delta: float) -> void:
 				if absf(r.x - base.x) < ow / 2.0 + r.z and absf(r.y + bar_d / 2.0 - cy) < (oh + row + bar_d) / 2.0:
 					hit = true
 					break
+			if not hit and tag_clear < 0:
+				tag_clear = step
 			if not hit:
 				for t in taken:
 					if absf(t.x - base.x) < (ow / 2.0 + t.z) and absf(t.y - cy) < (oh + t.w) / 2.0 * 0.85:
@@ -806,8 +821,9 @@ func _declutter_tags(delta: float) -> void:
 				break
 			step += 1
 		# nowhere clear within reach (a packed melee): stay by its own soldier rather than float off over someone else
+		# (a word may share air with another word before it covers a name)
 		if step >= 5:
-			step = 0
+			step = maxi(tag_clear, 0)
 		var want := step * oh / per
 		if not o.has_meta("placed"):
 			o.set_meta("placed", true)
