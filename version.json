@@ -1,6 +1,6 @@
 {
-  "version": "1.16",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/9024f32f5c8a6a007bd63b4335ec06eb661f32d8/FromTheRanks-windows.zip",
-  "zip_sha256": "65e363b55c096177d33bcfe903623dd0f5b93f5d132e1b039edb735b4b8e82ac",
-  "notes": "Fixed a hidden error that happened on a few maps."
+  "version": "1.17",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/c9185859a7e7bee175e8489395b127f142e2d634/FromTheRanks-windows.zip",
+  "zip_sha256": "4a7f48aa8cdf9ca682d20fef67664fea8973618053287f8ff854464fec77f9cd",
+  "notes": "Darujhistan's streets mix grey slate roofs in with the red tile."
 }
