@@ -1082,6 +1082,36 @@ func _edges() -> void:
 			var rh := 1.0 if low else 1.6
 			pr.size = Vector3(bw + 0.4, rh, bd + 0.4)
 			Build.mesh(props, pr, _m("roof"), p + Vector3(0, hh + rh / 2, 0), Vector3(0, PI / 2 if i % 2 else 0.0, 0))
+		if low and decor.begins_with("city") and not lake:
+			# behind the house fronts the city goes on: back-to-back roofs filling the ground either side and beyond the far
+			# end, so the street sits in a town and not on an empty paved field. Low, and never on the camera's side.
+			var x0 := W * T / 2 + T + 1.9
+			var zf := -H * T / 2 - T - 1.9
+			var spots: Array = []
+			for col in 3:
+				var z := zf - col * 3.6
+				while z < H * T / 2 - 1.0:
+					for sx2 in [-1.0, 1.0]:
+						spots.append(Vector3(sx2 * (x0 + col * 3.6), 0, z))
+					z += 3.5
+			for col2 in 3:
+				var xx := -x0 - 3.6
+				while xx < x0 + 3.6:
+					spots.append(Vector3(xx, 0, zf - col2 * 3.6))
+					xx += 3.5
+			for sp0 in spots:
+				if rng.randf() < 0.12:
+					continue
+				var q: Vector3 = sp0 + Vector3(rng.randf_range(-0.35, 0.35), 0, rng.randf_range(-0.35, 0.35))
+				var bh := rng.randf_range(2.2, 3.4)
+				var bs := Vector3(rng.randf_range(2.8, 3.4), bh, rng.randf_range(2.8, 3.4))
+				var bx := Build.box(props, bs, _m("brick" if rng.randf() < 0.6 else "plaster"), q + Vector3(0, bh / 2, 0))
+				bx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var pr2 := PrismMesh.new()
+				pr2.size = Vector3(bs.x + 0.3, 1.0, bs.z + 0.3)
+				var rm := Build.mesh(props, pr2, _m("roof"), q + Vector3(0, bh + 0.5, 0), Vector3(0, PI / 2 if rng.randf() < 0.5 else 0.0, 0))
+				if rm is GeometryInstance3D:
+					(rm as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	elif look["ground"] in ["grass", "heath"]:
 		for i in 40:
 			var a := rng.randf() * TAU
