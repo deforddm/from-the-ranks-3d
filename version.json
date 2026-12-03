@@ -1,6 +1,6 @@
 {
-  "version": "1.07",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d326b14279bd17bfac1b4c03533a428338007eb7/FromTheRanks-windows.zip",
-  "zip_sha256": "c0d21b854058eaccb3d617c944d2553a14768d2feae3d0881e6ce88316fad013",
-  "notes": "Long chapter openings now show a More below tab when the rest of the page is out of sight."
+  "version": "1.08",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/a4e859f06b259bc959b8cad64149967c31c489ea/FromTheRanks-windows.zip",
+  "zip_sha256": "3fde318ba8c1ff8927388e1aae29e67bcb60fbd34b94f054889452abc99a57f2",
+  "notes": "Night fights are easier to read: soldiers in dark kit keep a little of their own colour, and the quay and estate boards now get the night fight lighting."
 }
