@@ -1,6 +1,6 @@
 {
-  "version": "1.01",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/3c630862cdc06896fa509ca81a20baaf44ba7ddb/FromTheRanks-windows.zip",
-  "zip_sha256": "829be951fdb88a6c2ec971969730a79563041edf0d81062f2537dafaaa737426",
-  "notes": "Name tags of soldiers standing side by side no longer drift over each other. The fight grid now shows on dusk grass and night ground. Combat words that can't rise clear of a name step to the side or below instead, and never slip under the turn panel."
+  "version": "1.02",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/c356d10771ed99f1a67315057c6415df1ae27386/FromTheRanks-windows.zip",
+  "zip_sha256": "90c40bb49574ab432e03f6e9c0b95e8ce93a030bde0cabcb76e168557ec8a10c",
+  "notes": "The story panel no longer flashes to full height, with empty space under a short passage, when the scene changes."
 }
