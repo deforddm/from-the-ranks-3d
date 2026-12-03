@@ -1,6 +1,6 @@
 {
-  "version": "0.91",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/114aa3bdcdaee1c906d9f5f145e1ff3aa7aae29d/FromTheRanks-windows.zip",
-  "zip_sha256": "b35b0951e976b64476dd180a447ad7a1734da7d493ffc3289db1f8e23f26e364",
-  "notes": "A drawn card from the Deck, and the other pop-up panels, now fit their words and sit near the middle of the screen, instead of a tall, mostly empty box."
+  "version": "0.92",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/8c664e5753344d8e800973fe31182e61c3ec0a8a/FromTheRanks-windows.zip",
+  "zip_sha256": "98f7b89e36a34556db3ba4327f9a7bca36d822f41306899105aba01581b6d8eb",
+  "notes": "Houses that sink out of the camera's way now open up as roofless rooms instead of flat squashed roofs, and their wall lamps come down with them."
 }
