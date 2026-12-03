@@ -208,6 +208,21 @@ func _process(delta: float) -> void:
 		_:
 			_sync_scene(delta)
 	page.refresh()
+	_hand_hud_sync()
+	if OS.get_environment("FTR_TAKEBACK") != "":
+		# a test of taking the squad from the AI and handing it back
+		var tb := float(OS.get_environment("FTR_TAKEBACK"))
+		if Game.spectate and not has_meta("tb1") and _run_t > tb:
+			set_meta("tb1", true)
+			_watch_take_over()
+			print("TAKEBACK: took over, hud=", _hand_hud != null)
+		elif _took_over and not has_meta("tb2") and _run_t > tb + 6.0:
+			set_meta("tb2", true)
+			_shot("handback")
+		elif _took_over and has_meta("tb2") and not has_meta("tb3") and _run_t > tb + 8.0:
+			set_meta("tb3", true)
+			_watch_hand_back()
+			print("TAKEBACK: handed back, spectate=", Game.spectate, " hud=", _watch_hud != null)
 	if Game.spectate:
 		_watch(delta, v)
 		if Game.shots_dir != "":
@@ -757,7 +772,7 @@ func _declutter_tags(delta: float) -> void:
 
 ## one line of a name tag, in the tag's own screen-fixed units
 func lb_row() -> float:
-	return 40.0 * 1.2 * 0.00036
+	return 40.0 * 1.55 * 0.00036
 
 func _board_cam() -> void:
 	# the scene before may have left the slow orbit running; the snap below must not turn it
@@ -1332,6 +1347,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if kw.keycode != KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			return
+	if ev is InputEventKey and _took_over and not Game.spectate:
+		var kh := ev as InputEventKey
+		if kh.pressed and not kh.echo and kh.keycode == KEY_T and not (get_viewport().gui_get_focus_owner() is LineEdit):
+			_watch_hand_back()
+			get_viewport().set_input_as_handled()
+			return
 	if ev is InputEventKey:
 		var ke := ev as InputEventKey
 		if not ke.pressed or ke.echo:
@@ -1438,8 +1459,12 @@ var _watch_status: Label
 var _watch_note: Label
 var _watch_pause_b: Button
 var _watch_pace_l: Label
+## the player took the sergeant from the AI and can hand him back
+var _took_over := false
+var _hand_hud: PanelContainer
 
 func _start_watch(ch: int, diff: String) -> void:
+	_drop_hand_hud()
 	st.I.B.ls_freeze(true)
 	Game.spectate = true
 	_watch_losses = 0
@@ -1457,6 +1482,7 @@ func _start_watch(ch: int, diff: String) -> void:
 	_watch_hud_build()
 
 func _end_watch() -> void:
+	_drop_hand_hud()
 	if not Game.spectate:
 		return
 	Game.spectate = false
@@ -1597,6 +1623,59 @@ func _watch_take_over() -> void:
 		_watch_hud = null
 	page.reserve_bottom = 0.0
 	st.run("__saveNow")
+	_took_over = true
+	_hand_hud_build()
+
+## the player gives the sergeant back: what they did is saved, then the AI plays on from here
+func _watch_hand_back() -> void:
+	if not _took_over or Game.spectate or st == null:
+		return
+	st.run("__saveNow")
+	_drop_hand_hud()
+	st.I.B.ls_freeze(true)
+	Game.spectate = true
+	_watch_paused = false
+	_watch_last_v = ""
+	_watch_t = 1.5
+	_watch_line = "The AI takes the sergeant back."
+	_watch_hud_build()
+
+func _drop_hand_hud() -> void:
+	_took_over = false
+	if _hand_hud:
+		_hand_hud.queue_free()
+		_hand_hud = null
+		if page and not Game.spectate:
+			page.reserve_bottom = 0.0
+
+func _hand_hud_build() -> void:
+	if _hand_hud:
+		_hand_hud.queue_free()
+	_hand_hud = PanelContainer.new()
+	_hand_hud.add_theme_stylebox_override("panel", UI.box(UI.BG, UI.BRASS, 1, 4, 12, 0.85))
+	_hand_hud.mouse_filter = Control.MOUSE_FILTER_STOP
+	ui.add_child(_hand_hud)
+	# keep the story's choices clear of the panel
+	page.reserve_bottom = 100.0
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	_hand_hud.add_child(v)
+	v.add_child(UI.label("You have the squad", 18, UI.BRASS, "sc"))
+	var b := UI.button("Hand back to the AI  (T)", _watch_hand_back, 17)
+	v.add_child(b)
+	ui.move_child(flash, -1)
+	ui.move_child(fade, -1)
+	_hand_hud_sync()
+
+func _hand_hud_sync() -> void:
+	if _hand_hud == null:
+		return
+	var vs := ui.size if ui.size.x > 0 else Vector2(1920, 1080)
+	var ms := _hand_hud.get_combined_minimum_size()
+	_hand_hud.size = ms
+	# low on the right, clear of the turn panel and the story's choices
+	_hand_hud.position = Vector2(vs.x - ms.x - 24, vs.y - ms.y - 20)
+	_hand_hud.visible = mode != "title" and not (pause and pause.visible)
 
 func _watch_leave() -> void:
 	st.run("showTitle")

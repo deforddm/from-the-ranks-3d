@@ -18,6 +18,9 @@ var _act_t := 0.0
 var _act_dur := 0.0
 var _down := false
 var _down_w := 0.0
+## a shade's robe, hood-dark and eyes, and its smoke: a slain shade thins away instead of falling
+var _shade_mats: Array = []
+var _shade_smoke: GPUParticles3D
 var _flinch := 0.0
 var _cast_light: OmniLight3D
 var _scale := 1.0
@@ -419,10 +422,13 @@ func _build_shade() -> void:
 	var void_m := StandardMaterial3D.new()
 	void_m.albedo_color = Color(0.0, 0.0, 0.01)
 	void_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	void_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_sph(head, 0.12, void_m, Vector3(0, -0.01, 0.165), Vector3(0.9, 1.1, 0.45))
 	var em := StandardMaterial3D.new()
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	em.albedo_color = Color(0.75, 0.68, 1.0)
+	em.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_shade_mats = [[m, 0.78], [void_m, 1.0], [em, 1.0]]
 	for side in [-1, 1]:
 		_sph(head, 0.022, em, Vector3(0.045 * side, 0.025, 0.215), Vector3(1.3, 0.7, 0.5))
 	# a ragged hem of tatters stirring off the robe's foot
@@ -468,6 +474,7 @@ func _build_shade() -> void:
 	smoke.draw_pass_1 = qm
 	smoke.position.y = 0.6
 	body.add_child(smoke)
+	_shade_smoke = smoke
 
 func _build_stone() -> void:
 	# a thing of piled boulders that walks: lumpy weathered stone, moss on the shoulders, a crack of cold
@@ -617,10 +624,21 @@ func _process(delta: float) -> void:
 	hips.position.y = base_y + absf(cos(_walk)) * 0.035 * w + breathe
 	if kind == "shade":
 		hips.position.y = base_y + sin(_t * 2.0) * 0.08
+	if kind == "shade":
+		# a slain shade does not fall: it sinks a little, thins to nothing and is gone
+		var gone := _down_w
+		hips.position.y -= gone * 0.5
+		for pair in _shade_mats:
+			var sm: StandardMaterial3D = pair[0]
+			sm.albedo_color.a = float(pair[1]) * (1.0 - gone)
+		if _shade_smoke != null:
+			_shade_smoke.emitting = gone < 0.4
+		body.visible = gone < 0.98
 	# lie down when out of the fight
-	body.rotation.x = lerpf(0.0, -PI / 2.0, _down_w)
-	body.position.y = lerpf(0.0, 0.2, _down_w)
-	body.position.z = lerpf(0.0, -0.6, _down_w)
+	var lie := 0.0 if kind == "shade" else _down_w
+	body.rotation.x = lerpf(0.0, -PI / 2.0, lie)
+	body.position.y = lerpf(0.0, 0.2, lie)
+	body.position.z = lerpf(0.0, -0.6, lie)
 	if J.has("thigh_l"):
 		(J["thigh_l"] as Node3D).rotation.x = sw * 0.55
 		(J["thigh_r"] as Node3D).rotation.x = -sw * 0.55

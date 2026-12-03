@@ -32,7 +32,14 @@ func act(v: String) -> String:
 		if st.shown(ov):
 			var bs := _buttons(st.el(ov))
 			var pick = null
+			# the Deck: always take a draw that's offered (Tattersail's Fold included)
 			for b in bs:
+				if _is_draw(st.dom.text_of(b)):
+					pick = b
+					break
+			for b in bs:
+				if pick != null:
+					break
 				var t: String = st.dom.text_of(b).to_lower()
 				if b.attrs.get("class", "").contains("primary") or t.contains("continue") or t.contains("close") or t.contains("done") or t.contains("go on"):
 					pick = b
@@ -83,7 +90,14 @@ func act(v: String) -> String:
 				keep.append(b)
 			elif tag != "lose":
 				keep.append(b)
-		if join.size():
+		var draws := []
+		for b in ch:
+			if _is_draw(st.dom.text_of(b)):
+				draws.append(b)
+		if draws.size():
+			# always let the Deck be drawn
+			ch = draws
+		elif join.size():
 			ch = join
 		elif prep.size():
 			ch = prep
@@ -113,3 +127,13 @@ func act(v: String) -> String:
 		st.click(pick2)
 		return "chapter-btn:" + st.dom.text_of(pick2).strip_edges().left(30)
 	return "nothing"
+
+## a choice that draws from the Deck of Dragons ("Let her draw.", "Draw again"), not one that refuses it
+func _is_draw(txt: String) -> bool:
+	var t := txt.strip_edges().to_lower()
+	if not t.contains("draw"):
+		return false
+	for no in ["don't", "do not", "not now", "no draw", "won't", "refuse", "put it away", "not today"]:
+		if t.contains(no):
+			return false
+	return true
