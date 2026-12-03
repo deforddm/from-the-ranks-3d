@@ -1,6 +1,6 @@
 {
-  "version": "1.18",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/787092fe8d4568c832dacad1af4b30953254b3f9/FromTheRanks-windows.zip",
-  "zip_sha256": "bf5570d7a79f59591a6fc96d245abbe73b9134b0d6ef9f94e54b93b1f79f795d",
-  "notes": "The Lakefront goodbyes now happen at dawn, the morning after the Fete, instead of at night."
+  "version": "1.19",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/7c103f30fc0c202afe1c07d28de3400dc8e70c45/FromTheRanks-windows.zip",
+  "zip_sha256": "66e804337d1f8c40de261df1b6d8efb3bc9f049c0c181b098acdf8862052335a",
+  "notes": "Tall grass in open-country fights now looks like tall grass."
 }
