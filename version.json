@@ -1,6 +1,6 @@
 {
-  "version": "0.99",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/0f31432b3c3bb6085f226207bef400a6b64e35e4/FromTheRanks-windows.zip",
-  "zip_sha256": "89d20c992ed25a3478bd75008884b4233a9473065eb0a015f6b1444524d0f2fb",
-  "notes": "The fight camera now keeps every soldier's name in view below the top bar, and in a crowded melee, combat words stay off the names."
+  "version": "1.00",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/2c5b3f8e02ad6330bddd86f99e906c087fed0fe3/FromTheRanks-windows.zip",
+  "zip_sha256": "b4b2ca686e978c9cf62d63a796703b456f879d0223e6d9236b7aa52912e0faa5",
+  "notes": "When a long passage pushes its choices below the edge of the story panel, a small More below tab now shows; click it (or scroll) to reach them."
 }
