@@ -1,6 +1,6 @@
 {
-  "version": "0.88",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d45e1df6634ab845513c260ca6348b428414a421/FromTheRanks-windows.zip",
-  "zip_sha256": "e1750643bbae7d2ee510f2cb9012d5c5fcad7a45c2a0878560e5774ebd55e8c2",
-  "notes": "The tanners' yard has real tanning pits now: stone-kerbed vats of brown liquor with hides soaking and planks laid across. The quay in the last fight is laid with wet grey setts instead of a flat slab. The stable yard has beds of spilled straw and water troughs."
+  "version": "0.89",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/69a66d989a035b8a05043ede1d141d9ad7b3faad/FromTheRanks-windows.zip",
+  "zip_sha256": "26a084451b060fcd13fc46e5b2d0440ed227a7d733ef6d5abb9f317e0810e44a",
+  "notes": "Words that pop up in a fight in a dark colour, like \"turned\" from Mockra's Whisper, are lifted so they read against the stone, and they always print over the name tags instead of under them."
 }
