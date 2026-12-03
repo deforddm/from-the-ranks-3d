@@ -783,13 +783,51 @@ func _board_cam() -> void:
 	world.cam_yaw = 0.0
 	_board_off = 0.0
 
+## fights the book gives no ground style: where each really happens, so only the sapper tunnels are caves.
+## "area:x" takes the ground of the place the squad is standing in, x when there is none.
+const BOARD_GROUND := {
+	"The cadre row": "area:camp_night", "The cadre tent": "area:camp_night", "The picket line": "area:camp_night",
+	"The Second's burial field": "area:pale", "Pell's wagon": "camp_night", "The tent lines": "camp_night",
+	"The burial chamber": "barrow", "The lit grass": "area:plain_night", "The crest": "area:hills_night",
+	"The carters' yard behind the gatehouse": "city_dusk", "The Blue Hand's vat-house": "vault",
+	"The tannery ridge": "roof_night", "The cooperage yard": "city_dusk", "The head of the row": "area:hills_night",
+	"The kitchen court, through the arch": "estate_terrace", "The east gallery": "estate_terrace",
+	"The long pier": "dock", "The tanners' yard": "city_dusk",
+}
+
+## "one lantern on the wagon, swinging": hung off the tailboard of the second wagon in Pell's line
+func _pell_lantern(rows: Array) -> void:
+	for i in rows.size():
+		var c := str(rows[i]).find("WWWW")
+		if c < 0:
+			continue
+		var pivot := Node3D.new()
+		pivot.position = world.tile_pos(c + 1, i) + Vector3(0, 2.05, 1.05)
+		world.props.add_child(pivot)
+		Build.lantern(pivot, Vector3(0, -0.36, 0), 1.6, 6.5)
+		var tw := pivot.create_tween().set_loops()
+		tw.tween_property(pivot, "rotation:z", 0.28, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(pivot, "rotation:z", -0.28, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		return
+
 func _build_board(bv: Dictionary) -> void:
 	var style := str(bv.get("style", ""))
 	var decor := "pale"
 	var dark := bool(bv.get("dark", false))
 	var by_style := {"city": "city_dusk", "roof": "roof_night", "terrace": "estate_terrace", "garden": "estate_night",
 		"storm": "estate_storm", "cellar": "tunnel", "dock": "lakefront", "plain": "plain", "hills": "hills"}
-	if style.contains("tunnel") or style.contains("cave") or (style == "" and not bool(bv.get("open", false))):
+	var ground := str(BOARD_GROUND.get(str(bv.get("title", "")), "")) if style == "" else ""
+	if ground.begins_with("area:"):
+		var a0 := _get_area()
+		ground = _decor_for(a0) if not a0.is_empty() else ground.substr(5)
+		if ground == "tunnel":
+			ground = "pale"
+	if ground == "dock":
+		style = "dock"
+		ground = ""
+	if ground != "":
+		decor = ground
+	elif style.contains("tunnel") or style.contains("cave") or (style == "" and not bool(bv.get("open", false))):
 		decor = "tunnel"
 	elif by_style.has(style):
 		decor = by_style[style]
@@ -801,8 +839,15 @@ func _build_board(bv: Dictionary) -> void:
 		decor = {"plain": "plain_night", "plain_road": "plain_night", "hills": "hills_night", "pale": "camp_night", "city_dusk": "city_night"}[decor]
 	world.low = true
 	world.dock = style == "dock"
-	world.build(bv.get("map", []), decor, str(bv.get("title", "")), dark)
+	var rows: Array = bv.get("map", []).duplicate()
+	if str(bv.get("title", "")) == "Pell's wagon":
+		# the long block in the middle of the quartermaster's ground is his wagons, drawn up in a line
+		for i in rows.size():
+			rows[i] = str(rows[i]).replace("####", "WWWW")
+	world.build(rows, decor, str(bv.get("title", "")), dark)
 	world.low = false
+	if str(bv.get("title", "")) == "Pell's wagon":
+		_pell_lantern(rows)
 	world.dock = false
 	world.visible = true
 	_board_cam()
