@@ -28,6 +28,7 @@ var npcs := {}                 # id -> Fig
 var active := false
 var talking := false
 var title_mode := false
+var _title_hidden := {}         # things the title orbit is passing over, out of the shot for the moment
 var obstacles: Array = []      # [Vector2 centre, radius]
 var _trail: Array = []
 var _yaw := 0.4
@@ -540,7 +541,26 @@ func _process(delta: float) -> void:
 		var a := _t * 0.03 + 0.8
 		cam.position = c + Vector3(sin(a) * 26, 7.5 + sin(_t * 0.1), cos(a) * 26)
 		cam.look_at(c + Vector3(0, 1, 0))
+		# the orbit runs out through the tent lines: whatever the camera is passing right over (a tent, a wagon)
+		# would poke up into the bottom of the picture, so it steps out of the shot until the camera has gone by
+		var cp := Vector2(cam.position.x, cam.position.z)
+		for k in get_children():
+			if not (k is Node3D) or k == cam or k is Light3D or k is WorldEnvironment:
+				continue
+			var n3 := k as Node3D
+			var near_cam := Vector2(n3.position.x, n3.position.z).distance_to(cp) < 10.5
+			if near_cam and n3.visible:
+				n3.visible = false
+				_title_hidden[n3] = true
+			elif not near_cam and _title_hidden.has(n3):
+				n3.visible = true
+				_title_hidden.erase(n3)
 		return
+	if not _title_hidden.is_empty():
+		for n4 in _title_hidden.keys():
+			if is_instance_valid(n4):
+				(n4 as Node3D).visible = true
+		_title_hidden.clear()
 	if not active:
 		return
 	var mv := Vector3.ZERO
