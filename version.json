@@ -1,6 +1,6 @@
 {
-  "version": "1.09",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/848c9f50dd6c70f680390ec20fd6d17241021494/FromTheRanks-windows.zip",
-  "zip_sha256": "21c849c1f1d79588e4deb84d9f976fdc86ed4d8a7e6b4aac166376d6ba2cc952",
-  "notes": "In a crowded fight, names stacked above each other no longer hide the health bar of the one above, and a board that sat low on the screen now settles in the middle."
+  "version": "1.10",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/9ba0ba1fcbc96784c61fd0ca82d37b52569a9e32/FromTheRanks-windows.zip",
+  "zip_sha256": "95d6e4bfba9ed26f6bb72a9bacf37c5f0b57aa8d59e5743a22f8c0e347fa28bd",
+  "notes": "The camp fence nearest the camera now sinks down so it no longer hides your squad."
 }
