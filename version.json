@@ -1,6 +1,6 @@
 {
-  "version": "1.02",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/c356d10771ed99f1a67315057c6415df1ae27386/FromTheRanks-windows.zip",
-  "zip_sha256": "90c40bb49574ab432e03f6e9c0b95e8ce93a030bde0cabcb76e168557ec8a10c",
-  "notes": "The story panel no longer flashes to full height, with empty space under a short passage, when the scene changes."
+  "version": "1.03",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/c33150d1448410684f94794ae5db4f8e9803ac9b/FromTheRanks-windows.zip",
+  "zip_sha256": "0a48a630c1edd2b5d5c5524563d8901564aa63c672ad820bbdac778a49f8dd67",
+  "notes": "Place names (like The wagon) that the story panel used to cut off now slide out to its left so the whole name shows."
 }
