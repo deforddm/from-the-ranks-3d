@@ -1,6 +1,6 @@
 {
-  "version": "0.98",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/684abbdb1eebcaac1b291674547955832beb2e85/FromTheRanks-windows.zip",
-  "zip_sha256": "e1adfd0452fd523aabd25fe19d332ad21a0e9cffce6f7ec164993ff1bd4fa419",
-  "notes": "Damage numbers and words like miss or steady now float clear of soldiers' name tags and of each other. The city maps also run a little smoother."
+  "version": "0.99",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/0f31432b3c3bb6085f226207bef400a6b64e35e4/FromTheRanks-windows.zip",
+  "zip_sha256": "89d20c992ed25a3478bd75008884b4233a9473065eb0a015f6b1444524d0f2fb",
+  "notes": "The fight camera now keeps every soldier's name in view below the top bar, and in a crowded melee, combat words stay off the names."
 }
