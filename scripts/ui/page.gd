@@ -125,7 +125,8 @@ func _layout() -> void:
 	else:
 		var mw := minf(1040.0, W - 120)
 		main_panel.position = Vector2((W - mw) / 2.0, 130)
-		main_panel.size = Vector2(mw, H - 190)
+		# as with the story panel: keep the height it had and let the fit grow it to its words, never a full-height flash
+		main_panel.size = Vector2(mw, clampf(main_panel.size.y, 72.0, H - 190))
 	if _view == "battle":
 		log_panel.position = Vector2(W - minf(520.0, W * 0.28) - 24, 170)
 		log_panel.size = Vector2(minf(520.0, W * 0.28), 0)
@@ -204,7 +205,9 @@ func refresh(force := false) -> void:
 func _fit_main() -> void:
 	var W := size.x if size.x > 0 else 1920.0
 	var H := size.y if size.y > 0 else 1080.0
-	if overlay.visible:
+	# a label added this frame has no width yet, so it measures as one word to a line: measuring then flashed a
+	# panel at full height for a frame or two on every scene change. Leave a panel as it is until its words have a width.
+	if overlay.visible and not _unsettled(overlay_scroll):
 		# a card, a menu or the settings: as tall as what it holds, set a little above the middle, never a tall empty box
 		var ow_want := 0.0
 		for c in overlay_scroll.get_children():
@@ -212,7 +215,9 @@ func _fit_main() -> void:
 				ow_want = maxf(ow_want, (c as Control).get_combined_minimum_size().y)
 		overlay.size.y = clampf(ow_want + 72.0, 160.0, H - 140.0)
 		overlay.position.y = maxf(70.0, (H - overlay.size.y) * 0.42)
-	if sheet.visible:
+	if sheet.visible and _unsettled(sheet_scroll):
+		sheet_more.visible = false
+	elif sheet.visible:
 		var sw0 := minf(760.0, W * 0.42)
 		_narrow(sheet_scroll, sw0 - 80.0)
 		if sheet.size.x > sw0 + 1.0:
@@ -231,6 +236,8 @@ func _fit_main() -> void:
 			sheet_more.position = Vector2(sheet.position.x + (sheet.size.x - sheet_more.size.x) / 2.0, sheet.position.y + sheet.size.y - sheet_more.size.y / 2.0)
 	else:
 		sheet_more.visible = false
+	if _unsettled(main_scroll):
+		return
 	if compact_main:
 		# the small side note (a fight's objective, a hint): as tall as its words, no taller
 		var cw := 0.0
@@ -252,6 +259,17 @@ func _fit_main() -> void:
 	var top := 130.0
 	main_panel.position = Vector2(x, top)
 	main_panel.size = Vector2(mw, clampf(want + 56.0, 72.0, H - top - 60.0))
+
+## true while any of the words in here has not been given its width yet
+func _unsettled(n: Node) -> bool:
+	if _fit_frames <= 0:
+		return false
+	for c in n.get_children():
+		if c is RichTextLabel and (c as Control).is_visible_in_tree() and (c as Control).size.x < 40.0 and (c as RichTextLabel).text != "":
+			return true
+		if c is Control and _unsettled(c):
+			return true
+	return false
 
 ## anything wider than its panel wraps instead of pushing the panel off the screen
 func _narrow(n: Node, avail: float) -> void:
