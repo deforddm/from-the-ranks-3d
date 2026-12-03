@@ -194,6 +194,11 @@ func _m(nm: String) -> StandardMaterial3D:
 			m.albedo_texture = Build.noise_tex(36, 0.05, Color("#3a2620"), Color("#5c3a2c"), false, 256, 3)
 			m.uv1_scale = Vector3(1, 1, 1)
 			m.uv1_triplanar = true
+		"roof_slate":
+			# slate and old lead: some of the city's roofs are grey, so a street of houses isn't one tile-red mass
+			m.albedo_texture = Build.noise_tex(37, 0.05, Color("#26272a"), Color("#43403e"), false, 256, 3)
+			m.uv1_scale = Vector3(1, 1, 1)
+			m.uv1_triplanar = true
 		"flag":
 			if decor == "vault":
 				# old flags under the city, worn and grimed
@@ -1109,7 +1114,7 @@ func _edges() -> void:
 				bx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				var pr2 := PrismMesh.new()
 				pr2.size = Vector3(bs.x + 0.3, 1.0, bs.z + 0.3)
-				var rm := Build.mesh(props, pr2, _m("roof"), q + Vector3(0, bh + 0.5, 0), Vector3(0, PI / 2 if rng.randf() < 0.5 else 0.0, 0))
+				var rm := Build.mesh(props, pr2, _m("roof_slate" if rng.randf() < 0.4 else "roof"), q + Vector3(0, bh + 0.5, 0), Vector3(0, PI / 2 if rng.randf() < 0.5 else 0.0, 0))
 				if rm is GeometryInstance3D:
 					(rm as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	elif look["ground"] in ["grass", "heath"]:
@@ -2127,7 +2132,7 @@ func _house(p: Vector3, h0: float) -> void:
 	if low and h < 2.5:
 		rh *= 0.55
 	roof.size = Vector3(T + 0.35, rh, T + 0.35)
-	var roof_mi := Build.mesh(hn, roof, _m("roof"), Vector3(0, h + rh / 2, 0), Vector3(0, PI / 2 if rng.randf() < 0.5 else 0.0, 0))
+	var roof_mi := Build.mesh(hn, roof, _m("roof_slate" if rng.randf() < 0.35 else "roof"), Vector3(0, h + rh / 2, 0), Vector3(0, PI / 2 if rng.randf() < 0.5 else 0.0, 0))
 	hn.set_meta("roof", roof_mi)
 	# shown only when the house sinks: the walls stand as a rim round a dark, open room
 	var cap := Build.box(hn, Vector3(T - 0.28, 0.03, T - 0.28), _m("wood_dark"), Vector3(0, h + 0.06, 0))
