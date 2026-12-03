@@ -35,7 +35,7 @@ func _process(_d: float) -> void:
 		if compact_main:
 			main_panel.position.y = strip.position.y + (strip.size.y + 8 if strip.visible else 0)
 	# keep the panels fitted to their words: a label can reflow a few frames after it is built
-	if _fit_frames > 0 or main_panel.visible or sheet.visible:
+	if _fit_frames > 0 or main_panel.visible or sheet.visible or overlay.visible:
 		_fit_frames = maxi(_fit_frames - 1, 0)
 		_fit_main()
 
@@ -182,6 +182,14 @@ func refresh(force := false) -> void:
 func _fit_main() -> void:
 	var W := size.x if size.x > 0 else 1920.0
 	var H := size.y if size.y > 0 else 1080.0
+	if overlay.visible:
+		# a card, a menu or the settings: as tall as what it holds, set a little above the middle, never a tall empty box
+		var ow_want := 0.0
+		for c in overlay_scroll.get_children():
+			if c is Control and not (c is ScrollBar):
+				ow_want = maxf(ow_want, (c as Control).get_combined_minimum_size().y)
+		overlay.size.y = clampf(ow_want + 72.0, 160.0, H - 140.0)
+		overlay.position.y = maxf(70.0, (H - overlay.size.y) * 0.42)
 	if sheet.visible:
 		var sw0 := minf(760.0, W * 0.42)
 		_narrow(sheet_scroll, sw0 - 80.0)
