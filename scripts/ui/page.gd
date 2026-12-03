@@ -114,7 +114,10 @@ func _layout() -> void:
 	strip.size = Vector2(W - 48, 40)
 	var sw := minf(760.0, W * 0.42)
 	sheet.position = Vector2(W - sw - 28, 120)
-	sheet.size = Vector2(sw, H - 150 - reserve_bottom)
+	# keep the panel's fitted height across a change of view: snapping it to full height here, then fitting it back to
+	# the words a few frames later, flashed a tall empty panel on every scene change
+	var sh_max := H - 150 - reserve_bottom
+	sheet.size = Vector2(sw, minf(sheet.size.y, sh_max) if sheet.size.y >= 160.0 else sh_max)
 	if compact_main:
 		main_panel.position = Vector2(24, 120)
 		main_panel.size = Vector2(minf(560.0, W * 0.3), 0)

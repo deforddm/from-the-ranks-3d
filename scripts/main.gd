@@ -1887,7 +1887,7 @@ func _shot(nm: String) -> void:
 	if OS.get_environment("FTR_DUMP") != "":
 		_dump_ui(page.main_scroll, 0)
 		if page.sheet.visible:
-			print("UI SHEET size=", page.sheet.size)
+			print("UI SHEET size=", page.sheet.size, " min=", page.sheet.get_combined_minimum_size(), " kids=", page.sheet_scroll.get_child_count(), " fitframes=", page._fit_frames, " vis=", page.sheet.is_visible_in_tree())
 			_dump_ui(page.sheet_scroll, 0)
 
 func _dump_ui(n: Node, d: int) -> void:
