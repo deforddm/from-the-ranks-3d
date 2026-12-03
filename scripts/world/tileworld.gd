@@ -892,8 +892,13 @@ func _light() -> void:
 			"dusk":
 				sm.sky_top_color = Color("#2a2a48")
 				sm.sky_horizon_color = Color("#b87050")
+				sm.ground_horizon_color = Color("#3a3440")
 				env.ambient_light_energy = 0.55
-				env.fog_light_color = Color("#56404a")
+				# thin and cool: the camp default fog, lit by the salmon horizon, washed a city at dusk
+				# into one flat pink, roofs and street alike
+				env.fog_light_color = Color("#3e3a4a")
+				env.fog_density = 0.005
+				env.volumetric_fog_density = 0.006
 			"dawn":
 				sm.sky_top_color = Color("#34405e")
 				sm.sky_horizon_color = Color("#e0a27c")
@@ -927,8 +932,8 @@ func _light() -> void:
 			sun.light_energy = 0.85
 			sun.rotation_degrees = Vector3(-60, 20, 0)
 		"dusk":
-			sun.light_color = Color("#ffb488")
-			sun.light_energy = 0.95
+			sun.light_color = Color("#ffc29c")
+			sun.light_energy = 0.9
 			sun.rotation_degrees = Vector3(-19, -60, 0)
 		"dawn":
 			sun.light_color = Color("#ffc8a0")
