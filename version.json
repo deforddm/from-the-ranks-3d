@@ -1,6 +1,6 @@
 {
-  "version": "1.06",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d4d11657a2820bdb1bfffa83bc9c128c9723939a/FromTheRanks-windows.zip",
-  "zip_sha256": "4a89df72c170bff4b05d0a705ab28255c660c7290e22e18d70664cf2a9cc6b20",
-  "notes": "Fights now open with the whole board in view, far row included."
+  "version": "1.07",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d326b14279bd17bfac1b4c03533a428338007eb7/FromTheRanks-windows.zip",
+  "zip_sha256": "c0d21b854058eaccb3d617c944d2553a14768d2feae3d0881e6ce88316fad013",
+  "notes": "Long chapter openings now show a More below tab when the rest of the page is out of sight."
 }
