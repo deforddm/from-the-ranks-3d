@@ -1,6 +1,6 @@
 {
-  "version": "1.08",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/a4e859f06b259bc959b8cad64149967c31c489ea/FromTheRanks-windows.zip",
-  "zip_sha256": "3fde318ba8c1ff8927388e1aae29e67bcb60fbd34b94f054889452abc99a57f2",
-  "notes": "Night fights are easier to read: soldiers in dark kit keep a little of their own colour, and the quay and estate boards now get the night fight lighting."
+  "version": "1.09",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/848c9f50dd6c70f680390ec20fd6d17241021494/FromTheRanks-windows.zip",
+  "zip_sha256": "21c849c1f1d79588e4deb84d9f976fdc86ed4d8a7e6b4aac166376d6ba2cc952",
+  "notes": "In a crowded fight, names stacked above each other no longer hide the health bar of the one above, and a board that sat low on the screen now settles in the middle."
 }
