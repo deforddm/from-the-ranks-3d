@@ -772,6 +772,49 @@ func _declutter_tags(delta: float) -> void:
 			var bar: MeshInstance3D = tag.get_node(nm)
 			var q: QuadMesh = bar.mesh
 			q.center_offset.y = cur * 0.00036
+	# words in the air (damage, "miss", "steady") go above the name tags and above each other. Settled here every frame,
+	# not once when they appear, because soldiers step, tags lift and the camera eases while a word is still rising.
+	# The oldest word keeps its place; each newer one steps up until it sits clear.
+	var taken := []
+	var bar_d := 30.0 * 0.00036 * f / 1.3 + 4.0
+	for rec in _float_stack.get("recent", []):
+		if not is_instance_valid(rec[2]) or not (rec[2] as Node).is_inside_tree():
+			continue
+		var o: Label3D = rec[2]
+		if cam.is_position_behind(o.global_position):
+			continue
+		var ofnt: Font = o.font if o.font else ThemeDB.fallback_font
+		var ow := ofnt.get_string_size(o.text, HORIZONTAL_ALIGNMENT_LEFT, -1, o.font_size).x * o.pixel_size * f
+		var oh := float(o.font_size) * o.pixel_size * f
+		var per := o.pixel_size * f / 1.3
+		var base := cam.unproject_position(o.global_position)
+		var step := 0
+		while step < 5:
+			var cy := base.y - step * oh
+			var hit := false
+			for r in placed:
+				# a tag is its name and the health bar under it, down to where the tag hangs
+				if absf(r.x - base.x) < ow / 2.0 + r.z and absf(r.y + bar_d / 2.0 - cy) < (oh + row + bar_d) / 2.0:
+					hit = true
+					break
+			if not hit:
+				for t in taken:
+					if absf(t.x - base.x) < (ow / 2.0 + t.z) and absf(t.y - cy) < (oh + t.w) / 2.0 * 0.85:
+						hit = true
+						break
+			if not hit:
+				break
+			step += 1
+		# nowhere clear within reach (a packed melee): stay by its own soldier rather than float off over someone else
+		if step >= 5:
+			step = 0
+		var want := step * oh / per
+		if not o.has_meta("placed"):
+			o.set_meta("placed", true)
+			o.offset.y = want
+		else:
+			o.offset.y = lerpf(o.offset.y, want, clampf(delta * 10.0, 0.0, 1.0))
+		taken.append(Vector4(base.x, base.y - o.offset.y * per, ow / 2.0 + 4.0, oh))
 
 ## one line of a name tag, in the tag's own screen-fixed units
 func lb_row() -> float:
@@ -1088,7 +1131,8 @@ func _spawn_fx(fx: Dictionary) -> void:
 			var y0 := 0.9
 			var keep: Array = []
 			for rec in _float_stack.get("recent", []):
-				if now - int(rec[0]) < 1300 and is_instance_valid(rec[2]):
+				# still in the air: a word lives as long as its tween, which runs on game time, not the wall clock
+				if is_instance_valid(rec[2]) and (rec[2] as Label3D).modulate.a > 0.05:
 					keep.append(rec)
 					# a word near another still in the air goes above where that one has risen to by now, even a tile or two away
 					if Vector2((rec[1] as Vector3).x - p.x, (rec[1] as Vector3).z - p.z).length() < 4.5:
@@ -1097,6 +1141,7 @@ func _spawn_fx(fx: Dictionary) -> void:
 			_float_stack["recent"] = keep
 			y0 = minf(y0, 2.3)
 			lb.position = p + Vector3(0, y0, 0)
+			# where it finally prints, clear of the name tags and the other words, is settled every frame in _declutter_tags
 			_fx.add_child(lb)
 			var tw := create_tween()
 			tw.tween_property(lb, "position:y", y0 + 0.55, 1.3)

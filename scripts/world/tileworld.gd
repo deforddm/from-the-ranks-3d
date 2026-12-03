@@ -3094,13 +3094,13 @@ func _cutaway(delta: float) -> void:
 		sc.y = move_toward(sc.y, want, delta * 3.0)
 		(hn as Node3D).scale = sc
 		# a sunk house shows its walls cut off, not a squashed roof spread flat across the view
-		var rf = (hn as Node3D).get_meta("roof", null)
+		var rf = ((hn as Node3D).get_meta("roof") if (hn as Node3D).has_meta("roof") else null)
 		if rf != null and is_instance_valid(rf):
 			(rf as Node3D).visible = sc.y > 0.6
-		var cp = (hn as Node3D).get_meta("cap", null)
+		var cp = ((hn as Node3D).get_meta("cap") if (hn as Node3D).has_meta("cap") else null)
 		if cp != null and is_instance_valid(cp):
 			(cp as Node3D).visible = sc.y <= 0.6
-		var lamp = (hn as Node3D).get_meta("lamp", null)
+		var lamp = ((hn as Node3D).get_meta("lamp") if (hn as Node3D).has_meta("lamp") else null)
 		if lamp != null:
 			var k := clampf((sc.y - 0.22) / 0.78, 0.0, 1.0)
 			for ln in lamp:
