@@ -1,6 +1,6 @@
 {
-  "version": "1.20",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/3d7cc48c39140d60d2a4a746dbf3b4f35de6bd15/FromTheRanks-windows.zip",
-  "zip_sha256": "91a57d53afe06fac88775fe41999223830acd9af03d205633e78598dd82ec8eb",
-  "notes": "Grassy maps and fights run smoother."
+  "version": "1.21",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/ed85027c818ab7f88e460664c2380b191fe62f84/FromTheRanks-windows.zip",
+  "zip_sha256": "cb67315c9669f2bad48026da127a010c0d12bf448e0482a96a452333af90e9d9",
+  "notes": "City fights run a little smoother."
 }
