@@ -626,6 +626,8 @@ func _sync_battle(delta: float) -> void:
 			f = world.add_fig(k, str(u.get("kind", "")), "", goal)
 			# a little larger than life on the board, so soldiers read at the fight's distance
 			f.scale = Vector3.ONE * 1.25
+			if _board_dim and f.has_method("night_lift"):
+				f.call("night_lift", 0.2)
 			f.face(world.tile_pos(_num(u["x"]), _num(u["y"]) + (1.0 if u.get("side") == "e" else -1.0)))
 		_glide(f, goal, 6.0, delta)
 		if bool(u.get("fell", false)) or _num(u.get("hp", 1)) <= 0:
@@ -885,6 +887,7 @@ func lb_row() -> float:
 	return 40.0 * 1.55 * 0.00036
 
 var _board_settle := false
+var _board_dim := false
 
 func _board_cam() -> void:
 	# the scene before may have left the slow orbit running; the snap below must not turn it
@@ -969,7 +972,9 @@ func _build_board(bv: Dictionary) -> void:
 	world.env.ambient_light_energy += 0.12
 	# and a soft fill over the board so no one fights in the pitch dark
 	var fill := OmniLight3D.new()
-	var dim := decor == "tunnel" or dark or decor.ends_with("night")
+	# a board whose own light is night (the quay, the estate terrace) is as dark as one named so
+	var dim := decor == "tunnel" or dark or decor.ends_with("night") or str(TileWorld.DECOR.get(decor, {}).get("time", "")) == "night"
+	_board_dim = dim and decor != "tunnel"
 	fill.light_color = Color(1.0, 0.82, 0.6) if decor == "tunnel" else Color(0.75, 0.82, 1.0)
 	fill.light_energy = 1.6 if decor == "tunnel" else (1.0 if dim else 0.35)
 	fill.omni_range = maxf(world.W, world.H) * TileWorld.T * 0.95 + 6.0

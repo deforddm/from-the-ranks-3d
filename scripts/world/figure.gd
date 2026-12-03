@@ -105,6 +105,17 @@ func carry_lamp(on: bool) -> void:
 		_lamp.queue_free()
 		_lamp = null
 
+## on a night board a soldier in dark kit is a hole in the dark: let the cloth give back a little of its own colour
+func night_lift(k: float) -> void:
+	for m in _mats.values():
+		var sm := m as StandardMaterial3D
+		if sm == null or sm.emission_enabled:
+			continue
+		sm.emission_enabled = true
+		# a cool moonlit sheen, so even black kit shows its shape
+		sm.emission = sm.albedo_color.lerp(Color(0.55, 0.6, 0.78), 0.35)
+		sm.emission_energy_multiplier = k
+
 # ---------------------------------------------------------------- materials
 
 func _mat(c: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
