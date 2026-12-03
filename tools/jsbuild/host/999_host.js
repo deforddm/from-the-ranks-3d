@@ -57,7 +57,7 @@ function __area(){
     return {i, id:n.id, name:n.name, kind:n.kind, x:n.x, y:n.y, show, fresh, still:!!n.still}; });
   let folk = []; try { folk = (a.folk || []).map((f, i) => ({i, kind:f.kind, name:f.name || '', x:f.x, y:f.y})); } catch(e) {}
   let ways = []; try { ways = waysOf().map(w => ({c:w.c, node:w.node, x:w.at.x, y:w.at.y, tiles:w.tiles, exit:w.exit, label:w.label, lead:!!w.lead})); } catch(e) {}
-  return {id:a.id || S.area, map:a.map, walk:a.walk, decor:a.decor || '', triggers:a.triggers || {}, start:a.start, kick, title:ttl, npcs, folk, ways, dark:!!a.dark};
+  return {id:a.id || S.area, map:a.map, walk:a.walk, decor:a.decor || '', sub:(typeof a.sub === 'string' ? a.sub : ''), triggers:a.triggers || {}, start:a.start, kick, title:ttl, npcs, folk, ways, dark:!!a.dark};
 }
 function __pass(x, y){ return palePass(x, y); }
 function __talkNpc(i){ const n = AREA().npcs[i]; if (!n || walking || !$('#sheet').hidden) return false; talk(n.node()); return true; }

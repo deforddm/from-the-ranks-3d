@@ -3,7 +3,7 @@
 # Usage: tools/jsbuild/build.sh /path/to/from-the-ranks/src
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SRC="${1:?give the original game's src folder}"
+SRC="${1:?give the original game src folder}"
 OUT="$HERE/../../data/js"
 cd "$HERE"
 [ -d node_modules ] || npm ci --silent
