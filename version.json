@@ -1,6 +1,6 @@
 {
-  "version": "1.15",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/1e42c221c0beb289f5ac0c3d7c0a6005f2d3bb90/FromTheRanks-windows.zip",
-  "zip_sha256": "4dded7fe627af3a897e14d70f841c504cd4da0bc4b5b3b19a62c5ef5a85244a7",
-  "notes": "The title screen no longer has a wagon poking into the bottom of the picture."
+  "version": "1.16",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/9024f32f5c8a6a007bd63b4335ec06eb661f32d8/FromTheRanks-windows.zip",
+  "zip_sha256": "65e363b55c096177d33bcfe903623dd0f5b93f5d132e1b039edb735b4b8e82ac",
+  "notes": "Fixed a hidden error that happened on a few maps."
 }
