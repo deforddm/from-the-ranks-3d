@@ -1,6 +1,6 @@
 {
-  "version": "1.24",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/7653f418b90e3edb153e991f783f7c57f0878185/FromTheRanks-windows.zip",
-  "zip_sha256": "c33aab54b0dd2f6dceadd1ed34af29af91357c6afd89cf80cf35b27d43182c01",
-  "notes": "The squad sheet shows its Pack, Journal and Deeds tabs again; it had been showing a broken tab."
+  "version": "1.25",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/bfd6124c4d097f289125f88546435955a0dd8ba3/FromTheRanks-windows.zip",
+  "zip_sha256": "2b271ad017383ef9c608ae9e223b55086a1296fb36c5935eab597a60d0b86cf5",
+  "notes": "Evening city fights, like the Gadrobi crossing, are no longer washed in one flat pink: roofs, walls and street stand apart again."
 }
