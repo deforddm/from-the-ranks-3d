@@ -1,6 +1,6 @@
 {
-  "version": "0.96",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/ff5e001d1a13c1a852b25a562b1d12b6522f68ce/FromTheRanks-windows.zip",
-  "zip_sha256": "4ec6170ec14d44121b9c1251eae22981b995e941174493d1eb6c25af150343ae",
-  "notes": "Words floating up in a fight now fade out cleanly, without leaving a dark ghost of themselves behind."
+  "version": "0.97",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/edbd0a12b2d93d2af43bf439bc9081fd78d18670/FromTheRanks-windows.zip",
+  "zip_sha256": "4e8d851e25b41ec7d21588b68aba81d3fe2ff7086607032590f475f65035c2ad",
+  "notes": "Dust and smoke in fights now hang over the tiles as soft clouds instead of flat grey squares."
 }
