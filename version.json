@@ -1,6 +1,6 @@
 {
-  "version": "0.94",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/6795d5c0161813e2bfcb3d015361372fdd20c16c/FromTheRanks-windows.zip",
-  "zip_sha256": "13066fcee5dc2b1e8069c1166eddc9ca1ee5fdd3a21a4170c7286ff84a69d1f4",
-  "notes": "The Roster button on the map now sits up beside Squad and Settings, instead of alone in an empty box."
+  "version": "0.95",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/fdfc684091f1705f467bb52c5a31ac37cae3489f/FromTheRanks-windows.zip",
+  "zip_sha256": "8877c1a5005cb8ff4caa2c50f7ce6a9112c70512f41fc0e443100ae8aeebaae8",
+  "notes": "In fights, the far row's names stay clear of the turn order strip, and words floating up over neighbours stack instead of printing over each other."
 }
