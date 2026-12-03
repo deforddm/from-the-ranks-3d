@@ -1,6 +1,6 @@
 {
-  "version": "0.87",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/aacb89e869b332509b5da691dd69874874414001/FromTheRanks-windows.zip",
-  "zip_sha256": "1297e411eccd08c24f46851aab60f0e986daaf13a9302ec61361580eff2f95f6",
-  "notes": "Fights in Darujhistan now happen in a real street: house fronts line both sides and the far end, low enough to see over. The cover in the alley by the Worry Gate, the stable yard and on the quay is stacked crates and a barrel, not dinner tables. The tanners' yard has drying frames with hides on them."
+  "version": "0.88",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/d45e1df6634ab845513c260ca6348b428414a421/FromTheRanks-windows.zip",
+  "zip_sha256": "e1750643bbae7d2ee510f2cb9012d5c5fcad7a45c2a0878560e5774ebd55e8c2",
+  "notes": "The tanners' yard has real tanning pits now: stone-kerbed vats of brown liquor with hides soaking and planks laid across. The quay in the last fight is laid with wet grey setts instead of a flat slab. The stable yard has beds of spilled straw and water troughs."
 }
