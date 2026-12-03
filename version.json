@@ -1,6 +1,6 @@
 {
-  "version": "0.97",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/edbd0a12b2d93d2af43bf439bc9081fd78d18670/FromTheRanks-windows.zip",
-  "zip_sha256": "4e8d851e25b41ec7d21588b68aba81d3fe2ff7086607032590f475f65035c2ad",
-  "notes": "Dust and smoke in fights now hang over the tiles as soft clouds instead of flat grey squares."
+  "version": "0.98",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/684abbdb1eebcaac1b291674547955832beb2e85/FromTheRanks-windows.zip",
+  "zip_sha256": "e1adfd0452fd523aabd25fe19d332ad21a0e9cffce6f7ec164993ff1bd4fa419",
+  "notes": "Damage numbers and words like miss or steady now float clear of soldiers' name tags and of each other. The city maps also run a little smoother."
 }
