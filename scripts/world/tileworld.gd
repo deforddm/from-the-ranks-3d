@@ -1736,10 +1736,15 @@ func _wall(x: int, y: int, p: Vector3, wall: String) -> void:
 			if rng.randf() < 0.4:
 				Build.box(props, Vector3(0.6, rng.randf_range(1.5, 3.2), 0.6), _m("pale_stone"), p + Vector3(rng.randf_range(-0.5, 0.5), 1.0, 0), Vector3(0, 0, rng.randf_range(-0.2, 0.2)))
 		"palisade":
+			# the stakes join the cutaway like houses, so the near stretch of fence sinks out of the camera's way
+			var pg := Node3D.new()
+			pg.position = p
+			props.add_child(pg)
 			for i in 4:
 				var h := rng.randf_range(2.4, 3.0)
-				Build.cyl(props, 0.16, 0.16, h, _m("wood"), p + Vector3(-0.75 + i * 0.5, h / 2, rng.randf_range(-0.1, 0.1)), Vector3.ZERO, 7)
-				Build.cyl(props, 0.0, 0.16, 0.35, _m("wood"), p + Vector3(-0.75 + i * 0.5, h + 0.17, 0), Vector3.ZERO, 7)
+				Build.cyl(pg, 0.16, 0.16, h, _m("wood"), Vector3(-0.75 + i * 0.5, h / 2, rng.randf_range(-0.1, 0.1)), Vector3.ZERO, 7)
+				Build.cyl(pg, 0.0, 0.16, 0.35, _m("wood"), Vector3(-0.75 + i * 0.5, h + 0.17, 0), Vector3.ZERO, 7)
+			_houses.append(pg)
 		"scrub":
 			for i in 3:
 				_bush(p + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)), rng.randf_range(0.8, 1.3))
