@@ -1,6 +1,6 @@
 {
-  "version": "0.90",
-  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/e74e6fa97fbbeda577aba05f65e85f592c93ea4f/FromTheRanks-windows.zip",
-  "zip_sha256": "4cea056a92afe3d9709180071af42e23b6b92d1263b3af5e7cef0a0c92b42bfa",
-  "notes": "The Lakefront the morning after the Fete is lit at dawn, the way the story tells it, instead of in the middle of the night."
+  "version": "0.91",
+  "url": "https://raw.githubusercontent.com/deforddm/from-the-ranks-3d/114aa3bdcdaee1c906d9f5f145e1ff3aa7aae29d/FromTheRanks-windows.zip",
+  "zip_sha256": "b35b0951e976b64476dd180a447ad7a1734da7d493ffc3289db1f8e23f26e364",
+  "notes": "A drawn card from the Deck, and the other pop-up panels, now fit their words and sit near the middle of the screen, instead of a tall, mostly empty box."
 }
