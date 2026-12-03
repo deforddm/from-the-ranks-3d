@@ -1076,6 +1076,13 @@ func _edges() -> void:
 				if rng.randf() < 0.15:
 					continue
 				_house(tile_pos(i, -1), rng.randf_range(4.0, 6.5))
+		if low and lake and _shore < 0:
+			# a fight on the quay: a row of warehouse fronts across the far side, a tile back from the board, so the
+			# quay reads as a waterfront under lit windows and not as an empty paved field running into the dark
+			for i in range(0, W):
+				if rng.randf() < 0.1:
+					continue
+				_house(tile_pos(i, -2), rng.randf_range(4.0, 6.0))
 		if lake:
 			# open water on three sides: the lake, dark and still, a little below the quay
 			var water := Build.box(props, Vector3(W * T + 160, 0.1, H * T + 160), _lake(), Vector3(0, -0.7, 0))
